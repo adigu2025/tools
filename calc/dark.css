@@ -52,6 +52,7 @@
 :host([data-theme="dark"]) .act{border:1.5px solid var(--line); background:var(--surface); color:var(--muted); border-radius:999px;}
 :host([data-theme="dark"]) .act:hover:not(:disabled){border-color:var(--teal); color:var(--teal); background:var(--teal-soft);}
 :host([data-theme="dark"]) .act.done{border-color:var(--green); color:var(--green); background:var(--green-soft);}
+:host([data-theme="dark"]) .alt-frame{border:1px solid var(--line); border-radius:var(--radius-sm); background:#292724;}
 :host([data-theme="dark"]) .formula{background:var(--teal-soft); border:1px solid color-mix(in srgb,var(--teal) 18%,transparent); border-radius:var(--radius-sm); color:#a3b9c3;}
 :host([data-theme="dark"]) .formula strong{color:var(--teal-dark);}
 :host([data-theme="dark"]) .formula .unitline{color:var(--faint);}

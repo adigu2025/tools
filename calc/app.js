@@ -44,6 +44,7 @@
     if (staffUnlocked) return;
     staffUnlocked = true;
     $('group-calc').hidden = false;
+    $('group-altitude').hidden = false;
     var toggle = $('staff-toggle');
     toggle.hidden = true;
     toggle.setAttribute('aria-expanded', 'true');
@@ -58,8 +59,28 @@
     CD.querySelectorAll('.tabs').forEach(function(row){
       row.hidden = row.dataset.group !== group;
     });
-    $('staff-notice').hidden = group !== 'calc';
+    $('staff-notice').hidden = !STAFF_GROUPS[group];
   }
+
+  // 藏在「醫療人員工具」後面的分類
+  var STAFF_GROUPS = { altitude: 1, calc: 1 };
+
+  /* 高山醫學：另一位醫師的原檔（calc/altitude.html）以 iframe 原樣嵌入，第一次打開才載入。
+     iframe 高度填滿捲動區剩下的空間；卡片在工作台會被 zoom 放大，量到的是放大後的像素，要除回去。 */
+  function showAltitude(){
+    var frame = $('alt-frame');
+    if (!frame) return;
+    if (!frame.getAttribute('src')) frame.src = frame.dataset.src;
+    var card = CD.querySelector('.card');
+    var z = parseFloat(card && card.style.zoom) || 1;
+    var top = frame.getBoundingClientRect().top - CB.getBoundingClientRect().top;
+    var h = (CB.clientHeight - top - 16) / z;
+    frame.style.height = Math.max(560, Math.round(h)) + 'px';
+  }
+  window.addEventListener('resize', function(){
+    var p = $('panel-altitude');
+    if (p && !p.hidden) showAltitude();
+  });
 
   // 「已完成的評估」彙整與列印只給自我評估用（病人要帶去門診的那種），以面板的 data-summary 標記。
   // BMI 這類當場看的計算與臨床判讀工具不需要。脂肪肝放在基本評估，但仍是自我評估，所以照樣收錄。
@@ -120,7 +141,7 @@
     if (TOOLS.indexOf(tool) === -1) tool = firstToolOf(DEFAULT_GROUP) || TOOLS[0];
     opts = opts || {};
     // 直接以錨點指向臨床工具時（例如醫師自己的書籤），一併展開該分類
-    if (TOOL_GROUP[tool] === 'calc') unlockStaff();
+    if (STAFF_GROUPS[TOOL_GROUP[tool]]) unlockStaff();
     tabs.forEach(function(t){
       var on = t.dataset.tool === tool;
       t.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -136,6 +157,7 @@
     });
     switchGroup(TOOL_GROUP[tool] || DEFAULT_GROUP);
     $('summary-zone').hidden = !isSummaryTool(tool);
+    if (tool === 'altitude') showAltitude();
     // 切換工具時「不」把工具名稱寫進網址。若寫進去，瀏覽器會記住帶錨點的網址，
     // 下次開啟就會停在上次那一項，而不是預設的 BMI。
   }

@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高山症風險評估系統 | 木子澄安診所</title>
+    <!-- 引入 Google Fonts (Noto Sans TC / JetBrains Mono) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 FontAwesome (圖示) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', '"Noto Sans TC"', 'monospace']
+                    },
+                    colors: {
+                        clinic: {
+                            50: '#f0f7f6',
+                            100: '#d8ece9',
+                            200: '#b3dad4',
+                            500: '#1f7a74',
+                            600: '#16635e',
+                            700: '#114f4b',
+                            800: '#0d3f3d',
+                            900: '#092e2d'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        :root {
+            color-scheme: light;
+        }
+        body {
+            background: radial-gradient(circle at top left, #eef6f5 0%, #f5f7f8 45%, #eef2f5 100%);
+            font-feature-settings: "tnum" on, "lnum" on;
+        }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+        .disabled-option {
+            opacity: 0.42;
+            pointer-events: none;
+            filter: grayscale(100%);
+            background-color: #f1f5f9 !important;
+            border-color: #e2e8f0 !important;
+        }
+
+        /* 精緻自訂捲軸 */
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* 互動選取卡片狀態高亮 */
+        .opt-card {
+            transition: all 0.16s ease;
+        }
+        .opt-card:has(input:checked) {
+            border-color: #1f7a74;
+            background-color: #f0f7f6;
+            box-shadow: 0 0 0 1px #1f7a74;
+        }
+        .opt-card-danger:has(input:checked) {
+            border-color: #dc2626;
+            background-color: #fef2f2;
+            box-shadow: 0 0 0 1px #dc2626;
+        }
+        .opt-card-amber:has(input:checked) {
+            border-color: #d97706;
+            background-color: #fffbeb;
+            box-shadow: 0 0 0 1px #d97706;
+        }
+        .opt-card-pink:has(input:checked) {
+            border-color: #db2777;
+            background-color: #fdf2f8;
+            box-shadow: 0 0 0 1px #db2777;
+        }
+
+        /* 螢幕顯示專用：平時隱藏列印區塊 */
+        @media screen {
+            #printArea { display: none !important; }
+        }
+
+        /* 消除列印時瀏覽器預設的小黑字(網址/日期/頁碼) */
+        @page { size: A4; margin: 0; }
+
+        /* 瀏覽器列印專用終極隔離樣式 */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                height: auto !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body > * { display: none !important; }
+            body > #printArea {
+                display: block !important;
+                padding: 13mm 17mm !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .break-avoid { break-inside: avoid; page-break-inside: avoid; }
+            .break-before-page {
+                break-before: page;
+                page-break-before: always;
+                padding-top: 16mm !important;
+                display: block !important;
+            }
+            .print-page-one {
+                min-height: 268mm !important;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+            }
+        }
+    </style>
+    <!-- 獨立錯誤攔截器：若主腳本發生異常，自動顯示於右側輸出框 -->
+    <script>
+        window.onerror = function(msg, url, lineNo, columnNo) {
+            var box = document.getElementById('emrOutput');
+            if (box) {
+                box.value = "【腳本異常偵測】\n錯誤訊息：" + msg + "\n位置：第 " + lineNo + " 行，第 " + columnNo + " 字元\n請確認檔案是否完整複製並清空舊內容後再存檔。";
+            }
+            return false;
+        };
+    </script>
+</head>
+<body class="font-sans text-slate-800 h-screen flex flex-col overflow-hidden antialiased">
+
+    <!-- 頂部現代化品牌導覽列 -->
+    <header class="bg-gradient-to-r from-clinic-900 via-clinic-800 to-clinic-700 text-white shadow-lg px-6 py-3.5 flex justify-between items-center shrink-0 border-b border-white/10">
+        <div class="flex items-center gap-3.5">
+            <!-- 點擊可直接更換診所官方 LOGO -->
+            <button type="button" onclick="openBrandModal()" title="點擊設定或調整木子澄安診所官方 LOGO" class="group relative shrink-0 focus:outline-none">
+                <div id="headerLogoBox" class="w-11 h-11 rounded-xl bg-white/10 group-hover:bg-white/20 border border-white/15 backdrop-blur flex items-center justify-center shadow-inner overflow-hidden transition-all">
+                    <i class="fa-solid fa-mountain-sun text-lg text-emerald-300"></i>
+                </div>
+            </button>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-lg font-bold tracking-wide">木子澄安診所 旅遊醫學門診</h1>
+                    <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-400/15 text-emerald-200 border border-emerald-300/25 tracking-wider">WMS CDSS</span>
+                </div>
+                <p class="text-xs text-teal-100/80 mt-0.5">高山症風險評估、自動海拔換算暨衛教單生成系統</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <!-- 主治醫師下拉選單 (預設李品翰醫師，可切換林彥廷醫師) -->
+            <div class="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/20 border border-white/20 px-3 py-1.5 rounded-xl transition-all">
+                <i class="fa-solid fa-user-doctor text-emerald-300 text-xs"></i>
+                <label for="attendingDoctor" class="hidden md:inline text-[11px] text-teal-100/80 font-medium">主治醫師</label>
+                <select id="attendingDoctor" onchange="calculateRisk()" class="bg-transparent text-white text-xs font-bold focus:outline-none cursor-pointer pr-1">
+                    <option value="李品翰 醫師" class="text-slate-800 bg-white" selected>李品翰 醫師</option>
+                    <option value="林彥廷 醫師" class="text-slate-800 bg-white">林彥廷 醫師</option>
+                </select>
+            </div>
+            <button type="button" onclick="openBrandModal()" class="bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-[0.98] border border-emerald-300/30 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5">
+                <i class="fa-solid fa-image text-emerald-300"></i>
+                <span class="hidden sm:inline">品牌圖檔設定</span>
+                <span id="logoStatusDot" class="w-2 h-2 rounded-full bg-amber-300" title="尚未上傳官方 LOGO"></span>
+            </button>
+            <button type="button" onclick="resetForm()" class="bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-right text-emerald-300"></i> 清除重置
+            </button>
+        </div>
+    </header>
+
+    <!-- 主體雙欄工作區 -->
+    <main class="flex-1 overflow-hidden p-4 lg:p-5">
+        <div class="max-w-[1520px] mx-auto h-full grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- 左欄：診間條件輸入區 (7/12) -->
+            <section class="lg:col-span-7 bg-white/95 backdrop-blur rounded-2xl shadow-sm border border-slate-200/80 flex flex-col h-full overflow-hidden">
+                <div class="px-6 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-clinic-100 text-clinic-700 flex items-center justify-center text-xs">
+                            <i class="fa-solid fa-sliders"></i>
+                        </span>
+                        <h2 class="text-sm font-bold text-slate-800 tracking-wide">診間條件輸入</h2>
+                    </div>
+                    <div id="liveVitalsBadge" class="flex items-center gap-1.5 text-[11px] font-semibold tabular-nums"></div>
+                </div>
+
+                <div class="p-6 overflow-y-auto custom-scroll flex-1">
+                    <form id="assessmentForm" class="space-y-6" onsubmit="return false;">
+
+                        <!-- 0. 病患基本資料卡片 -->
+                        <div class="p-4 rounded-2xl bg-gradient-to-br from-clinic-50/80 via-white to-slate-50/60 border border-clinic-100 shadow-[0_1px_2px_rgba(15,76,76,0.04)]">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="fa-solid fa-id-card text-clinic-600 text-xs"></i>
+                                <span class="text-xs font-bold text-clinic-800 tracking-wider">病患基本資料與生理指標</span>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-6 gap-3">
+                                <div class="col-span-2 sm:col-span-2">
+                                    <label class="block font-semibold text-slate-600 mb-1 text-xs" for="patientName">病患姓名</label>
+                                    <input type="text" id="patientName" placeholder="例如：王小明" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-clinic-500/30 focus:border-clinic-500 transition-all" oninput="calculateRisk()">
+                                </div>
+                                <div class="col-span-1">
+                                    <label class="block font-semibold text-slate-600 mb-1 text-xs" for="patientHeight">身高 (cm)</label>
+                                    <input type="number" id="patientHeight" placeholder="170" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-clinic-500/30 focus:border-clinic-500 transition-all" oninput="calculateRisk()">
+                                </div>
+                                <div class="col-span-1">
+                                    <label class="block font-semibold text-slate-600 mb-1 text-xs" for="patientWeight">體重 (kg)</label>
+                                    <input type="number" id="patientWeight" placeholder="65" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-clinic-500/30 focus:border-clinic-500 transition-all" oninput="calculateRisk()">
+                                </div>
+                                <div class="col-span-1">
+                                    <label class="block font-semibold text-rose-700 mb-1 text-xs" for="patientSBP">收縮壓</label>
+                                    <input type="number" id="patientSBP" placeholder="120" class="w-full px-3 py-2 bg-white border border-rose-200 rounded-xl text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-500/25 focus:border-rose-400 transition-all" oninput="calculateRisk()">
+                                </div>
+                                <div class="col-span-1">
+                                    <label class="block font-semibold text-rose-700 mb-1 text-xs" for="patientDBP">舒張壓</label>
+                                    <input type="number" id="patientDBP" placeholder="80" class="w-full px-3 py-2 bg-white border border-rose-200 rounded-xl text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-500/25 focus:border-rose-400 transition-all" oninput="calculateRisk()">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 1. 行程與日期設定 -->
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-md bg-clinic-700 text-white text-[11px] font-bold flex items-center justify-center">1</span>
+                                <h3 class="font-bold text-slate-800 text-sm">行程與日期設定</h3>
+                                <span class="text-[11px] text-slate-400">自動換算海拔與推算服藥日</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                                <div class="sm:col-span-6">
+                                    <label class="block text-xs font-medium text-slate-500 mb-1" for="destination">旅遊 / 攀登目的地（自由輸入或點選）</label>
+                                    <div class="relative">
+                                        <i class="fa-solid fa-location-dot text-indigo-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                        <input type="text" id="destination" list="destList" placeholder="例如：玉山、富士山、稻城亞丁、庫斯科..." class="w-full pl-8 pr-3 py-2 border border-indigo-200 bg-indigo-50/30 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:outline-none transition-all" oninput="onDestinationInput()" onchange="onDestinationInput()" oncompositionend="onDestinationInput()">
+                                        <datalist id="destList"></datalist>
+                                    </div>
+                                </div>
+                                <div class="sm:col-span-4">
+                                    <label class="block text-xs font-medium text-slate-500 mb-1" for="elevation">海拔高度 (m，可微調)</label>
+                                    <div class="relative">
+                                        <input type="number" id="elevation" placeholder="自動帶入或手填" class="w-full pl-3 pr-8 py-2 border border-slate-200 bg-white rounded-xl text-sm tabular-nums focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:outline-none transition-all" oninput="onElevationManualInput()">
+                                        <span class="text-xs text-slate-400 font-semibold absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">m</span>
+                                    </div>
+                                </div>
+                                <div class="sm:col-span-2 flex items-end">
+                                    <button type="button" id="btnLookupElev" onclick="lookupElevationOnline()" title="線上查詢全球冷門地名海拔" class="w-full py-2 px-2 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center h-[38px]">
+                                        <i id="lookupIcon" class="fa-solid fa-magnifying-glass mr-1"></i><span>查海拔</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 海拔分級與睡眠高度提示列 -->
+                            <div id="elevationHint" class="hidden px-3 py-2 rounded-xl text-xs border transition-all"></div>
+
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1" for="travelStart">旅行出發日</label>
+                                    <input type="date" id="travelStart" class="w-full px-2.5 py-2 border border-slate-200 bg-white rounded-xl text-xs tabular-nums focus:ring-2 focus:ring-clinic-500/25 focus:border-clinic-500 focus:outline-none" onchange="calculateRisk()">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-sky-700 mb-1" for="ascentDate">登高海拔日</label>
+                                    <input type="date" id="ascentDate" class="w-full px-2.5 py-2 border border-sky-200 bg-sky-50/60 rounded-xl text-xs tabular-nums focus:bg-white focus:ring-2 focus:ring-sky-500/25 focus:border-sky-500 focus:outline-none" onchange="calculateRisk()">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-emerald-700 mb-1" for="descentDate">預計下山日</label>
+                                    <input type="date" id="descentDate" class="w-full px-2.5 py-2 border border-emerald-200 bg-emerald-50/60 rounded-xl text-xs tabular-nums focus:bg-white focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 focus:outline-none" onchange="calculateRisk()">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-pink-700 mb-1" for="mensesStart">月經預計首日</label>
+                                    <input type="date" id="mensesStart" class="w-full px-2.5 py-2 border border-pink-200 bg-pink-50/60 rounded-xl text-xs tabular-nums focus:bg-white focus:ring-2 focus:ring-pink-500/25 focus:border-pink-500 focus:outline-none" onchange="calculateRisk()">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. 行程攀升剖面 -->
+                        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-md bg-clinic-700 text-white text-[11px] font-bold flex items-center justify-center">2</span>
+                                <h3 class="font-bold text-slate-800 text-sm">行程攀升剖面 (Itinerary)</h3>
+                            </div>
+
+                            <!-- 依海拔自動推薦提示 -->
+                            <div id="itineraryRecBox" class="hidden p-3 rounded-xl border text-xs transition-all"></div>
+
+                            <div class="space-y-2">
+                                <label id="opt-itinerary-low" class="opt-card flex items-start p-3 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-slate-300">
+                                    <input type="radio" name="itinerary" value="low" class="mt-1 w-4 h-4 accent-teal-700" checked onchange="calculateRisk()">
+                                    <span class="ml-3 text-sm flex-1">
+                                        <span class="flex flex-wrap items-center gap-1.5 font-semibold text-slate-800">
+                                            <span>緩慢攀升 (低風險基準)</span>
+                                            <span id="rec-tag-low" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-wand-magic-sparkles mr-0.5"></i>依海拔推薦</span>
+                                        </span>
+                                        <span class="block text-xs text-slate-500 mt-0.5">首日睡眠高度 ≤ 2800m，後續每日爬升 ≤ 500m。</span>
+                                    </span>
+                                </label>
+                                <label id="opt-itinerary-mod" class="opt-card opt-card-amber flex items-start p-3 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-amber-300">
+                                    <input type="radio" name="itinerary" value="mod" class="mt-1 w-4 h-4 accent-amber-600" onchange="calculateRisk()">
+                                    <span class="ml-3 text-sm flex-1">
+                                        <span class="flex flex-wrap items-center gap-1.5 font-semibold text-slate-800">
+                                            <span>中度攀升 (中風險基準)</span>
+                                            <span id="rec-tag-mod" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200"><i class="fa-solid fa-wand-magic-sparkles mr-0.5"></i>依海拔推薦</span>
+                                        </span>
+                                        <span class="block text-xs text-slate-500 mt-0.5">首日睡眠直達 2800-3000m，或日爬升 > 500m 但有適應日。</span>
+                                    </span>
+                                </label>
+                                <label id="opt-itinerary-high" class="opt-card opt-card-danger flex items-start p-3 border border-rose-200/80 bg-rose-50/20 rounded-xl cursor-pointer hover:border-rose-300">
+                                    <input type="radio" name="itinerary" value="high" class="mt-1 w-4 h-4 accent-red-600" onchange="calculateRisk()">
+                                    <span class="ml-3 text-sm flex-1">
+                                        <span class="flex flex-wrap items-center gap-1.5 font-semibold text-rose-700">
+                                            <span>極速攀升 (高風險基準)</span>
+                                            <span id="rec-tag-high" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200"><i class="fa-solid fa-wand-magic-sparkles mr-0.5"></i>依海拔推薦</span>
+                                        </span>
+                                        <span class="block text-xs text-slate-600 mt-0.5">首日直達 > 3500m，或日爬升 > 500m 無休息日 (含單攻)。</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 3. 既往病史 -->
+                        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-md bg-clinic-700 text-white text-[11px] font-bold flex items-center justify-center">3</span>
+                                <h3 class="font-bold text-slate-800 text-sm">高山症既往病史 (Prior History)</h3>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="opt-card flex items-start p-3 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-slate-300">
+                                    <input type="radio" name="history" value="low" class="mt-1 w-4 h-4 accent-teal-700" checked onchange="calculateRisk()">
+                                    <span class="ml-3 text-sm text-slate-700">過去登高無特殊適應不良病史</span>
+                                </label>
+                                <label class="opt-card opt-card-amber flex items-start p-3 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-amber-300">
+                                    <input type="radio" name="history" value="mod" class="mt-1 w-4 h-4 accent-amber-600" onchange="calculateRisk()">
+                                    <span class="ml-3 text-sm text-slate-700">過去曾有急性高山病 (AMS，如輕微頭痛、頭暈、噁心) 病史</span>
+                                </label>
+                                <label class="opt-card opt-card-danger flex items-start p-3 border border-rose-200/80 bg-rose-50/20 rounded-xl cursor-pointer hover:border-rose-300">
+                                    <input type="radio" name="history" value="high" class="mt-1 w-4 h-4 accent-red-600" onchange="calculateRisk()">
+                                    <span class="ml-3 text-sm font-semibold text-rose-700">過去曾患嚴重高山症、高海拔腦水腫 (HACE) 或肺水腫 (HAPE)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 4. 處方禁忌症過敏史 -->
+                        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-md bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center">4</span>
+                                <h3 class="font-bold text-slate-800 text-sm">處方禁忌症過敏史 (Contraindications)</h3>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <label class="opt-card opt-card-danger flex items-center p-3 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-rose-300">
+                                    <input type="checkbox" id="sulfa" class="w-4 h-4 accent-red-600 rounded" onchange="calculateRisk()">
+                                    <span class="ml-2.5 text-sm font-semibold text-slate-700">磺胺類藥物過敏</span>
+                                </label>
+                                <label class="opt-card opt-card-danger flex items-center p-3 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-rose-300">
+                                    <input type="checkbox" id="g6pd" class="w-4 h-4 accent-red-600 rounded" onchange="calculateRisk()">
+                                    <span class="ml-2.5 text-sm font-semibold text-slate-700">蠶豆症 (G6PD 缺乏)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 5. 實際開立處方 -->
+                        <div class="space-y-3 pt-2 border-t border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-md bg-clinic-700 text-white text-[11px] font-bold flex items-center justify-center">5</span>
+                                <h3 class="font-bold text-slate-800 text-sm">實際開立處方</h3>
+                                <span class="text-[11px] text-slate-400">勾選自動帶入病歷與服藥日</span>
+                            </div>
+
+                            <div>
+                                <div class="mb-1.5 flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-clinic-500"></span>
+                                    <span class="text-xs font-bold text-clinic-800">A. 高山症特定預防用藥</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <label id="wrap-aceta" class="opt-card flex items-center p-2.5 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-clinic-500/50">
+                                        <input type="checkbox" id="rx-aceta" class="w-4 h-4 accent-teal-700 rounded" onchange="calculateRisk()">
+                                        <span class="ml-2.5 text-sm font-semibold text-slate-800">Acetazolamide <span class="text-xs font-normal text-slate-500">(丹木斯)</span></span>
+                                    </label>
+                                    <label class="opt-card flex items-center p-2.5 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-clinic-500/50">
+                                        <input type="checkbox" id="rx-dexa" class="w-4 h-4 accent-teal-700 rounded" onchange="calculateRisk()">
+                                        <span class="ml-2.5 text-sm font-semibold text-slate-800">Dexamethasone <span class="text-xs font-normal text-slate-500">(類固醇)</span></span>
+                                    </label>
+                                    <label class="opt-card flex items-center p-2.5 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-clinic-500/50">
+                                        <input type="checkbox" id="rx-nife" class="w-4 h-4 accent-teal-700 rounded" onchange="calculateRisk()">
+                                        <span class="ml-2.5 text-sm font-semibold text-slate-800">Nifedipine <span class="text-xs font-normal text-slate-500">(鈣離子)</span></span>
+                                    </label>
+                                    <label class="opt-card opt-card-danger flex items-center p-2.5 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-rose-300">
+                                        <input type="checkbox" id="rx-tadalafil" class="w-4 h-4 accent-red-600 rounded" onchange="calculateRisk()">
+                                        <span class="ml-2.5 text-sm font-semibold text-slate-800">Tadalafil <span class="text-xs font-normal text-slate-500">(犀利士)</span></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="mb-1.5 flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                    <span class="text-xs font-bold text-slate-600">B. 旅遊常規備用藥物</span>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                    <label class="opt-card flex items-center p-2.5 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-slate-300">
+                                        <input type="checkbox" id="rx-ibuprofen" class="w-4 h-4 accent-teal-700 rounded" onchange="calculateRisk()">
+                                        <span class="ml-2 text-xs font-semibold text-slate-700">Ibuprofen <span class="block text-[10px] font-normal text-slate-400">止痛退燒</span></span>
+                                    </label>
+                                    <label class="opt-card flex items-center p-2.5 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-slate-300">
+                                        <input type="checkbox" id="rx-emetrol" class="w-4 h-4 accent-teal-700 rounded" onchange="calculateRisk()">
+                                        <span class="ml-2 text-xs font-semibold text-slate-700">EMETROL <span class="block text-[10px] font-normal text-slate-400">噁心嘔吐</span></span>
+                                    </label>
+                                    <label class="opt-card flex items-center p-2.5 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-slate-300">
+                                        <input type="checkbox" id="rx-kascoal" class="w-4 h-4 accent-teal-700 rounded" onchange="calculateRisk()">
+                                        <span class="ml-2 text-xs font-semibold text-slate-700">KASCOAL <span class="block text-[10px] font-normal text-slate-400">消除脹氣</span></span>
+                                    </label>
+                                    <label class="opt-card flex items-center p-2.5 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-slate-300">
+                                        <input type="checkbox" id="rx-meclizine" class="w-4 h-4 accent-teal-700 rounded" onchange="calculateRisk()">
+                                        <span class="ml-2 text-xs font-semibold text-slate-700">Meclizine <span class="block text-[10px] font-normal text-slate-400">預防動暈</span></span>
+                                    </label>
+                                    <label class="opt-card flex items-center p-2.5 border border-slate-200 bg-white rounded-xl cursor-pointer hover:border-slate-300 col-span-2">
+                                        <input type="checkbox" id="rx-chlorzoxazone" class="w-4 h-4 accent-teal-700 rounded" onchange="calculateRisk()">
+                                        <span class="ml-2 text-xs font-semibold text-slate-700">Chlorzoxazone <span class="text-[10px] font-normal text-slate-400 ml-1">肌肉鬆弛劑</span></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="mb-1.5 flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-pink-500"></span>
+                                    <span class="text-xs font-bold text-pink-700">C. 婦女專屬備藥</span>
+                                </div>
+                                <label class="opt-card opt-card-pink flex items-center p-3 border border-pink-200/80 bg-pink-50/30 rounded-xl cursor-pointer hover:border-pink-300">
+                                    <input type="checkbox" id="rx-provera" class="w-4 h-4 accent-pink-600 rounded" onchange="calculateRisk()">
+                                    <span class="ml-2.5 text-sm font-semibold text-pink-900">Provera tab 10mg <span class="text-xs font-normal text-pink-700/80">(普維拉錠 - 延經)</span></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 6. 已確診慢性病史 -->
+                        <div class="space-y-2.5 pt-2 border-t border-slate-100 pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-md bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center">6</span>
+                                <h3 class="font-bold text-slate-800 text-sm">已確診慢性病史與專屬提醒</h3>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <label class="opt-card opt-card-amber flex items-center p-3 border border-amber-200/70 bg-amber-50/30 rounded-xl cursor-pointer hover:border-amber-300">
+                                    <input type="checkbox" id="c-dm" class="w-4 h-4 accent-amber-600 rounded" onchange="calculateRisk()">
+                                    <span class="ml-2.5 text-xs font-semibold text-amber-950">糖尿病 (DM)</span>
+                                </label>
+                                <label class="opt-card opt-card-amber flex items-center p-3 border border-amber-200/70 bg-amber-50/30 rounded-xl cursor-pointer hover:border-amber-300">
+                                    <input type="checkbox" id="c-htn" class="w-4 h-4 accent-amber-600 rounded" onchange="calculateRisk()">
+                                    <span class="ml-2.5 text-xs font-semibold text-amber-950">高血壓 (HTN)</span>
+                                </label>
+                                <label class="opt-card opt-card-amber flex items-center p-3 border border-amber-200/70 bg-amber-50/30 rounded-xl cursor-pointer hover:border-amber-300">
+                                    <input type="checkbox" id="c-hld" class="w-4 h-4 accent-amber-600 rounded" onchange="calculateRisk()">
+                                    <span class="ml-2.5 text-xs font-semibold text-amber-950">高血脂 (HLD)</span>
+                                </label>
+                                <label class="opt-card opt-card-amber flex items-center p-3 border border-amber-200/70 bg-amber-50/30 rounded-xl cursor-pointer hover:border-amber-300">
+                                    <input type="checkbox" id="c-cvd" class="w-4 h-4 accent-amber-600 rounded" onchange="calculateRisk()">
+                                    <span class="ml-2.5 text-xs font-semibold text-amber-950">心血管病 / 抗凝血</span>
+                                </label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 右欄：CDSS 決策輔助與雙視圖輸出區 (5/12) -->
+            <section class="lg:col-span-5 bg-white/95 backdrop-blur rounded-2xl shadow-sm border border-slate-200/80 flex flex-col h-full overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs">
+                            <i class="fa-solid fa-stethoscope"></i>
+                        </span>
+                        <h2 class="text-sm font-bold text-slate-800 tracking-wide">CDSS 決策與輸出</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="copyToClipboard()" class="bg-slate-700 hover:bg-slate-800 active:scale-[0.98] text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm flex items-center gap-1.5 transition-all">
+                            <i class="fa-regular fa-copy"></i> 複製病歷
+                        </button>
+                        <button type="button" onclick="printReport()" class="bg-gradient-to-r from-clinic-600 to-emerald-600 hover:from-clinic-700 hover:to-emerald-700 active:scale-[0.98] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-print"></i> 列印衛教單
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-5 flex-1 flex flex-col min-h-0 gap-3.5">
+                    <!-- 風險判定與 WMS 建議整合卡片 -->
+                    <div id="riskCardShell" class="rounded-2xl border p-4 transition-all bg-emerald-50/80 border-emerald-200">
+                        <div class="flex items-center justify-between gap-3 mb-2">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-widest opacity-70">WMS Risk Stratification</div>
+                                <div id="riskBadge" class="text-lg font-black tracking-tight mt-0.5">低風險 (Low Risk)</div>
+                            </div>
+                            <div id="riskIconWrap" class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                        </div>
+                        <div id="medSuggestion" class="text-xs leading-relaxed bg-white/80 rounded-xl p-2.5 border border-black/5 text-slate-700">
+                            不常態建議使用預防性藥物。以行前高度適應衛教為主。
+                        </div>
+                    </div>
+
+                    <!-- 禁忌警示訊息 -->
+                    <div id="alertBox" class="hidden p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl flex items-start gap-2.5 shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-500 text-sm mt-0.5 shrink-0"></i>
+                        <span id="alertText" class="leading-relaxed font-medium"></span>
+                    </div>
+
+                    <!-- 雙視圖切換列 (電子病歷 / 衛教單預覽) -->
+                    <div class="flex items-center justify-between bg-slate-100 p-1 rounded-xl shrink-0">
+                        <button type="button" id="tabEmrBtn" onclick="switchOutputTab('emr')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all bg-white text-slate-800 shadow-sm flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-file-lines text-clinic-600"></i> 電子病歷 (EMR)
+                        </button>
+                        <button type="button" id="tabPreviewBtn" onclick="switchOutputTab('preview')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all text-slate-500 hover:text-slate-700 flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-eye"></i> 衛教單即時預覽
+                        </button>
+                    </div>
+
+                    <!-- 視圖 1：電子病歷純文字框 -->
+                    <div id="emrPane" class="flex-1 flex flex-col min-h-0">
+                        <textarea id="emrOutput" class="w-full flex-1 p-3.5 border border-slate-200 rounded-2xl bg-slate-50/80 text-xs font-mono text-slate-700 resize-none focus:outline-none focus:ring-2 focus:ring-clinic-500/20 leading-relaxed custom-scroll" readonly></textarea>
+                    </div>
+
+                    <!-- 視圖 2：雙頁衛教單即時預覽框 -->
+                    <div id="previewPane" class="hidden flex-1 overflow-y-auto custom-scroll rounded-2xl bg-slate-200/70 p-3 border border-slate-200 space-y-4">
+                        <div id="previewArea" class="space-y-4"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 品牌圖檔設定視窗 (上傳並永久記憶診所 LOGO、微調尺寸間距、自訂 LINE QR Code) -->
+    <div id="brandModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+            <div class="px-5 py-4 bg-clinic-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-palette text-emerald-300"></i>
+                    <div>
+                        <h3 class="text-sm font-bold tracking-wide">木子澄安診所｜品牌圖檔與抬頭排版</h3>
+                        <p class="text-[11px] text-teal-100/75">所有設定皆自動記憶於本機瀏覽器，即時同步至列印衛教單</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeBrandModal()" class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/80 hover:text-white transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 max-h-[78vh] overflow-y-auto custom-scroll">
+                <!-- 1. 官方 LOGO 上傳與尺寸間距微調 -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <b class="text-xs text-slate-800 block">1. 診所官方 LOGO（抬頭顯示）</b>
+                            <span class="text-[11px] text-slate-500">建議使用去背 PNG 或 SVG 檔，系統自動維持高列印解析度</span>
+                        </div>
+                        <button type="button" onclick="clearBrandAsset('logo')" class="text-[11px] text-slate-400 hover:text-rose-600 transition-colors">清除還原</button>
+                    </div>
+
+                    <div class="flex items-center gap-4">
+                        <div id="modalLogoPreview" class="w-24 h-20 rounded-xl bg-white border border-dashed border-slate-300 flex items-center justify-center p-2 overflow-hidden shrink-0">
+                            <span class="text-[10px] text-slate-400 text-center">尚未上傳</span>
+                        </div>
+                        <div class="flex-1 space-y-2">
+                            <input type="file" id="logoFileInput" accept="image/*" class="hidden" onchange="handleBrandFileUpload(event, 'logo')">
+                            <button type="button" onclick="document.getElementById('logoFileInput').click()" class="w-full py-2 px-3 bg-clinic-700 hover:bg-clinic-800 text-white rounded-xl text-xs font-bold shadow-sm transition-colors flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-upload"></i> 選擇 / 更換官方 LOGO 圖檔
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 抬頭 LOGO 尺寸與間距即時滑桿 -->
+                    <div class="pt-3 border-t border-slate-200/80 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-700"><i class="fa-solid fa-up-right-and-down-left-from-center text-clinic-600 mr-1"></i>列印抬頭排版微調</span>
+                            <button type="button" onclick="resetLogoLayout()" class="text-[11px] text-clinic-700 hover:underline">恢復推薦比例</button>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] text-slate-600 mb-1">
+                                <label for="logoHeightRange">抬頭 LOGO 高度</label>
+                                <span id="logoHeightVal" class="font-bold text-clinic-800 tabular-nums">72 px</span>
+                            </div>
+                            <input type="range" id="logoHeightRange" min="48" max="104" step="2" value="72" class="w-full accent-teal-700 cursor-pointer" oninput="onLogoLayoutChange()">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] text-slate-600 mb-1">
+                                <label for="logoGapRange">LOGO 與診所字樣間距</label>
+                                <span id="logoGapVal" class="font-bold text-clinic-800 tabular-nums">20 px</span>
+                            </div>
+                            <input type="range" id="logoGapRange" min="8" max="40" step="2" value="20" class="w-full accent-teal-700 cursor-pointer" oninput="onLogoLayoutChange()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 官方 LINE QR Code 設定區 -->
+                <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <b class="text-xs text-emerald-950 block">2. 官方 LINE QR Code（第一頁頁尾右下角）</b>
+                            <span class="text-[11px] text-emerald-800/80">預設已自動產生 <b>@muzichengan</b> 專屬 QR Code，也可上傳官方原圖替換</span>
+                        </div>
+                        <button type="button" onclick="clearBrandAsset('qr')" class="text-[11px] text-emerald-700/70 hover:text-rose-600 transition-colors">恢復自動產生</button>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div id="modalQrPreview" class="w-16 h-16 rounded-xl bg-white border border-emerald-200 flex items-center justify-center p-1 overflow-hidden shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <input type="file" id="qrFileInput" accept="image/*" class="hidden" onchange="handleBrandFileUpload(event, 'qr')">
+                            <button type="button" onclick="document.getElementById('qrFileInput').click()" class="w-full py-2 px-3 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-qrcode"></i> 上傳自訂官方 LINE QR 圖檔（選填）
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button type="button" onclick="closeBrandModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-colors">
+                    完成設定
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 終極隔離列印節點 (印表機專屬渲染區) -->
+    <div id="printArea" class="text-slate-900 font-sans"></div>
+
+    <!-- 提示 Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl transition-all duration-300 opacity-0 translate-y-2 pointer-events-none text-xs font-medium z-50 flex items-center gap-2 border border-white/10">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMsg">結構化電子病歷已複製到剪貼簿</span>
+    </div>
+
+    <!-- JavaScript 核心控制邏輯 -->
+    <script>
+        var STORAGE_LOGO_KEY = "muzichengan_clinic_logo_v1";
+        var STORAGE_QR_KEY = "muzichengan_line_qr_v1";
+        var STORAGE_LOGO_HEIGHT_KEY = "muzichengan_logo_height_v1";
+        var STORAGE_LOGO_GAP_KEY = "muzichengan_logo_gap_v1";
+
+        var DEFAULT_LOGO_HEIGHT = 72;
+        var DEFAULT_LOGO_GAP = 20;
+
+        var OFFICIAL_LINE_ID = "@muzichengan";
+        var OFFICIAL_LINE_URL = "https://line.me/R/ti/p/@muzichengan";
+        var DEFAULT_LINE_QR_PRIMARY = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&color=0d3f3d&bgcolor=ffffff&data=" + encodeURIComponent(OFFICIAL_LINE_URL);
+        var DEFAULT_LINE_QR_FALLBACK = "https://quickchart.io/qr?text=" + encodeURIComponent(OFFICIAL_LINE_URL) + "&size=200&margin=1&dark=0d3f3d";
+
+        var savedClinicLogo = "";
+        var savedCustomQr = "";
+        var savedLogoHeight = DEFAULT_LOGO_HEIGHT;
+        var savedLogoGap = DEFAULT_LOGO_GAP;
+
+        var ELEVATION_DB = [
+            { name: "玉山主峰", aliases: ["玉山", "排雲", "排雲山莊"], elev: 3952, note: "主峰 3,952m / 排雲山莊過夜約 3,402m" },
+            { name: "雪山主峰", aliases: ["雪山", "三六九", "七卡山莊"], elev: 3886, note: "主峰 3,886m / 七卡 2,463m、三六九營地 3,100m" },
+            { name: "合歡山 / 武嶺", aliases: ["合歡山", "武嶺", "松雪樓", "合歡主峰", "合歡北峰"], elev: 3275, note: "武嶺 3,275m / 松雪樓過夜約 3,150m，主峰 3,417m" },
+            { name: "嘉明湖", aliases: ["向陽山屋", "嘉明湖山屋", "三叉山"], elev: 3310, note: "湖面 3,310m / 嘉明湖山屋過夜約 3,380m" },
+            { name: "奇萊南華", aliases: ["天池山莊", "奇萊南峰", "南華山", "能高越嶺"], elev: 3358, note: "奇萊南峰 3,358m / 天池山莊過夜約 2,860m" },
+            { name: "北大武山", aliases: ["北大武", "檜谷山莊"], elev: 3092, note: "三角點 3,092m / 檜谷山莊過夜約 2,150m" },
+            { name: "大霸尖山", aliases: ["大霸", "九九山莊"], elev: 3492, note: "大霸 3,492m / 九九山莊過夜約 2,699m" },
+            { name: "南湖大山", aliases: ["南湖", "南湖山屋", "雲稜山莊"], elev: 3742, note: "主峰 3,742m / 雲稜 2,600m、南湖山屋 3,400m" },
+            { name: "阿里山", aliases: ["祝山", "沼平"], elev: 2216, note: "園區住宿約 2,200m / 祝山觀日約 2,451m" },
+            { name: "清境農場", aliases: ["清境"], elev: 1750, note: "民宿區約 1,700~2,000m (中海拔)" },
+            { name: "太平山", aliases: ["太平山莊", "翠峰湖"], elev: 1950, note: "太平山莊約 1,950m (中海拔)" },
+            { name: "福壽山 / 梨山", aliases: ["福壽山", "梨山", "武陵農場"], elev: 2200, note: "福壽山住宿約 2,200m / 武陵約 1,750m" },
+            { name: "司馬庫斯", aliases: ["鎮西堡"], elev: 1500, note: "部落住宿約 1,500m (中海拔)" },
+
+            { name: "日本富士山", aliases: ["富士山", "吉田路線", "河口湖五合目"], elev: 3776, note: "山頂 3,776m / 五合目 2,305m、七~八合目山屋過夜 3,000~3,450m" },
+            { name: "立山黑部 (室堂)", aliases: ["立山黑部", "室堂", "立山"], elev: 2450, note: "室堂平 2,450m / 若登雄山達 3,003m" },
+            { name: "上高地", aliases: ["河童橋", "明神池"], elev: 1500, note: "河童橋約 1,500m / 若攀登穗高岳連峰可達 3,190m" },
+            { name: "日本槍岳", aliases: ["槍岳", "槍ヶ岳"], elev: 3180, note: "山頂 3,180m / 槍岳山莊過夜約 3,080m" },
+            { name: "藏王樹冰", aliases: ["藏王"], elev: 1661, note: "山頂纜車站約 1,661m" },
+            { name: "馬來西亞神山", aliases: ["沙巴神山", "神山", "京那巴魯山", "Kinabalu"], elev: 4095, note: "羅氏峰 4,095m / Laban Rata 山屋過夜約 3,272m" },
+            { name: "不丹 (帕羅/廷布)", aliases: ["不丹", "帕羅", "廷布", "虎穴寺"], elev: 2334, note: "帕羅 2,250m、廷布 2,334m / 虎穴寺健行達 3,120m" },
+
+            { name: "西藏拉薩", aliases: ["拉薩", "西藏", "布達拉宮"], elev: 3650, note: "拉薩市區過夜約 3,650m (直飛屬極速攀升高風險)" },
+            { name: "西藏林芝", aliases: ["林芝"], elev: 3000, note: "市區過夜約 3,000m (進藏適應首選)" },
+            { name: "西藏日喀則", aliases: ["日喀則", "珠峰大本營", "納木錯"], elev: 3840, note: "日喀則過夜 3,840m / 納木錯 4,718m、珠峰大本營 5,200m" },
+            { name: "西藏阿里 / 岡仁波齊", aliases: ["阿里", "岡仁波齊", "轉山"], elev: 4675, note: "塔欽過夜約 4,675m / 卓瑪拉山口達 5,630m" },
+            { name: "四川稻城亞丁", aliases: ["稻城亞丁", "稻城", "亞丁", "牛奶海"], elev: 4000, note: "香格里拉鎮過夜 2,900m、亞丁村 3,900m / 牛奶海 4,600m" },
+            { name: "四川九寨溝", aliases: ["九寨溝"], elev: 2500, note: "溝口住宿約 2,000m / 景區長海最高約 3,100m" },
+            { name: "四川黃龍", aliases: ["黃龍", "川主寺"], elev: 3558, note: "五彩池約 3,558m / 川主寺住宿約 2,980m" },
+            { name: "四姑娘山", aliases: ["雙橋溝", "長坪溝"], elev: 3200, note: "日隆鎮過夜約 3,200m / 景區最高點約 3,840m" },
+            { name: "雲南香格里拉", aliases: ["香格里拉", "獨克宗", "普達措", "梅里雪山"], elev: 3280, note: "古城過夜約 3,280m / 飛來寺約 3,400m" },
+            { name: "雲南麗江 / 玉龍雪山", aliases: ["麗江", "玉龍雪山"], elev: 2400, note: "麗江古城過夜約 2,400m / 玉龍雪山纜車達 4,506~4,680m" },
+            { name: "青海湖 / 茶卡鹽湖", aliases: ["青海湖", "西寧", "茶卡鹽湖", "青海"], elev: 3200, note: "西寧過夜 2,260m / 青海湖 3,200m、茶卡鹽湖 3,100m" },
+            { name: "新疆帕米爾高原 (南疆)", aliases: ["南疆", "帕米爾", "塔什庫爾干", "盤龍古道", "白沙湖"], elev: 3100, note: "塔縣過夜 3,100m / 白沙湖 3,300m、盤龍古道 4,200m" },
+            { name: "新疆獨庫公路 / 喀納斯", aliases: ["北疆", "獨庫公路", "喀納斯", "賽里木湖"], elev: 2073, note: "賽里木湖 2,073m、喀納斯 1,374m / 獨庫公路隘口達 3,400m" },
+
+            { name: "尼泊爾 EBC (聖母峰基地營)", aliases: ["EBC", "聖母峰基地營", "珠峰基地營", "盧卡拉", "南池巴札"], elev: 5364, note: "基地營 5,364m / 盧卡拉 2,860m 起逐日爬升，高樂雪過夜 5,164m" },
+            { name: "尼泊爾 ABC (安納普爾納基地營)", aliases: ["ABC", "安納普爾納"], elev: 4130, note: "基地營過夜 4,130m" },
+            { name: "尼泊爾 Poon Hill", aliases: ["Poon Hill", "布恩山"], elev: 3210, note: "觀景台 3,210m / 戈雷帕尼過夜約 2,874m" },
+            { name: "印度拉達克 (列城)", aliases: ["拉達克", "列城", "班公錯", "Leh"], elev: 3500, note: "列城直飛過夜約 3,500m / 班公錯 4,250m" },
+
+            { name: "瑞士少女峰", aliases: ["少女峰", "Jungfrau", "格林德瓦"], elev: 3454, note: "少女峰車站 3,454m / 格林德瓦鎮過夜約 1,034m" },
+            { name: "瑞士策馬特 / 馬特洪峰", aliases: ["策馬特", "馬特洪峰", "Zermatt", "冰川天堂"], elev: 3883, note: "冰川天堂纜車 3,883m / 策馬特鎮過夜約 1,620m" },
+            { name: "法國白朗峰 / 南針峰", aliases: ["白朗峰", "夏慕尼", "南針峰", "Chamonix"], elev: 3842, note: "南針峰纜車 3,842m / 夏慕尼鎮過夜約 1,035m" },
+            { name: "義大利多洛米堤", aliases: ["多洛米堤", "Dolomites"], elev: 2400, note: "山區城鎮過夜 1,200~1,600m / 健行與纜車點 2,400~3,265m" },
+
+            { name: "秘魯庫斯科 (Cusco)", aliases: ["庫斯科", "秘魯", "Cusco", "彩虹山"], elev: 3400, note: "市區過夜約 3,400m (直飛屬高風險) / 彩虹山達 5,036m" },
+            { name: "秘魯馬丘比丘", aliases: ["馬丘比丘", "Machu Picchu", "熱水鎮"], elev: 2430, note: "景區 2,430m / 熱水鎮過夜約 2,040m (低於庫斯科)" },
+            { name: "秘魯的喀喀湖 (普諾)", aliases: ["的喀喀湖", "普諾", "Puno", "Titicaca"], elev: 3812, note: "普諾市區過夜約 3,812m" },
+            { name: "玻利維亞烏尤尼 (天空之鏡)", aliases: ["烏尤尼", "天空之鏡", "Uyuni"], elev: 3656, note: "鹽沼與城鎮過夜約 3,656m" },
+            { name: "玻利維亞拉巴斯 (La Paz)", aliases: ["拉巴斯", "La Paz", "玻利維亞"], elev: 3640, note: "市區過夜約 3,640m / 機場 4,061m (極高風險)" },
+            { name: "厄瓜多基多 (Quito)", aliases: ["基多", "Quito"], elev: 2850, note: "市區過夜約 2,850m" },
+            { name: "哥倫比亞波哥大", aliases: ["波哥大", "Bogota"], elev: 2640, note: "市區過夜約 2,640m" },
+            { name: "墨西哥城", aliases: ["墨西哥市", "Mexico City"], elev: 2240, note: "市區過夜約 2,240m" },
+            { name: "智利阿塔卡馬沙漠", aliases: ["阿塔卡馬", "Atacama"], elev: 2408, note: "小鎮過夜約 2,408m / 間歇泉與高原湖達 4,300m" },
+            { name: "美國黃石公園", aliases: ["黃石公園", "黃石", "Yellowstone"], elev: 2400, note: "園區平均海拔約 2,400m" },
+            { name: "美國大峽谷", aliases: ["大峽谷", "Grand Canyon"], elev: 2100, note: "南緣約 2,100m / 北緣約 2,400m" },
+            { name: "坦尚尼亞吉力馬札羅山", aliases: ["吉力馬札羅", "Kilimanjaro"], elev: 5895, note: "山頂 5,895m / 營地由 2,700m 逐日上升至 4,700m" }
+        ];
+
+        var currentElevNote = "";
+        var latestEmrString = "";
+
+        // ==========================================
+        // 品牌 LOGO、排版比例與官方 LINE QR Code 管理
+        // ==========================================
+        function loadBrandAssets() {
+            try {
+                savedClinicLogo = localStorage.getItem(STORAGE_LOGO_KEY) || "";
+                savedCustomQr = localStorage.getItem(STORAGE_QR_KEY) || "";
+                var h = parseInt(localStorage.getItem(STORAGE_LOGO_HEIGHT_KEY), 10);
+                var g = parseInt(localStorage.getItem(STORAGE_LOGO_GAP_KEY), 10);
+                savedLogoHeight = (!isNaN(h) && h >= 48 && h <= 104) ? h : DEFAULT_LOGO_HEIGHT;
+                savedLogoGap = (!isNaN(g) && g >= 8 && g <= 40) ? g : DEFAULT_LOGO_GAP;
+            } catch (e) {
+                savedClinicLogo = "";
+                savedCustomQr = "";
+                savedLogoHeight = DEFAULT_LOGO_HEIGHT;
+                savedLogoGap = DEFAULT_LOGO_GAP;
+            }
+            refreshBrandUI();
+        }
+
+        function getActiveQrSrc() {
+            return savedCustomQr ? savedCustomQr : DEFAULT_LINE_QR_PRIMARY;
+        }
+
+        function refreshBrandUI() {
+            var headerBox = document.getElementById('headerLogoBox');
+            var statusDot = document.getElementById('logoStatusDot');
+            var modalLogoPreview = document.getElementById('modalLogoPreview');
+            var modalQrPreview = document.getElementById('modalQrPreview');
+            var hRange = document.getElementById('logoHeightRange');
+            var gRange = document.getElementById('logoGapRange');
+            var hVal = document.getElementById('logoHeightVal');
+            var gVal = document.getElementById('logoGapVal');
+
+            if (hRange) hRange.value = savedLogoHeight;
+            if (gRange) gRange.value = savedLogoGap;
+            if (hVal) hVal.innerText = savedLogoHeight + " px";
+            if (gVal) gVal.innerText = savedLogoGap + " px";
+
+            if (headerBox) {
+                if (savedClinicLogo) {
+                    headerBox.className = "h-12 max-w-[160px] px-2.5 rounded-xl bg-white border border-white/30 flex items-center justify-center shadow-sm overflow-hidden transition-all";
+                    headerBox.innerHTML = '<img src="' + savedClinicLogo + '" alt="木子澄安診所 LOGO" class="max-h-10 w-auto object-contain">';
+                } else {
+                    headerBox.className = "w-11 h-11 rounded-xl bg-white/10 group-hover:bg-white/20 border border-white/15 backdrop-blur flex items-center justify-center shadow-inner overflow-hidden transition-all";
+                    headerBox.innerHTML = '<i class="fa-solid fa-mountain-sun text-lg text-emerald-300"></i>';
+                }
+            }
+
+            if (statusDot) {
+                if (savedClinicLogo) {
+                    statusDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+                    statusDot.title = "已套用官方 LOGO";
+                } else {
+                    statusDot.className = "w-2 h-2 rounded-full bg-amber-300";
+                    statusDot.title = "尚未上傳官方 LOGO";
+                }
+            }
+
+            if (modalLogoPreview) {
+                if (savedClinicLogo) {
+                    modalLogoPreview.innerHTML = '<img src="' + savedClinicLogo + '" alt="官方 LOGO 預覽" class="max-h-16 max-w-full object-contain">';
+                } else {
+                    modalLogoPreview.innerHTML = '<span class="text-[10px] text-slate-400 text-center">尚未上傳</span>';
+                }
+            }
+
+            if (modalQrPreview) {
+                modalQrPreview.innerHTML = '<img src="' + getActiveQrSrc() + '" onerror="this.onerror=null;this.src=\'' + DEFAULT_LINE_QR_FALLBACK + '\';" alt="官方 LINE QR" class="w-full h-full object-contain">';
+            }
+        }
+
+        function onLogoLayoutChange() {
+            var hRange = document.getElementById('logoHeightRange');
+            var gRange = document.getElementById('logoGapRange');
+            savedLogoHeight = parseInt(hRange.value, 10) || DEFAULT_LOGO_HEIGHT;
+            savedLogoGap = parseInt(gRange.value, 10) || DEFAULT_LOGO_GAP;
+            try {
+                localStorage.setItem(STORAGE_LOGO_HEIGHT_KEY, String(savedLogoHeight));
+                localStorage.setItem(STORAGE_LOGO_GAP_KEY, String(savedLogoGap));
+            } catch (e) {}
+            refreshBrandUI();
+            calculateRisk();
+        }
+
+        function resetLogoLayout() {
+            savedLogoHeight = DEFAULT_LOGO_HEIGHT;
+            savedLogoGap = DEFAULT_LOGO_GAP;
+            try {
+                localStorage.setItem(STORAGE_LOGO_HEIGHT_KEY, String(savedLogoHeight));
+                localStorage.setItem(STORAGE_LOGO_GAP_KEY, String(savedLogoGap));
+            } catch (e) {}
+            refreshBrandUI();
+            calculateRisk();
+            showToast("已恢復推薦 LOGO 尺寸與間距");
+        }
+
+        function openBrandModal() {
+            refreshBrandUI();
+            document.getElementById('brandModal').classList.remove('hidden');
+        }
+
+        function closeBrandModal() {
+            document.getElementById('brandModal').classList.add('hidden');
+        }
+
+        function handleBrandFileUpload(event, type) {
+            var file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var rawDataUrl = e.target.result;
+
+                if (file.type === "image/svg+xml") {
+                    saveBrandAsset(type, rawDataUrl);
+                    return;
+                }
+
+                // 壓縮至高列印解析度 (640px) 並保留去背透明底
+                var img = new Image();
+                img.onload = function() {
+                    var maxDim = 640;
+                    var w = img.width;
+                    var h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w >= h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    var canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    var ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    var optimizedUrl = canvas.toDataURL('image/png');
+                    saveBrandAsset(type, optimizedUrl);
+                };
+                img.onerror = function() {
+                    saveBrandAsset(type, rawDataUrl);
+                };
+                img.src = rawDataUrl;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = "";
+        }
+
+        function saveBrandAsset(type, dataUrl) {
+            try {
+                if (type === 'logo') {
+                    savedClinicLogo = dataUrl;
+                    localStorage.setItem(STORAGE_LOGO_KEY, dataUrl);
+                    showToast("已永久儲存診所官方 LOGO 並套用至衛教單");
+                } else {
+                    savedCustomQr = dataUrl;
+                    localStorage.setItem(STORAGE_QR_KEY, dataUrl);
+                    showToast("已永久儲存自訂官方 LINE QR Code");
+                }
+            } catch (err) {
+                showToast("圖檔已於本次套用（本機儲存空間不足，建議縮小圖檔）");
+            }
+            refreshBrandUI();
+            calculateRisk();
+        }
+
+        function clearBrandAsset(type) {
+            try {
+                if (type === 'logo') {
+                    savedClinicLogo = "";
+                    localStorage.removeItem(STORAGE_LOGO_KEY);
+                    showToast("已清除自訂 LOGO，恢復預設圖示");
+                } else {
+                    savedCustomQr = "";
+                    localStorage.removeItem(STORAGE_QR_KEY);
+                    showToast("已恢復系統自動產生的 @muzichengan QR Code");
+                }
+            } catch (e) {}
+            refreshBrandUI();
+            calculateRisk();
+        }
+
+        function switchOutputTab(tab) {
+            var emrPane = document.getElementById('emrPane');
+            var previewPane = document.getElementById('previewPane');
+            var tabEmrBtn = document.getElementById('tabEmrBtn');
+            var tabPreviewBtn = document.getElementById('tabPreviewBtn');
+
+            if (tab === 'preview') {
+                emrPane.classList.add('hidden');
+                previewPane.classList.remove('hidden');
+                tabPreviewBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all bg-white text-slate-800 shadow-sm flex items-center justify-center gap-1.5";
+                tabEmrBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all text-slate-500 hover:text-slate-700 flex items-center justify-center gap-1.5";
+            } else {
+                previewPane.classList.add('hidden');
+                emrPane.classList.remove('hidden');
+                tabEmrBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all bg-white text-slate-800 shadow-sm flex items-center justify-center gap-1.5";
+                tabPreviewBtn.className = "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all text-slate-500 hover:text-slate-700 flex items-center justify-center gap-1.5";
+            }
+        }
+
+        function initDestinationList() {
+            var dataList = document.getElementById('destList');
+            if (!dataList) return;
+            var html = "";
+            for (var i = 0; i < ELEVATION_DB.length; i++) {
+                var item = ELEVATION_DB[i];
+                html += '<option value="' + item.name + '">' + item.elev.toLocaleString() + 'm — ' + item.note + '</option>';
+            }
+            dataList.innerHTML = html;
+        }
+
+        function getAltitudeTier(elev) {
+            if (!elev || isNaN(elev) || elev <= 0) return null;
+            if (elev >= 5500) {
+                return { label: "超極高海拔 (≥5,500m)", desc: "極限缺氧區，無法長期適應", cls: "bg-purple-50 border-purple-200 text-purple-900" };
+            } else if (elev >= 3500) {
+                return { label: "極高海拔 (3,500-5,499m)", desc: "高山症高風險區，請審慎評估攀升速度與預防用藥", cls: "bg-rose-50 border-rose-200 text-rose-900" };
+            } else if (elev >= 2500) {
+                return { label: "高海拔 (2,500-3,499m)", desc: "高山症風險起始區，須留意過夜高度與攀升節奏", cls: "bg-amber-50 border-amber-200 text-amber-900" };
+            } else if (elev >= 1500) {
+                return { label: "中海拔 (1,500-2,499m)", desc: "一般風險較低，少數敏感體質可能有輕微不適", cls: "bg-sky-50 border-sky-200 text-sky-900" };
+            } else {
+                return { label: "低海拔 (<1,500m)", desc: "通常無高山症風險", cls: "bg-slate-50 border-slate-200 text-slate-600" };
+            }
+        }
+
+        function getRecommendedItinerary(elev) {
+            if (!elev || isNaN(elev) || elev <= 0) return null;
+            if (elev >= 3500) {
+                return {
+                    value: "high",
+                    rank: 3,
+                    label: "極速攀升 (高風險基準)",
+                    shortLabel: "高風險基準",
+                    reason: "海拔達 3,500m 以上，若首日直達過夜或無高度適應日，屬高風險基準（若採多日漸進爬升或過夜處較低，可酌情下調）。",
+                    btnCls: "bg-rose-600 hover:bg-rose-700 text-white",
+                    boxAlertCls: "bg-rose-50 border-rose-200 text-rose-900"
+                };
+            } else if (elev > 2800) {
+                return {
+                    value: "mod",
+                    rank: 2,
+                    label: "中度攀升 (中風險基準)",
+                    shortLabel: "中風險基準",
+                    reason: "海拔介於 2,801–3,499m，若首日直接於此高度過夜，屬中風險基準（若為單攻或日爬升 >500m 無休息日請調升為高風險）。",
+                    btnCls: "bg-amber-600 hover:bg-amber-700 text-white",
+                    boxAlertCls: "bg-amber-50 border-amber-200 text-amber-900"
+                };
+            } else {
+                return {
+                    value: "low",
+                    rank: 1,
+                    label: "緩慢攀升 (低風險基準)",
+                    shortLabel: "低風險基準",
+                    reason: "海拔 ≤ 2,800m，一般屬低風險基準（仍須留意後續爬升速率是否超過 500m/日）。",
+                    btnCls: "bg-clinic-600 hover:bg-clinic-700 text-white",
+                    boxAlertCls: "bg-clinic-50 border-clinic-200 text-clinic-900"
+                };
+            }
+        }
+
+        function updateItineraryRecommendation(elevVal, currentItineraryVal) {
+            var recBox = document.getElementById('itineraryRecBox');
+            var tagLow = document.getElementById('rec-tag-low');
+            var tagMod = document.getElementById('rec-tag-mod');
+            var tagHigh = document.getElementById('rec-tag-high');
+
+            if (tagLow) tagLow.classList.add('hidden');
+            if (tagMod) tagMod.classList.add('hidden');
+            if (tagHigh) tagHigh.classList.add('hidden');
+
+            var rec = getRecommendedItinerary(elevVal);
+            if (!rec) {
+                if (recBox) recBox.classList.add('hidden');
+                return;
+            }
+
+            var activeTag = document.getElementById('rec-tag-' + rec.value);
+            if (activeTag) activeTag.classList.remove('hidden');
+            if (!recBox) return;
+
+            var rankMap = { low: 1, mod: 2, high: 3 };
+            var currRank = rankMap[currentItineraryVal] || 1;
+            var isMatched = (currentItineraryVal === rec.value);
+            var isUnderRated = (currRank < rec.rank);
+
+            var html = "";
+            if (isMatched) {
+                recBox.className = "p-3 rounded-xl border text-xs transition-all bg-emerald-50/90 border-emerald-200 text-emerald-900";
+                html = '<div class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-circle-check text-emerald-600"></i>已符合海拔 ' + elevVal.toLocaleString() + 'm 推薦等級：' + rec.label + '</div>'
+                     + '<div class="text-[11px] opacity-85 mt-1 leading-relaxed">' + rec.reason + '</div>';
+            } else if (isUnderRated) {
+                recBox.className = "p-3 rounded-xl border text-xs transition-all " + rec.boxAlertCls;
+                html = '<div class="flex items-center justify-between gap-3">'
+                    + '<div class="flex-1">'
+                    +   '<div class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-bell"></i>海拔 ' + elevVal.toLocaleString() + 'm 系統推薦：' + rec.label + '</div>'
+                    +   '<div class="text-[11px] opacity-90 mt-1 leading-relaxed">' + rec.reason + '</div>'
+                    + '</div>'
+                    + '<button type="button" onclick="applyRecommendedItinerary(\'' + rec.value + '\')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm transition-all ' + rec.btnCls + '">'
+                    +   '<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>一鍵套用'
+                    + '</button>'
+                    + '</div>';
+            } else {
+                recBox.className = "p-3 rounded-xl border text-xs transition-all bg-slate-50 border-slate-200 text-slate-700";
+                html = '<div class="flex items-center justify-between gap-3">'
+                    + '<div class="flex-1">'
+                    +   '<div class="font-bold"><i class="fa-solid fa-circle-info text-slate-400 mr-1.5"></i>依海拔 ' + elevVal.toLocaleString() + 'm 基準推薦為「' + rec.shortLabel + '」（目前維持較高警覺等級）</div>'
+                    +   '<div class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">' + rec.reason + '</div>'
+                    + '</div>'
+                    + '<button type="button" onclick="applyRecommendedItinerary(\'' + rec.value + '\')" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition-colors">'
+                    +   '切回' + rec.shortLabel
+                    + '</button>'
+                    + '</div>';
+            }
+
+            recBox.innerHTML = html;
+            recBox.classList.remove('hidden');
+        }
+
+        function applyRecommendedItinerary(level) {
+            var target = document.querySelector('input[name="itinerary"][value="' + level + '"]');
+            if (target) {
+                target.checked = true;
+                calculateRisk();
+            }
+        }
+
+        function updateElevationHintUI(customStatusHtml) {
+            var hintBox = document.getElementById('elevationHint');
+            if (!hintBox) return;
+            var elevVal = parseInt(document.getElementById('elevation').value, 10);
+            var tier = getAltitudeTier(elevVal);
+            customStatusHtml = customStatusHtml || "";
+
+            if (customStatusHtml && !tier) {
+                hintBox.className = "px-3 py-2 rounded-xl text-xs border bg-indigo-50 border-indigo-200 text-indigo-800";
+                hintBox.innerHTML = customStatusHtml;
+                hintBox.classList.remove('hidden');
+                return;
+            }
+
+            if (!tier && !currentElevNote) {
+                hintBox.classList.add('hidden');
+                return;
+            }
+
+            var cls = tier ? tier.cls : "bg-slate-50 border-slate-200 text-slate-700";
+            var html = "";
+            if (tier) {
+                html += '<div class="flex flex-wrap items-center justify-between gap-1">'
+                      + '<span class="font-bold"><i class="fa-solid fa-mountain mr-1.5"></i>' + tier.label + '</span>'
+                      + '<span class="text-[11px] opacity-90">' + tier.desc + '</span>'
+                      + '</div>';
+            }
+            if (currentElevNote) {
+                html += '<div class="mt-1.5 pt-1.5 border-t border-current/15 text-[11px] font-medium">'
+                      + '<i class="fa-solid fa-circle-info mr-1"></i>' + currentElevNote
+                      + '</div>';
+            }
+            if (customStatusHtml) {
+                html += '<div class="mt-1 text-[11px]">' + customStatusHtml + '</div>';
+            }
+
+            hintBox.className = "px-3 py-2 rounded-xl text-xs border transition-all " + cls;
+            hintBox.innerHTML = html;
+            hintBox.classList.remove('hidden');
+        }
+
+        function onDestinationInput() {
+            var raw = document.getElementById('destination').value.trim();
+            var elevInput = document.getElementById('elevation');
+
+            if (!raw) {
+                elevInput.value = "";
+                currentElevNote = "";
+                updateElevationHintUI("");
+                calculateRisk();
+                return;
+            }
+
+            var lowerRaw = raw.toLowerCase();
+            var matched = null;
+
+            for (var i = 0; i < ELEVATION_DB.length; i++) {
+                var item = ELEVATION_DB[i];
+                if (item.name.toLowerCase() === lowerRaw) {
+                    matched = item;
+                    break;
+                }
+                for (var j = 0; j < item.aliases.length; j++) {
+                    if (item.aliases[j].toLowerCase() === lowerRaw) {
+                        matched = item;
+                        break;
+                    }
+                }
+                if (matched) break;
+            }
+
+            if (!matched && raw.length >= 2) {
+                for (var k = 0; k < ELEVATION_DB.length; k++) {
+                    var it = ELEVATION_DB[k];
+                    if (lowerRaw.indexOf(it.name.toLowerCase()) !== -1 || it.name.toLowerCase().indexOf(lowerRaw) === 0) {
+                        matched = it;
+                        break;
+                    }
+                    for (var m = 0; m < it.aliases.length; m++) {
+                        var al = it.aliases[m].toLowerCase();
+                        if (al.length >= 2 && (lowerRaw.indexOf(al) !== -1 || al.indexOf(lowerRaw) === 0)) {
+                            matched = it;
+                            break;
+                        }
+                    }
+                    if (matched) break;
+                }
+            }
+
+            if (matched) {
+                elevInput.value = matched.elev;
+                currentElevNote = "內建資料庫參考：" + matched.note;
+                updateElevationHintUI("");
+            } else {
+                currentElevNote = "";
+                if (!elevInput.value) {
+                    updateElevationHintUI('<i class="fa-solid fa-lightbulb mr-1"></i>未在內建熱門清單找到「' + raw + '」，可點右側<b>「查海拔」</b>線上查詢，或直接手動輸入高度。');
+                } else {
+                    updateElevationHintUI("");
+                }
+            }
+
+            calculateRisk();
+        }
+
+        function onElevationManualInput() {
+            currentElevNote = "";
+            updateElevationHintUI("");
+            calculateRisk();
+        }
+
+        async function lookupElevationOnline() {
+            var query = document.getElementById('destination').value.trim();
+            if (!query) {
+                updateElevationHintUI('<i class="fa-solid fa-circle-exclamation mr-1"></i>請先輸入目的地名稱再進行線上查詢。');
+                return;
+            }
+
+            var btn = document.getElementById('btnLookupElev');
+            var icon = document.getElementById('lookupIcon');
+            btn.disabled = true;
+            icon.className = "fa-solid fa-spinner fa-spin mr-1";
+            updateElevationHintUI('<i class="fa-solid fa-satellite-dish mr-1"></i>正在線上查詢「' + query + '」的海拔高度...');
+
+            try {
+                var res = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(query) + '&count=3&language=zh&format=json');
+                var data = await res.json();
+
+                if (!data.results || data.results.length === 0) {
+                    res = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(query) + '&count=3&language=en&format=json');
+                    data = await res.json();
+                }
+
+                if (data.results && data.results.length > 0) {
+                    var best = data.results[0];
+                    for (var i = 0; i < data.results.length; i++) {
+                        if (typeof data.results[i].elevation === 'number') {
+                            best = data.results[i];
+                            break;
+                        }
+                    }
+                    if (typeof best.elevation === 'number') {
+                        var elevMeters = Math.round(best.elevation);
+                        document.getElementById('elevation').value = elevMeters;
+                        var locParts = [best.name, best.admin1, best.country].filter(Boolean);
+                        currentElevNote = "線上查詢結果：" + locParts.join(" / ") + "（中心海拔約 " + elevMeters.toLocaleString() + "m，若為山峰請視實際路線微調）";
+                        updateElevationHintUI("");
+                        calculateRisk();
+                    } else {
+                        currentElevNote = "";
+                        updateElevationHintUI('<i class="fa-solid fa-triangle-exclamation mr-1"></i>找到「' + best.name + '」，但資料庫無海拔數據，請手動輸入。');
+                    }
+                } else {
+                    currentElevNote = "";
+                    updateElevationHintUI('<i class="fa-solid fa-circle-xmark mr-1"></i>線上查無「' + query + '」，建議改輸主要城市名（如英文地名）或直接手動填入海拔高度。');
+                }
+            } catch (err) {
+                currentElevNote = "";
+                updateElevationHintUI('<i class="fa-solid fa-wifi mr-1"></i>線上查詢連線失敗（可能無網路），請直接手動輸入海拔高度。');
+            } finally {
+                btn.disabled = false;
+                icon.className = "fa-solid fa-magnifying-glass mr-1";
+            }
+        }
+
+        function parseLocalDate(dStr) {
+            if (!dStr) return null;
+            var parts = dStr.split('-');
+            if (parts.length !== 3) return null;
+            return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        }
+
+        function formatDate(dStr) {
+            var d = parseLocalDate(dStr);
+            if (!d) return "";
+            return (d.getMonth() + 1) + "/" + d.getDate();
+        }
+
+        function addDays(dStr, days) {
+            var d = parseLocalDate(dStr);
+            if (!d) return "";
+            d.setDate(d.getDate() + days);
+            return (d.getMonth() + 1) + "/" + d.getDate();
+        }
+
+        function calculateRisk() {
+            try {
+                // 0. 讀取主治醫師
+                var doctorSelect = document.getElementById('attendingDoctor');
+                var doctorName = doctorSelect ? doctorSelect.value : "李品翰 醫師";
+
+                // 1. 讀取病患資料、BMI 與血壓計算
+                var patientNameVal = document.getElementById('patientName').value.trim();
+                var displayName = patientNameVal ? patientNameVal : "（未填寫）";
+
+                var heightVal = parseFloat(document.getElementById('patientHeight').value);
+                var weightVal = parseFloat(document.getElementById('patientWeight').value);
+                var sbpVal = parseFloat(document.getElementById('patientSBP').value);
+                var dbpVal = parseFloat(document.getElementById('patientDBP').value);
+
+                var bmiDisplayStr = "";
+                var bpDisplayStr = "";
+                var emrBmiStr = "";
+                var emrBpStr = "";
+                var htmlBmiCard = "";
+                var emrBmiEduText = "";
+                var isPotentialHtn = false;
+                var liveBadges = [];
+
+                if (heightVal > 0 && weightVal > 0) {
+                    var bmi = parseFloat((weightVal / ((heightVal / 100) * (heightVal / 100))).toFixed(1));
+                    bmiDisplayStr = "身高 " + heightVal + "cm / 體重 " + weightVal + "kg (BMI " + bmi + ")";
+                    emrBmiStr = "身高：" + heightVal + "cm | 體重：" + weightVal + "kg | BMI：" + bmi;
+
+                    if (bmi < 18.5) {
+                        liveBadges.push('<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200">BMI ' + bmi + ' 過輕</span>');
+                        emrBmiEduText = "• 【體質指數(BMI)過輕提醒】：高山環境氣溫低且體能消耗大，體脂與肌肉量較低者極易發生「失溫」及「能量耗竭」。請務必加強全身(尤其頭部)保暖，並於行進間高頻率補充碳水化合物等高熱量行動糧，以防體力透支誘發高山症。";
+                        htmlBmiCard = '<div class="p-3.5 bg-sky-50/70 border border-sky-200 border-l-4 border-l-sky-500 rounded-xl text-xs text-slate-700 leading-relaxed">'
+                            + '<b class="text-sky-900 block mb-1 text-[13px]"><i class="fa-solid fa-snowflake text-sky-500 mr-1.5"></i>體重過輕 (BMI &lt; 18.5) 禦寒與能量防線</b>'
+                            + '高海拔低溫與劇烈消耗對體脂較低者是一大考驗，極易引發「失溫」與「能量耗竭」。請嚴格執行洋蔥式穿法加強保暖（頭部防風極為重要），並於行進間每 30-60 分鐘強制補充高熱量碳水化合物，避免因體能透支而加速高山症發作。'
+                            + '</div>';
+                    } else if (bmi >= 24) {
+                        liveBadges.push('<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">BMI ' + bmi + ' 過重</span>');
+                        emrBmiEduText = "• 【體質指數(BMI)過重/肥胖提醒】：體重較重者在攀登陡升地形時，會顯著增加「心臟輸出負荷」，下坡時更會對「膝關節與踝關節」造成龐大衝擊。此外，BMI較高者有極高機率伴隨「阻塞性睡眠呼吸中止(OSA)」，高山低壓會使夜間血氧進一步探底，大幅增加急性高山病(AMS)與肺水腫發病率。請維持極慢速攀登、務必使用雙登山杖護膝，並留意夜間打呼與呼吸停頓狀況。";
+                        htmlBmiCard = '<div class="p-3.5 bg-purple-50/70 border border-purple-200 border-l-4 border-l-purple-500 rounded-xl text-xs text-slate-700 leading-relaxed">'
+                            + '<b class="text-purple-900 block mb-1 text-[13px]"><i class="fa-solid fa-bed-pulse text-purple-500 mr-1.5"></i>體重過重 (BMI ≥ 24) 綜合安全防線</b>'
+                            + '較高的體重在面對連續陡升地形時，會對<b>心臟血管輸出</b>及<b>下坡時的膝蓋關節</b>造成極大的過載負荷，請務必放慢步調並正確使用雙杖支撐。此外，體重較重者睡眠時發生「阻塞性睡眠呼吸中止(OSA)」的比例極高，低壓環境會使夜間血氧進一步崩跌，大幅拉高高山症與致命肺水腫的機率。請隊友務必留意您夜間睡眠的打呼與呼吸停頓狀況。'
+                            + '</div>';
+                    } else {
+                        liveBadges.push('<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">BMI ' + bmi + ' 正常</span>');
+                    }
+                } else if (heightVal > 0 || weightVal > 0) {
+                    var hStr = heightVal > 0 ? (heightVal + "cm") : "--";
+                    var wStr = weightVal > 0 ? (weightVal + "kg") : "--";
+                    bmiDisplayStr = "身高 " + hStr + " / 體重 " + wStr;
+                    emrBmiStr = "身高：" + hStr + " | 體重：" + wStr;
+                }
+
+                // 處理血壓
+                var htn = document.getElementById('c-htn').checked;
+                if (!isNaN(sbpVal) || !isNaN(dbpVal)) {
+                    var sbp = !isNaN(sbpVal) ? sbpVal : "--";
+                    var dbp = !isNaN(dbpVal) ? dbpVal : "--";
+                    bpDisplayStr = "血壓 " + sbp + " / " + dbp + " mmHg";
+                    emrBpStr = "血壓：" + sbp + "/" + dbp + " mmHg";
+
+                    if ((sbpVal >= 140 || dbpVal >= 90) && !htn) {
+                        isPotentialHtn = true;
+                        liveBadges.push('<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">血壓偏高 ' + sbp + '/' + dbp + '</span>');
+                    } else if (sbpVal >= 140 || dbpVal >= 90) {
+                        liveBadges.push('<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">BP ' + sbp + '/' + dbp + '</span>');
+                    } else {
+                        liveBadges.push('<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">BP ' + sbp + '/' + dbp + '</span>');
+                    }
+                }
+
+                var liveVitalsBox = document.getElementById('liveVitalsBadge');
+                if (liveVitalsBox) liveVitalsBox.innerHTML = liveBadges.join('');
+
+                // 目的地、海拔與日期推算邏輯
+                var destVal = document.getElementById('destination').value.trim();
+                var elevVal = parseInt(document.getElementById('elevation').value, 10);
+                var hasElev = !isNaN(elevVal) && elevVal > 0;
+                var elevStr = hasElev ? (elevVal.toLocaleString() + "m") : "";
+                var destWithElev = "";
+                if (destVal && hasElev) {
+                    destWithElev = destVal + " (海拔 " + elevStr + ")";
+                } else if (destVal) {
+                    destWithElev = destVal;
+                } else if (hasElev) {
+                    destWithElev = "海拔 " + elevStr;
+                }
+
+                var travelStartVal = document.getElementById('travelStart').value;
+                var ascentDateVal = document.getElementById('ascentDate').value;
+                var descentDateVal = document.getElementById('descentDate').value;
+                var mensesStartVal = document.getElementById('mensesStart').value;
+
+                var travelStr = formatDate(travelStartVal);
+                var ascentStr = formatDate(ascentDateVal);
+                var amsStartStr = addDays(ascentDateVal, -1);
+                var descentStr = formatDate(descentDateVal);
+                var mensesStr = formatDate(mensesStartVal);
+                var proveraStartStr = addDays(mensesStartVal, -3);
+
+                var tripInfoStr = "目的地: " + (destWithElev || "未填寫")
+                    + " | 出發: " + (travelStr || "--")
+                    + " | 登高: " + (ascentStr || "--")
+                    + " | 下山: " + (descentStr || "--");
+                if (mensesStr) tripInfoStr += " | 預計經期: " + mensesStr;
+
+                var itineraryNode = document.querySelector('input[name="itinerary"]:checked');
+                var historyNode = document.querySelector('input[name="history"]:checked');
+                var itineraryVal = itineraryNode ? itineraryNode.value : "low";
+                var historyVal = historyNode ? historyNode.value : "low";
+
+                updateItineraryRecommendation(hasElev ? elevVal : 0, itineraryVal);
+
+                var hasSulfa = document.getElementById('sulfa').checked;
+                var hasG6PD = document.getElementById('g6pd').checked;
+
+                var rxAcetaNode = document.getElementById('rx-aceta');
+                var rxDexaNode = document.getElementById('rx-dexa');
+                var rxNifeNode = document.getElementById('rx-nife');
+                var rxTadalafilNode = document.getElementById('rx-tadalafil');
+                var wrapAceta = document.getElementById('wrap-aceta');
+
+                var rxIbuprofen = document.getElementById('rx-ibuprofen').checked;
+                var rxEmetrol = document.getElementById('rx-emetrol').checked;
+                var rxKascoal = document.getElementById('rx-kascoal').checked;
+                var rxMeclizine = document.getElementById('rx-meclizine').checked;
+                var rxChlorzoxazone = document.getElementById('rx-chlorzoxazone').checked;
+                var rxProvera = document.getElementById('rx-provera').checked;
+
+                var dm = document.getElementById('c-dm').checked;
+                var hld = document.getElementById('c-hld').checked;
+                var cvd = document.getElementById('c-cvd').checked;
+
+                // 2. 風險演算法
+                var riskMap = { low: 1, mod: 2, high: 3 };
+                var currentRiskLevel = Math.max(riskMap[itineraryVal], riskMap[historyVal]);
+
+                var riskCardShell = document.getElementById('riskCardShell');
+                var riskIconWrap = document.getElementById('riskIconWrap');
+                var badge = document.getElementById('riskBadge');
+                var medSuggestion = document.getElementById('medSuggestion');
+                var alertBox = document.getElementById('alertBox');
+                var alertText = document.getElementById('alertText');
+                var emrOutput = document.getElementById('emrOutput');
+                var printArea = document.getElementById('printArea');
+                var previewArea = document.getElementById('previewArea');
+
+                var riskText = "";
+                var riskBannerBg = "";
+                var riskBannerBorder = "";
+                var riskBannerText = "";
+                var sysMedText = "";
+                var alertMsg = "";
+                var alertActive = false;
+
+                // 3. 藥物硬限制
+                var cantUseAceta = hasSulfa || hasG6PD;
+                if (cantUseAceta) {
+                    alertActive = true;
+                    alertMsg = "病患具 " + (hasSulfa ? "【磺胺過敏】" : "") + (hasSulfa && hasG6PD ? "及" : "") + (hasG6PD ? "【蠶豆症病史】" : "") + "，系統已強制鎖定並禁用 Acetazolamide，請改開立 Dexamethasone。";
+                    rxAcetaNode.checked = false;
+                    rxAcetaNode.disabled = true;
+                    wrapAceta.classList.add('disabled-option');
+                } else {
+                    rxAcetaNode.disabled = false;
+                    wrapAceta.classList.remove('disabled-option');
+                }
+
+                // 4. 風險層級視覺與指引建議
+                if (currentRiskLevel === 1) {
+                    riskCardShell.className = "rounded-2xl border p-4 transition-all bg-gradient-to-br from-emerald-50 to-teal-50/60 border-emerald-200 text-emerald-950";
+                    riskIconWrap.className = "w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0";
+                    riskIconWrap.innerHTML = '<i class="fa-solid fa-shield-halved"></i>';
+                    badge.innerText = "低風險 (Low Risk)";
+                    riskText = "低風險 (Low Risk)";
+                    riskBannerBg = "#ecfdf5";
+                    riskBannerBorder = "#a7f3d0";
+                    riskBannerText = "#065f46";
+                    sysMedText = "依 WMS 指南：不常態建議開立預防用藥。以行前高度適應衛教為主，可備用小劑量 Acetazolamide。";
+                } else if (currentRiskLevel === 2) {
+                    riskCardShell.className = "rounded-2xl border p-4 transition-all bg-gradient-to-br from-amber-50 to-orange-50/50 border-amber-300 text-amber-950";
+                    riskIconWrap.className = "w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0";
+                    riskIconWrap.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                    badge.innerText = "中風險 (Moderate Risk)";
+                    riskText = "中風險 (Moderate Risk)";
+                    riskBannerBg = "#fffbeb";
+                    riskBannerBorder = "#fcd34d";
+                    riskBannerText = "#92400e";
+                    sysMedText = cantUseAceta
+                        ? "依 WMS 指南：建議開立預防用藥。因病患處方禁忌，請改開 Dexamethasone 2mg Q6H 自高度暴露前一日啟動。"
+                        : "依 WMS 指南：建議開立預防用藥。首選 Acetazolamide 125mg PO BID，暴露前 24 小時開始服用。";
+                } else {
+                    riskCardShell.className = "rounded-2xl border p-4 transition-all bg-gradient-to-br from-rose-50 to-red-50/60 border-rose-300 text-rose-950";
+                    riskIconWrap.className = "w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-lg shrink-0";
+                    riskIconWrap.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+                    badge.innerText = "高風險 (High Risk)";
+                    riskText = "高風險 (High Risk)";
+                    riskBannerBg = "#fff1f2";
+                    riskBannerBorder = "#fda4af";
+                    riskBannerText = "#9f1239";
+                    sysMedText = cantUseAceta
+                        ? "依 WMS 指南：強烈建議開立預防用藥！因禁忌請改用 Dexamethasone。若具嚴重 HAPE 病史，應追加 Nifedipine/Tadalafil。"
+                        : "依 WMS 指南：強烈建議開立預防用藥！首選 Acetazolamide 125-250mg BID。具 HAPE 病史應合併開立 Nifedipine/Tadalafil。";
+                }
+
+                medSuggestion.innerHTML = sysMedText;
+                if (alertActive) {
+                    alertBox.classList.remove('hidden');
+                    alertText.innerText = alertMsg;
+                } else {
+                    alertBox.classList.add('hidden');
+                }
+
+                var amsStartPill = amsStartStr ? amsStartStr : "攀升前 24 小時";
+                var amsEndPill = descentStr ? descentStr : "最高點後 2 天 / 下山時";
+                var proveraStartPill = proveraStartStr ? proveraStartStr : "經期前 3 天";
+                var proveraEndPill = descentStr ? descentStr : "行程結束日";
+
+                // 5. 彙整開立處方及衛教文字
+                var rxList = [];
+                var textEdu = [];
+                var htmlMeds = "";
+
+                if (rxAcetaNode.checked) {
+                    rxList.push("Acetazolamide");
+                    textEdu.push("• 【丹木斯 Acetazolamide】：預防首選。建議於 " + (amsStartStr || "高度爬升前 24 小時") + " 開始服用，早晚各半顆，直到 " + (descentStr || "抵達最高點後2天或下山時") + " 停藥。副作用包含手指腳趾發麻、頻尿、氣泡飲料變苦，屬正常現象。");
+                    htmlMeds += '<div class="p-3 border border-teal-200/90 bg-teal-50/40 rounded-xl">'
+                        + '<div class="flex items-center justify-between gap-2 mb-1.5">'
+                        +   '<b class="text-teal-950 text-[13px]"><i class="fa-solid fa-capsules text-teal-600 mr-1.5"></i>Acetazolamide (丹木斯)</b>'
+                        +   '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">高山症首選</span>'
+                        + '</div>'
+                        + '<div class="flex items-center gap-1.5 bg-white border border-teal-200/80 rounded-lg px-2.5 py-1 mb-1.5 text-[11px] tabular-nums">'
+                        +   '<span class="text-slate-500">服藥期：</span>'
+                        +   '<span class="font-bold text-teal-700">' + amsStartPill + '</span>'
+                        +   '<i class="fa-solid fa-arrow-right text-[10px] text-teal-400"></i>'
+                        +   '<span class="font-bold text-teal-700">' + amsEndPill + '</span>'
+                        + '</div>'
+                        + '<p class="text-[11px] text-slate-700 leading-relaxed"><b>劑量用法：</b>早晚各固定服用半顆，連續服用至停藥日即可停藥。<br><b>常見反應：</b>手指腳趾尖酥麻刺痛、頻尿、碳酸飲料口感變淡，屬正常藥理現象，停藥即恢復。</p>'
+                        + '</div>';
+                }
+                if (rxDexaNode.checked) {
+                    rxList.push("Dexamethasone");
+                    textEdu.push("• 【類固醇 Dexamethasone】：預防替代或發作緊急備用。建議 2mg Q6H 或 4mg Q12H。請隨餐服用以保護腸胃。下山時請逐漸減量停藥，不可任意驟然斷藥。");
+                    htmlMeds += '<div class="p-3 border border-teal-200/90 bg-teal-50/40 rounded-xl">'
+                        + '<div class="flex items-center justify-between gap-2 mb-1.5">'
+                        +   '<b class="text-teal-950 text-[13px]"><i class="fa-solid fa-capsules text-teal-600 mr-1.5"></i>Dexamethasone (類固醇)</b>'
+                        +   '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">替代 / 備用</span>'
+                        + '</div>'
+                        + '<p class="text-[11px] text-slate-700 leading-relaxed"><b>服用方法：</b>依醫令指示劑量（預防或發作備用），務必隨餐或飯後服用以減少腸胃刺激。<br><b>注意事項：</b>下山時請依醫師指示階梯式逐漸減量停藥，切勿在高度暴露期間驟然斷藥。</p>'
+                        + '</div>';
+                }
+                if (rxNifeNode.checked) {
+                    rxList.push("Nifedipine");
+                    textEdu.push("• 【鈣離子阻斷劑 Nifedipine】：肺水腫(HAPE)專一預防與備用。請注意姿勢性低血壓，坐臥起身時動作請盡量放慢。");
+                    htmlMeds += '<div class="p-3 border border-teal-200/90 bg-teal-50/40 rounded-xl">'
+                        + '<div class="flex items-center justify-between gap-2 mb-1.5">'
+                        +   '<b class="text-teal-950 text-[13px]"><i class="fa-solid fa-capsules text-teal-600 mr-1.5"></i>Nifedipine (鈣離子阻斷劑)</b>'
+                        +   '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">HAPE 防護</span>'
+                        + '</div>'
+                        + '<p class="text-[11px] text-slate-700 leading-relaxed"><b>服用方法：</b>針對具 HAPE 病史者之專一性防護，依指示定時定量使用。<br><b>安全警語：</b>具血管擴張效果，於帳篷內坐臥起身時動作請放慢，嚴防姿勢性低血壓頭暈跌倒。</p>'
+                        + '</div>';
+                }
+                if (rxTadalafilNode.checked) {
+                    rxList.push("Tadalafil");
+                    textEdu.push("• 【肺血管擴張劑 Tadalafil (犀利士)】：肺水腫(HAPE)長效型預防。【絕對禁忌】絕對嚴禁與心臟科硝酸鹽類藥物(如耐絞寧舌下錠)併用，會引發致命性低血壓。");
+                    htmlMeds += '<div class="p-3 border border-rose-300 bg-rose-50/50 rounded-xl">'
+                        + '<div class="flex items-center justify-between gap-2 mb-1.5">'
+                        +   '<b class="text-rose-950 text-[13px]"><i class="fa-solid fa-circle-exclamation text-rose-600 mr-1.5"></i>Tadalafil (犀利士)</b>'
+                        +   '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">長效 HAPE</span>'
+                        + '</div>'
+                        + '<p class="text-[11px] text-slate-700 leading-relaxed"><b>服用方法：</b>長效型 HAPE 預防，遵照醫令一天二次服用。<br><b class="text-rose-700">⚠️ 致命禁忌：絕對嚴禁與心臟科硝酸鹽類藥物（如耐絞寧舌下錠）同時服用</b>，以免引發致命低血壓休克！</p>'
+                        + '</div>';
+                }
+                if (rxProvera) {
+                    rxList.push("Provera 10mg");
+                    var mensesTxt = mensesStr ? ("(原預定 " + mensesStr + " 來潮)") : "";
+                    textEdu.push("• 【延經藥 Provera 10mg】：建議於 " + (proveraStartStr || "月經前 3 天") + " 開始服用，每日固定時間服用，直到 " + (descentStr || "行程結束") + " 停藥" + mensesTxt + "。停藥後約 2-3 天月經會自然來潮。");
+                    htmlMeds += '<div class="p-3 bg-pink-50/60 border border-pink-200 border-l-4 border-l-pink-500 rounded-xl">'
+                        + '<div class="flex items-center justify-between gap-2 mb-1.5">'
+                        +   '<b class="text-pink-900 text-[13px]"><i class="fa-solid fa-person-dress text-pink-500 mr-1.5"></i>Provera 10mg (延經藥)</b>'
+                        +   '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-800">婦女專屬</span>'
+                        + '</div>'
+                        + '<div class="flex items-center gap-1.5 bg-white border border-pink-200 rounded-lg px-2.5 py-1 mb-1.5 text-[11px] tabular-nums">'
+                        +   '<span class="text-slate-500">服藥期：</span>'
+                        +   '<span class="font-bold text-pink-700">' + proveraStartPill + '</span>'
+                        +   '<i class="fa-solid fa-arrow-right text-[10px] text-pink-400"></i>'
+                        +   '<span class="font-bold text-pink-700">' + proveraEndPill + '</span>'
+                        + '</div>'
+                        + '<p class="text-[11px] text-slate-700 leading-relaxed"><b>服用方法：</b>每日固定時間服用，停藥後約 2–3 天月經會自然來潮。<br><b>注意事項：</b>服藥期間可能有輕微水腫、乳房脹痛或點狀出血，屬黃體素正常反應，請勿自行停藥。</p>'
+                        + '</div>';
+                }
+
+                var htmlOtc = "";
+                if (rxIbuprofen) {
+                    rxList.push("Ibuprofen 400mg");
+                    textEdu.push("• 【止痛消炎 Ibuprofen】：緩解高海拔引起的急性頭痛、發燒或長途跋涉的肌肉發炎。建議飯後服用以減少腸胃刺激。");
+                    htmlOtc += '<div class="flex items-start gap-2 text-[11px] text-slate-700 leading-relaxed"><i class="fa-solid fa-circle-check text-clinic-600 mt-0.5 shrink-0"></i><span><b>Ibuprofen 400mg (止痛消炎)：</b>緩解缺氧頭痛或肌肉發炎，務必飯後服用。</span></div>';
+                }
+                if (rxEmetrol) {
+                    rxList.push("EMETROL 10mg");
+                    textEdu.push("• 【反胃噁心 EMETROL】：用於舒緩急性高山症或車舟顛簸引起的噁心嘔吐感，有症狀時再行服用。");
+                    htmlOtc += '<div class="flex items-start gap-2 text-[11px] text-slate-700 leading-relaxed"><i class="fa-solid fa-circle-check text-clinic-600 mt-0.5 shrink-0"></i><span><b>EMETROL 10mg (反胃噁心)：</b>緩解適應不良引起的噁心乾嘔，有症狀時使用。</span></div>';
+                }
+                if (rxKascoal) {
+                    rxList.push("KASCOAL 40mg");
+                    textEdu.push("• 【消脹氣 KASCOAL】：因高海拔氣壓低導致腸道氣體膨脹引起的嚴重腹脹不適，有症狀時服用。");
+                    htmlOtc += '<div class="flex items-start gap-2 text-[11px] text-slate-700 leading-relaxed"><i class="fa-solid fa-circle-check text-clinic-600 mt-0.5 shrink-0"></i><span><b>KASCOAL 40mg (消脹氣)：</b>緩解高海拔低氣壓造成的腸胃氣體膨脹不適。</span></div>';
+                }
+                if (rxMeclizine) {
+                    rxList.push("Meclizine 25mg");
+                    textEdu.push("• 【動暈藥 Meclizine】：預防長途山路顛簸引起的眩暈或嘔吐。請於出發或搭車前 30-60 分鐘提早服用。");
+                    htmlOtc += '<div class="flex items-start gap-2 text-[11px] text-slate-700 leading-relaxed"><i class="fa-solid fa-circle-check text-clinic-600 mt-0.5 shrink-0"></i><span><b>Meclizine 25mg (動暈藥)：</b>請於搭車或出發前 30–60 分鐘提早服用。</span></div>';
+                }
+                if (rxChlorzoxazone) {
+                    rxList.push("Chlorzoxazone 20mg");
+                    textEdu.push("• 【肌肉鬆弛劑 Chlorzoxazone】：鬆弛重裝登山或過度負重導致的急性肌肉緊繃僵硬。服藥後易有輕度無力感或嗜睡，請於營地休息前使用。");
+                    htmlOtc += '<div class="flex items-start gap-2 text-[11px] text-slate-700 leading-relaxed"><i class="fa-solid fa-circle-check text-clinic-600 mt-0.5 shrink-0"></i><span><b>Chlorzoxazone 20mg (肌肉鬆弛)：</b>可能輕微嗜睡無力，請於營地休息前使用。</span></div>';
+                }
+
+                // 慢性病與體能衛教
+                var textChronic = [];
+                var htmlChronic = "";
+                var chronicHistoryArr = [];
+
+                if (dm) {
+                    chronicHistoryArr.push("糖尿病");
+                    textChronic.push("• 【糖尿病注意事項】：缺氧可能掩蓋低血糖之頭暈/噁心反應，務必提升血糖量測頻率。胰島素與試紙請貼身保暖，嚴防低溫凍結失效。");
+                    htmlChronic += '<div class="p-3.5 bg-amber-50/70 border border-amber-200 border-l-4 border-l-amber-500 rounded-xl text-xs text-slate-700 leading-relaxed">'
+                        + '<b class="text-amber-950 block mb-1 text-[13px]"><i class="fa-solid fa-droplet text-amber-600 mr-1.5"></i>糖尿病 (DM) 高海拔防線</b>'
+                        + '高海拔缺氧引起的頭暈噁心，極易與低血糖反應重疊而誤判。登山期間必須成倍調高血糖量測頻率。攜帶之胰島素與試紙必須放於貼身衣物內利用體溫保暖，一經結凍藥效即失效。'
+                        + '</div>';
+                }
+                if (htn) {
+                    chronicHistoryArr.push("高血壓");
+                    textChronic.push("• 【高血壓注意事項】：低溫缺氧易刺激交感神經使高山血壓大幅飆升，請務必規律服藥。若合併丹木斯(弱利尿劑)，需加強水分補充避免脫水血壓驟降。");
+                    htmlChronic += '<div class="p-3.5 bg-amber-50/70 border border-amber-200 border-l-4 border-l-amber-500 rounded-xl text-xs text-slate-700 leading-relaxed">'
+                        + '<b class="text-amber-950 block mb-1 text-[13px]"><i class="fa-solid fa-heart-pulse text-amber-600 mr-1.5"></i>高血壓 (HTN) 高海拔防線</b>'
+                        + '低溫與極限缺氧會引發血管收縮，使收縮壓飆升。請嚴格維持日常血壓藥物順從性，切勿自行停藥。如合併開立丹木斯(具利尿效果)，請保持充足飲水，避免脫水低血壓。'
+                        + '</div>';
+                }
+                if (hld) {
+                    chronicHistoryArr.push("高血脂");
+                    textChronic.push("• 【高血脂注意事項】：高海拔水分流失快且缺氧引發紅血球增生，易使血液稠度上升。請務必規律服降脂藥並充足飲水，預防深部靜脈栓塞。");
+                    htmlChronic += '<div class="p-3.5 bg-amber-50/70 border border-amber-200 border-l-4 border-l-amber-500 rounded-xl text-xs text-slate-700 leading-relaxed">'
+                        + '<b class="text-amber-950 block mb-1 text-[13px]"><i class="fa-solid fa-dna text-amber-600 mr-1.5"></i>高血脂 (HLD) 高海拔防線</b>'
+                        + '極度乾燥環境與缺氧會大幅拉高「血液黏稠度」。病患必須維持高頻率的水分補充（尿液需透明），並持續規律服用降血脂藥物，防止血栓形成。'
+                        + '</div>';
+                }
+                if (cvd) {
+                    chronicHistoryArr.push("心血管疾病/抗凝血用藥");
+                    textChronic.push("• 【心血管/抗凝血劑注意事項】：缺氧與寒冷增加心臟負荷。若攜帶耐絞寧舌下錠，【絕對禁忌】不可與犀利士併用。使用抗凝血劑者請嚴防跌倒碰撞，以免造成體內大出血。");
+                    htmlChronic += '<div class="p-3.5 bg-amber-50/70 border border-amber-200 border-l-4 border-l-amber-500 rounded-xl text-xs text-slate-700 leading-relaxed">'
+                        + '<b class="text-amber-950 block mb-1 text-[13px]"><i class="fa-solid fa-triangle-exclamation text-amber-700 mr-1.5"></i>心血管 / 抗凝血用藥極重要防線</b>'
+                        + '登山請放慢步調。<b>如隨身攜帶耐絞寧舌下錠，⚠️絕對不可與犀利士併用！</b>因規律服用抗凝血藥物，野外行軍請格外留意步伐穩定，嚴防跌倒碰撞引發難以止血的嚴重內出血急症。'
+                        + '</div>';
+                }
+                if (isPotentialHtn) {
+                    chronicHistoryArr.push("潛在高血壓(未確診)");
+                    textChronic.push("• 【潛在高血壓提醒】：您本次量測血壓偏高。高山低溫與缺氧會刺激交感神經，可能導致血壓進一步異常飆升。攀登時請維持極緩慢步調，若出現異常劇烈頭痛或心悸，請立即下降高度，並建議下山後至木子澄安診所進行後續血壓追蹤與治療評估。");
+                    htmlChronic += '<div class="p-3.5 bg-rose-50/80 border border-rose-200 border-l-4 border-l-rose-500 rounded-xl text-xs text-slate-700 leading-relaxed">'
+                        + '<b class="text-rose-950 block mb-1 text-[13px]"><i class="fa-solid fa-heart-circle-exclamation text-rose-600 mr-1.5"></i>潛在高血壓 (未確診) 高海拔防線</b>'
+                        + '您目前的血壓量測值偏高（收縮壓≥140 或 舒張壓≥90）。高海拔的低溫與缺氧會誘發血管強烈收縮，使血壓在山上進一步異常飆升。請在攀登期間密切注意是否有異常的劇烈頭痛、頭暈或心悸。若有不適請勿勉強，並強烈建議您<b>下山後回到木子澄安診所</b>，由我們為您進行專業的血壓追蹤與後續治療評估。'
+                        + '</div>';
+                }
+
+                if (emrBmiEduText) textChronic.push(emrBmiEduText);
+                if (htmlBmiCard) htmlChronic += htmlBmiCard;
+
+                var contraText = [];
+                if (hasSulfa) contraText.push("磺胺類藥物過敏");
+                if (hasG6PD) contraText.push("蠶豆症");
+                var contraStr = contraText.length > 0 ? contraText.join("、") : "無特殊藥物禁忌";
+
+                var rxSectionText = rxList.length > 0 ? rxList.join(" + ") : "無開立常規預防用藥";
+                var eduSectionText = textEdu.length > 0 ? textEdu.join("\n") : "• 行程衛教：抵達 3,000 公尺以上的前 48 小時內請避免劇烈運動及飲酒。";
+                var chronicSectionText = textChronic.length > 0 ? ("\n3. 特殊體況與慢性病高海拔注意事項：\n" + textChronic.join("\n")) : "";
+
+                var vitalsArr = [];
+                if (emrBmiStr) vitalsArr.push(emrBmiStr);
+                if (emrBpStr) vitalsArr.push(emrBpStr);
+                var vitalsEmrOutput = vitalsArr.length > 0 ? (vitalsArr.join(" | ") + "\n") : "";
+
+                var today = new Date();
+                var mm = String(today.getMonth() + 1);
+                if (mm.length < 2) mm = "0" + mm;
+                var dd = String(today.getDate());
+                if (dd.length < 2) dd = "0" + dd;
+                var dateStr = today.getFullYear() + "/" + mm + "/" + dd;
+
+                // 6. 寫入純文字 EMR 病歷
+                var emrString = "【木子澄安診所 旅遊醫學門診 - 專屬高山症衛教單】\n"
+                    + "評估日期：" + dateStr + "\n"
+                    + "主治醫師：" + doctorName + "\n"
+                    + "病患姓名：" + displayName + "\n"
+                    + vitalsEmrOutput + "\n"
+                    + "[S/O] 臨床條件\n"
+                    + "行程與日期：" + tripInfoStr + "\n"
+                    + "行程攀升判定：" + (itineraryVal === 'low' ? '緩慢攀升' : itineraryVal === 'mod' ? '中度攀升' : '極速攀升/激進行程') + "\n"
+                    + "高山症既往病史：" + (historyVal === 'low' ? '無病史' : historyVal === 'mod' ? '輕中度 AMS' : '嚴重 AMS / HACE / HAPE') + "\n"
+                    + "禁忌症/過敏史：" + contraStr + "\n"
+                    + "慢性病史：" + (chronicHistoryArr.join("、") || "無勾選") + "\n\n"
+                    + "[A] 評估與診斷\n"
+                    + "依據世界極限醫學會 (WMS) 臨床指南，判定高山症發生風險為：\n"
+                    + ">> 【 " + riskText + " 】 <<\n\n"
+                    + "[P] 處方決定與衛教指引\n"
+                    + "1. 本次開立處方：" + rxSectionText + "\n\n"
+                    + "2. 用藥與行程衛教：\n"
+                    + eduSectionText + chronicSectionText + "\n\n"
+                    + "• 【高山症危險警訊】：若出現步態不穩 (一直跌倒走不直)、意識模糊，或安靜休息時仍嚴重呼吸困難、咳出粉紅色泡沫痰，需高度懷疑腦水腫(HACE)或肺水腫(HAPE)，此為致命急症，請立即下降高度並尋求救援。";
+
+                latestEmrString = emrString;
+                emrOutput.value = emrString;
+
+                // 動態計算第一頁與第二頁抬頭 LOGO 尺寸與間距
+                var p1LogoH = savedLogoHeight;
+                var p1LogoGap = savedLogoGap;
+                var p2LogoH = Math.max(28, Math.round(savedLogoHeight * 0.5));
+                var p2LogoGap = Math.max(10, Math.round(savedLogoGap * 0.6));
+
+                var printHeaderLogoHtml = savedClinicLogo
+                    ? '<img src="' + savedClinicLogo + '" alt="木子澄安診所 LOGO" style="height:' + p1LogoH + 'px;max-width:220px;" class="w-auto object-contain shrink-0">'
+                    : '<div style="width:' + p1LogoH + 'px;height:' + p1LogoH + 'px;" class="rounded-2xl bg-clinic-800 text-white flex items-center justify-center text-2xl shrink-0"><i class="fa-solid fa-mountain-sun"></i></div>';
+
+                var pageTwoLogoHtml = savedClinicLogo
+                    ? '<img src="' + savedClinicLogo + '" alt="木子澄安診所" style="height:' + p2LogoH + 'px;max-width:130px;" class="w-auto object-contain opacity-85 shrink-0">'
+                    : '<i class="fa-solid fa-mountain-sun text-slate-400 text-base"></i>';
+
+                var activeQrSrc = getActiveQrSrc();
+
+                // 第一頁專屬頁尾：精簡兩行文字 + 診所電話地址 + 右側官方 LINE QR Code
+                var pageOneFooterHtml = '<div class="mt-5 border-t border-slate-200 pt-3 break-avoid flex items-center justify-between gap-4">'
+                    + '<div class="flex-1 space-y-1.5">'
+                    +   '<div class="text-[10px] text-slate-400 leading-snug">※本衛教單張依據世界極限醫學會(WMS)指南自動演算生成，僅供該次行程臨床決策參考。</div>'
+                    +   '<div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-clinic-800 font-bold">'
+                    +     '<span>MUZICHENGAN CLINIC 木子澄安診所 關心您的健康</span>'
+                    +     '<span class="tabular-nums text-clinic-700"><i class="fa-solid fa-phone mr-1 text-clinic-600"></i>07-3739496</span>'
+                    +     '<span class="text-clinic-700"><i class="fa-solid fa-location-dot mr-1 text-clinic-600"></i>高雄市仁武區仁孝路282號</span>'
+                    +   '</div>'
+                    + '</div>'
+                    + '<div class="shrink-0 flex items-center gap-2 pl-3 border-l border-slate-200">'
+                    +   '<div class="text-right leading-tight">'
+                    +     '<div class="inline-flex items-center gap-1 text-[10px] font-bold text-[#06C755]">'
+                    +       '<i class="fa-brands fa-line text-xs"></i><span>官方 LINE</span>'
+                    +     '</div>'
+                    +     '<div class="text-[11px] font-black text-slate-800 tracking-tight tabular-nums">' + OFFICIAL_LINE_ID + '</div>'
+                    +     '<div class="text-[9px] text-slate-400 mt-0.5">掃碼預約 / 用藥諮詢</div>'
+                    +   '</div>'
+                    +   '<div class="w-14 h-14 p-1 bg-white border border-slate-300 rounded-lg shadow-xs shrink-0 flex items-center justify-center">'
+                    +     '<img src="' + activeQrSrc + '" onerror="this.onerror=null;this.src=\'' + DEFAULT_LINE_QR_FALLBACK + '\';" alt="木子澄安診所官方 LINE QR Code" class="w-full h-full object-contain">'
+                    +   '</div>'
+                    + '</div>'
+                    + '</div>';
+
+                var elevBadgeCls = "bg-indigo-100 text-indigo-900 border-indigo-200";
+                if (hasElev && elevVal >= 3500) elevBadgeCls = "bg-rose-100 text-rose-900 border-rose-200";
+                else if (hasElev && elevVal >= 2500) elevBadgeCls = "bg-amber-100 text-amber-900 border-amber-200";
+
+                var tripBannerHtml = "";
+                if (destVal || hasElev || travelStr || ascentStr || descentStr || mensesStr) {
+                    tripBannerHtml = '<div class="mb-4 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-center gap-2.5 text-xs text-slate-700 tabular-nums">'
+                        + '<span class="font-bold text-clinic-800"><i class="fa-solid fa-map-location-dot mr-1 text-clinic-600"></i>行程摘要</span>'
+                        + (destVal ? '<span class="font-bold text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded-lg">' + destVal + '</span>' : '')
+                        + (hasElev ? '<span class="font-bold px-2 py-0.5 rounded-lg border ' + elevBadgeCls + '"><i class="fa-solid fa-mountain mr-1"></i>海拔 ' + elevStr + '</span>' : '')
+                        + (travelStr ? '<span class="text-slate-600">出發 <b>' + travelStr + '</b></span>' : '')
+                        + (ascentStr ? '<span class="text-sky-800">登高 <b>' + ascentStr + '</b></span>' : '')
+                        + (descentStr ? '<span class="text-emerald-800">下山 <b>' + descentStr + '</b></span>' : '')
+                        + (mensesStr ? '<span class="text-pink-700 font-bold"><i class="fa-solid fa-droplet mr-1"></i>預計經期 ' + mensesStr + '</span>' : '')
+                        + '</div>';
+                }
+
+                // 7. 建立第一頁與第二頁 HTML（共用給列印與預覽）
+                var pageOneInnerHtml = ''
+                    + '<div>'
+                    +   '<div class="flex justify-between items-center border-b-[3px] border-clinic-800 pb-3.5 mb-4">'
+                    +     '<div class="flex items-center" style="gap:' + p1LogoGap + 'px;">'
+                    +       printHeaderLogoHtml
+                    +       '<div>'
+                    +         '<h1 class="text-[26px] font-black text-clinic-900 tracking-wider leading-tight">木子澄安診所</h1>'
+                    +         '<p class="text-[11px] text-clinic-600 font-bold tracking-[0.12em] mt-1">MUZICHENGAN CLINIC · 旅遊醫學專屬衛教單</p>'
+                    +       '</div>'
+                    +     '</div>'
+                    +     '<div class="text-right text-[11px] text-slate-500 space-y-0.5 tabular-nums shrink-0">'
+                    +       '<p>評估日期：<b class="text-slate-800">' + dateStr + '</b></p>'
+                    +       '<p>主治醫師：<b class="text-slate-800">' + doctorName + '</b></p>'
+                    +     '</div>'
+                    +   '</div>'
+
+                    +   '<div class="grid grid-cols-12 gap-3 mb-4">'
+                    +     '<div class="col-span-5 p-3 bg-slate-50 border border-slate-200 rounded-xl">'
+                    +       '<span class="text-[10px] text-slate-400 block font-bold uppercase tracking-wider">Patient Profile</span>'
+                    +       '<span class="text-base font-black text-slate-900 block mt-0.5">' + displayName + '</span>'
+                    +       (bmiDisplayStr ? '<span class="text-[11px] text-clinic-700 block mt-1 font-semibold tabular-nums">' + bmiDisplayStr + '</span>' : '')
+                    +       (bpDisplayStr ? '<span class="text-[11px] ' + (isPotentialHtn ? 'text-rose-600 font-bold' : 'text-slate-600 font-medium') + ' block mt-0.5 tabular-nums">' + bpDisplayStr + (isPotentialHtn ? ' (血壓偏高)' : '') + '</span>' : '')
+                    +     '</div>'
+                    +     '<div class="col-span-7 p-3 rounded-xl border flex justify-between items-center" style="background-color:' + riskBannerBg + ';border-color:' + riskBannerBorder + ';color:' + riskBannerText + ';">'
+                    +       '<div>'
+                    +         '<span class="text-[10px] block font-bold uppercase tracking-wider opacity-75">WMS 高山症風險分級判定</span>'
+                    +         '<span class="text-lg font-black block mt-0.5">' + riskText + '</span>'
+                    +       '</div>'
+                    +       '<i class="fa-solid fa-shield-halved text-3xl opacity-25"></i>'
+                    +     '</div>'
+                    +   '</div>'
+
+                    +   tripBannerHtml
+
+                    +   '<div class="space-y-3">'
+                    +     '<div class="flex items-center gap-2 border-b border-clinic-200 pb-1">'
+                    +       '<i class="fa-solid fa-prescription-bottle-medical text-clinic-700 text-sm"></i>'
+                    +       '<h3 class="text-sm font-bold text-clinic-900">本次開立處方及用藥導引</h3>'
+                    +     '</div>'
+                    +     '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">'
+                    +       (htmlMeds ? htmlMeds : '<p class="text-xs text-slate-400 italic col-span-2 py-2">本次無開立高山症 / 延經特定預防藥物。</p>')
+                    +     '</div>'
+
+                    +     '<div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5 mt-2.5">'
+                    +       '<b class="text-slate-800 text-xs block font-bold"><i class="fa-solid fa-kit-medical text-clinic-600 mr-1.5"></i>常規旅途備用緩解藥物說明</b>'
+                    +       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">'
+                    +         (htmlOtc ? htmlOtc : '<p class="text-[11px] text-slate-400 italic">無加開常規緩解備用藥。</p>')
+                    +       '</div>'
+                    +     '</div>'
+                    +   '</div>'
+                    + '</div>'
+                    + pageOneFooterHtml;
+
+                var pageTwoInnerHtml = ''
+                    + '<div class="flex justify-between items-center border-b border-slate-200 pb-2.5 mb-5">'
+                    +   '<div class="flex items-center" style="gap:' + p2LogoGap + 'px;">'
+                    +     pageTwoLogoHtml
+                    +     '<span class="text-sm font-bold text-slate-400 tracking-wide">木子澄安診所</span>'
+                    +   '</div>'
+                    +   '<span class="text-xs text-slate-500 font-semibold">個人專屬安全防線 · ' + displayName + (destWithElev ? (' (' + destWithElev + ')') : '') + '</span>'
+                    + '</div>'
+
+                    + '<div class="space-y-3.5 mb-6">'
+                    +   '<div class="flex items-center gap-2 border-b border-amber-200 pb-1.5">'
+                    +     '<i class="fa-solid fa-house-medical-circle-exclamation text-amber-600 text-sm"></i>'
+                    +     '<h3 class="text-sm font-bold text-amber-900">特殊體況與慢性病安全防線</h3>'
+                    +   '</div>'
+                    +   (htmlChronic ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + htmlChronic + '</div>' : '<p class="text-xs text-slate-400 italic py-2">本次無勾選特殊慢性病史或體能異常提醒。</p>')
+                    + '</div>'
+
+                    + '<div class="p-5 border-2 border-rose-500 bg-rose-50/90 rounded-2xl">'
+                    +   '<div class="flex items-center gap-2.5 mb-2.5">'
+                    +     '<span class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-triangle-exclamation"></i></span>'
+                    +     '<b class="text-rose-950 text-base font-black tracking-wide">登山沿途【黃金撤退警訊】（極度重要）</b>'
+                    +   '</div>'
+                    +   '<p class="text-xs text-rose-950 leading-relaxed font-medium mb-3">攀登途中若您或隊友出現以下任一症狀，<b>代表已進展至極度危險之重度高山症，請勿遲疑，必須「立即下降高度」</b>並啟動緊急救援：</p>'
+                    +   '<div class="space-y-2 bg-white/85 p-3.5 rounded-xl border border-rose-200 text-xs text-rose-950 leading-relaxed">'
+                    +     '<div class="flex items-start gap-2"><span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold shrink-0 mt-0.5">HACE</span><span><b>高海拔腦水腫：</b>神智不清、胡言亂語、步伐不穩（無法在直線上腳跟貼腳尖清醒向前直走，會左右搖晃傾倒）。</span></div>'
+                    +     '<div class="flex items-start gap-2"><span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold shrink-0 mt-0.5">HAPE</span><span><b>高海拔肺水腫：</b>即使在帳篷內「安靜坐著休息時」依然極度喘不過氣、持續劇烈乾咳、極度虛弱，甚至咳出粉紅色泡沫狀痰液。</span></div>'
+                    +   '</div>'
+                    + '</div>';
+
+                // 寫入列印專屬節點
+                printArea.innerHTML = ''
+                    + '<div class="break-avoid print-page-one">' + pageOneInnerHtml + '</div>'
+                    + '<div class="break-before-page break-avoid">' + pageTwoInnerHtml + '</div>';
+
+                // 同步寫入右側即時預覽區
+                if (previewArea) {
+                    previewArea.innerHTML = ''
+                        + '<div class="bg-white rounded-xl shadow-sm border border-slate-300/80 p-5 space-y-2">'
+                        +   '<div class="flex justify-between items-center mb-2">'
+                        +     '<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-clinic-100 text-clinic-800">Page 1 · 處方、LOGO 與 LINE QR</span>'
+                        +     '<span class="text-[10px] text-slate-400">A4 列印預覽</span>'
+                        +   '</div>'
+                        +   pageOneInnerHtml
+                        + '</div>'
+                        + '<div class="bg-white rounded-xl shadow-sm border border-slate-300/80 p-5 space-y-2">'
+                        +   '<div class="flex justify-between items-center mb-2">'
+                        +     '<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Page 2 · 慢性病防線與撤退警訊</span>'
+                        +     '<span class="text-[10px] text-slate-400">強制換頁 · 無頁尾</span>'
+                        +   '</div>'
+                        +   pageTwoInnerHtml
+                        + '</div>';
+                }
+
+            } catch (error) {
+                var box = document.getElementById('emrOutput');
+                if (box) {
+                    box.value = "【系統錯誤提示】\n" + error.message + "\n" + error.stack;
+                }
+            }
+        }
+
+        function printReport() {
+            calculateRisk();
+            window.print();
+        }
+
+        function fallbackCopy(text) {
+            var temp = document.createElement("textarea");
+            temp.value = text;
+            temp.style.position = "fixed";
+            temp.style.top = "-9999px";
+            temp.style.left = "-9999px";
+            document.body.appendChild(temp);
+            temp.focus();
+            temp.select();
+            try {
+                document.execCommand("copy");
+                showToast("結構化電子病歷已複製到剪貼簿");
+            } catch (e) {}
+            document.body.removeChild(temp);
+        }
+
+        function copyToClipboard() {
+            var text = latestEmrString || document.getElementById("emrOutput").value;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function() {
+                    showToast("結構化電子病歷已複製到剪貼簿");
+                }).catch(function() {
+                    fallbackCopy(text);
+                });
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        function showToast(msg) {
+            var toast = document.getElementById("toast");
+            var toastMsg = document.getElementById("toastMsg");
+            if (toastMsg && msg) toastMsg.innerText = msg;
+            toast.classList.remove("opacity-0", "translate-y-2");
+            setTimeout(function() {
+                toast.classList.add("opacity-0", "translate-y-2");
+            }, 2400);
+        }
+
+        function resetForm() {
+            document.getElementById("assessmentForm").reset();
+            document.getElementById("elevation").value = "";
+            currentElevNote = "";
+            document.getElementById("elevationHint").classList.add("hidden");
+            document.getElementById("itineraryRecBox").classList.add("hidden");
+            document.querySelector('input[name="itinerary"][value="low"]').checked = true;
+            document.querySelector('input[name="history"][value="low"]').checked = true;
+
+            document.getElementById('rx-aceta').disabled = false;
+            document.getElementById('wrap-aceta').classList.remove('disabled-option');
+
+            calculateRisk();
+        }
+
+        function bootApp() {
+            initDestinationList();
+            loadBrandAssets();
+            calculateRisk();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootApp);
+        } else {
+            bootApp();
+        }
+    </script>
+</body>
+</html>

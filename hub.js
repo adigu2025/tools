@@ -429,7 +429,8 @@ document.addEventListener('keydown', e=>{
    倍率取「每個工具都放得進畫面」的最大值：逐一量過每個工具（結果區全部展開的最壞情況），取最小者。
    量測在同一段同步程式內完成，畫面不會閃。
    降血脂與 B 肝用藥兩個判定表單不列入計算（避免拉低所有工具的字級），輸入區已排進一個畫面，結果欄在欄內捲動（fitRxOut）。 */
-const CALC_SCROLL_OK = new Set(['panel-lipidrx', 'panel-hbvrx']);
+// 高山醫學是內嵌的整頁（iframe），高度由 calc/app.js 的 showAltitude() 填滿，也不列入
+const CALC_SCROLL_OK = new Set(['panel-lipidrx', 'panel-hbvrx', 'panel-altitude']);
 const CALC_MIN_Z = 0.8, CALC_MAX_Z = 1.45;
 let calcZ = null;
 
@@ -465,9 +466,9 @@ function computeCalcZ(c){
   // 各分類的工具分頁列寬度不同，量測時換成該分類實際會出現的那一列
   const tabRows = [...d.querySelectorAll('.tabs[data-group]')];
   const tabRowsHidden = tabRows.map(r=> r.hidden);
-  const calcBtn = d.getElementById('group-calc');
-  const calcBtnHidden = calcBtn ? calcBtn.hidden : true;
-  if(calcBtn) calcBtn.hidden = false;
+  const staffBtns = ['group-calc', 'group-altitude'].map(id=> d.getElementById(id)).filter(Boolean);
+  const staffBtnsHidden = staffBtns.map(b=> b.hidden);
+  staffBtns.forEach(b=> b.hidden = false);
   let z = Math.min(CALC_MAX_Z, Math.max(1, c.W / 1250));
 
   panels.filter(p=> !CALC_SCROLL_OK.has(p.id)).forEach(p=>{
@@ -477,7 +478,7 @@ function computeCalcZ(c){
     const tab = d.getElementById('tab-' + p.id.replace('panel-', ''));
     const group = tab && tab.closest('.tabs') ? tab.closest('.tabs').dataset.group : '';
     tabRows.forEach(r=> r.hidden = r.dataset.group !== group);
-    if(notice) notice.hidden = group !== 'calc';
+    if(notice) notice.hidden = group !== 'calc' && group !== 'altitude';
     if(summary) summary.hidden = !p.dataset.summary;
     // 結果區有的用行內 display:none、有的用 hidden 或 class 隱藏，一律以實際顯示狀態判斷，量完原樣還原
     const forced = [...p.querySelectorAll('.hub-out [id$="-result"]')]
@@ -503,7 +504,7 @@ function computeCalcZ(c){
   if(notice) notice.hidden = noticeHidden;
   if(summary) summary.hidden = summaryHidden;
   tabRows.forEach((r, i)=> r.hidden = tabRowsHidden[i]);
-  if(calcBtn) calcBtn.hidden = calcBtnHidden;
+  staffBtns.forEach((b, i)=> b.hidden = staffBtnsHidden[i]);
   return z;
 }
 

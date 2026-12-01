@@ -220,6 +220,9 @@ h1,h2,h3{font-weight:700;line-height:1.35;}
 .act:hover:not(:disabled){border-color:var(--teal);color:var(--teal);background:var(--teal-soft);}
 .act:disabled{opacity:.4;cursor:not-allowed;}
 .act.done{border-color:var(--green);color:var(--green);background:var(--green-soft);}
+a.act{text-decoration:none;}
+/* 高山醫學內嵌頁：高度由 app.js 的 showAltitude() 填滿畫面 */
+.alt-frame{display:block;width:100%;height:720px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff;}
 
 .formula{
   background:var(--teal-soft);
@@ -924,6 +927,9 @@ h1,h2,h3{font-weight:700;line-height:1.35;}
       <button class="group-btn" role="tab" id="group-meta" aria-selected="false" tabindex="-1" data-group="meta">
         代謝與體態<span class="group-count">3</span>
       </button>
+      <button class="group-btn" role="tab" id="group-altitude" aria-selected="false" tabindex="-1" data-group="altitude" hidden>
+        高山醫學<span class="group-count">1</span>
+      </button>
       <button class="group-btn" role="tab" id="group-calc" aria-selected="false" tabindex="-1" data-group="calc" hidden>
         臨床判讀<span class="group-count">5</span>
       </button>
@@ -938,6 +944,12 @@ h1,h2,h3{font-weight:700;line-height:1.35;}
       </button>
       <button class="tab" role="tab" id="tab-tdee" aria-controls="panel-tdee" aria-selected="false" tabindex="-1" data-tool="tdee">
         BMR / TDEE<span class="tab-en">熱量需求</span>
+      </button>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="高山醫學工具" id="tabs-altitude" data-group="altitude" hidden>
+      <button class="tab" role="tab" id="tab-altitude" aria-controls="panel-altitude" aria-selected="false" tabindex="-1" data-tool="altitude">
+        高山症評估<span class="tab-en">風險與預防用藥</span>
       </button>
     </div>
 
@@ -1214,6 +1226,19 @@ h1,h2,h3{font-weight:700;line-height:1.35;}
     </section>
 
     <!-- ===================== FIB-4 ===================== -->
+    <!-- ===================== 高山醫學 =====================
+         altitude.html 是診所另一位醫師的原檔，內容與判讀邏輯不改，用 iframe 原樣嵌入；
+         第一次切到這個分頁才載入（它會從網路載入 Tailwind 與字型，病人版用不到）。 -->
+    <section class="tool-panel alt-panel" id="panel-altitude" role="tabpanel" aria-labelledby="tab-altitude" tabindex="0" hidden>
+      <div class="panel-head">
+        <div class="panel-title">高山症風險評估<small>行前評估、預防用藥與病歷文字</small></div>
+        <div class="panel-actions">
+          <a class="act" href="altitude.html" target="_blank" rel="noopener" id="alt-open" data-rel>開新分頁</a>
+        </div>
+      </div>
+      <iframe class="alt-frame" id="alt-frame" title="高山症風險評估" data-src="altitude.html" allow="clipboard-write"></iframe>
+    </section>
+
     <section class="tool-panel" id="panel-fib4" role="tabpanel" aria-labelledby="tab-fib4" tabindex="0" hidden>
       <div class="panel-head">
         <div class="panel-title">FIB-4 肝纖維化評估<small>Fibrosis-4 Index for Liver Fibrosis</small></div>

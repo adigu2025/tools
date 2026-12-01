@@ -11,6 +11,9 @@ async function mountView(host, viewUrl, opts){
   root.innerHTML = await res.text();
   // 畫面檔裡的圖片路徑是相對於畫面檔，放進別的頁面後改成完整網址
   root.querySelectorAll('img[src]').forEach(im=> im.src = new URL(im.getAttribute('src'), res.url).href);
+  // 延後載入的內嵌頁（data-src）與標了 data-rel 的連結也一樣（頁內錨點 # 不能改，所以只改有標記的）
+  root.querySelectorAll('[data-src]').forEach(el=> el.dataset.src = new URL(el.dataset.src, res.url).href);
+  root.querySelectorAll('a[data-rel]').forEach(a=> a.href = new URL(a.getAttribute('href'), res.url).href);
   for(const href of opts.css || []){
     const r = await fetch(href);
     if(!r.ok) throw new Error(href + ' ' + r.status);
