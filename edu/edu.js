@@ -84,6 +84,7 @@ const EDU_LIST = [
   ['exam',   '檢查前',   '保可淨清腸說明', ICON.scope, ['img/edu-colonoscopy-bowel-prep-1.webp', 'img/edu-colonoscopy-bowel-prep-2.webp']],
   ['exam',   '檢查前',   '膠囊內視鏡須知',   ICON.pill,     ['img/edu-a5-capsule.webp'], 'A5'],
   ['exam',   '檢查前',   '腹部超音波衛教',   ICON.us,       ['img/edu-a5-abdominal-us.webp'], 'A5'],
+  ['exam',   '檢查前',   '碳 13 尿素呼氣檢查前須知', ICON.germ, ['img/edu-a5-ubt-prep.webp'], 'A5'],
   ['exam',   '檢查後',   '腸胃鏡檢查後須知', ICON.scope,    ['img/edu-a5-endoscopy-after.webp'], 'A5'],
   ['exam',   '治療後',   '瘜肉切除術後',     ICON.polyp,    ['img/edu-a5-polypectomy-after.webp'], 'A5'],
   ['exam',   '治療後',   '大腸瘜肉追蹤',     ICON.polyp,    ['img/edu-a5-polyp-surveillance.webp'], 'A5'],
@@ -124,8 +125,7 @@ const EDU_LIST = [
   ['med',    '用藥',     '幽門桿菌除菌治療', ICON.germ,     ['img/edu-a5-hp-eradication.webp'], 'A5'],
   ['med',    '用藥',     '胃藥 PPI',         ICON.pill,     ['img/edu-a5-ppi.webp'], 'A5'],
   ['med',    '用藥',     '降血脂藥',         ICON.pill,     ['img/edu-a5-lipid-drugs.webp'], 'A5'],
-  ['med',    '用藥',     '痔瘡藥膏與塞劑',   ICON.pill,     ['img/edu-a5-hemorrhoid-topical.webp'], 'A5'],
-  ['med',    '用藥',     '痔瘡保護敷料',     ICON.bandage,  ['img/edu-a5-hemagel.webp'], 'A5'],
+  ['med',    '用藥',     '痔瘡藥膏、塞劑與敷料', ICON.pill,     ['img/edu-a5-hemorrhoid-topical.webp'], 'A5'],
   // 疫苗衛教（2026/11/11 新增，A5）：頁首左邊寫「疫苗衛教」，右上寫簡短標題；2026/11/23 側欄併入「用藥與疫苗」
   ['med',    '疫苗',     '帶狀疱疹疫苗',     ICON.syringe,  ['img/edu-a5-vaccine-shingrix.webp'], 'A5'],
   ['med',    '疫苗',     '9 價 HPV 疫苗',    ICON.syringe,  ['img/edu-a5-vaccine-hpv.webp'], 'A5'],
