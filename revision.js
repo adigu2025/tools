@@ -16,5 +16,5 @@ const REVISION_NOTE = [
   "用藥查詢移到第三個分頁（Alt+3），衛教與表單改 Alt+4、製作報告改 Alt+5",
   "用藥查詢重新排版：外觀照在左（點一下放大）、說明置中並放大字級、搜尋結果在右，一個畫面看完",
   "搜尋列旁新增藥品大類按鈕（消化系統、心血管等），按下只顯示該類",
-  "消化系統用藥加上懷孕、哺乳、磨粉與兒童劑量（待醫師核對），sucralfate、sennoside、sulfasalazine、domperidone 懷孕分級依醫師查核修正"
+  "消化系統用藥加上懷孕、哺乳、磨粉與兒童劑量（待醫師核對），sucralfate、sennoside、sulfasalazine、domperidone、Buscopan 沒有害處證據的改為評估效益後使用；核對標示改為「待核對」"
 ];

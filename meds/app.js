@@ -294,7 +294,7 @@
   CLIN_LV.lact = CLIN_LV.preg;
   var CLIN_TONE = { ok: 'ok', caution: 'warn', open: 'warn', avoid: 'bad', no: 'bad', unknown: 'none' };
   function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
-  function chkTag(e){ return e.chk ? el('span', 'c-chk done', 'YT 已核 ' + e.chk) : el('span', 'c-chk', '待 YT 核對'); }
+  function chkTag(e){ return e.chk ? el('span', 'c-chk done', '已核對 ' + e.chk) : el('span', 'c-chk', '待核對'); }
   function srcList(src){
     var box = el('div', 'c-src');
     if(!src || !src.length){ box.textContent = '出處：無'; return box; }
@@ -365,7 +365,7 @@
     var sec = el('section', 'd-clin');
     sec.appendChild(el('h3', null, '懷孕、哺乳、磨粉、兒童劑量'));
     var hd = el('div', 'c-head'); hd.appendChild(sec.firstChild);
-    hd.appendChild(el('p', 'c-lead', '出處多為美國、英國仿單與 LactMed，不是台灣仿單；「待 YT 核對」的開藥前請點出處對照。'));
+    hd.appendChild(el('p', 'c-lead', '出處多為美國、英國仿單與 LactMed，不是台灣仿單；「待核對」的開藥前請點出處對照。'));
     sec.appendChild(hd);
     var g = el('div', 'c-grid');
     g.appendChild(clinCard('懷孕', 'preg', ing && ing.preg, ing || {}));

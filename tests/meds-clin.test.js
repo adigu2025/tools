@@ -105,6 +105,6 @@ ok(pedDose({ conc: 24, perKg: [10, 15] }, 0) === null && pedDose({ conc: 24, per
 ok(!errs.length, '每一筆都有核對狀態、等級、結論、出處，鍵對得到院內資料' + (errs.length ? '\n    ' + errs.slice(0, 40).join('\n    ') + (errs.length > 40 ? '\n    （還有 ' + (errs.length - 40) + ' 項）' : '') : ''));
 const n = o => Object.keys(o || {}).length;
 const pending = [C.ing, C.prod, C.ped].reduce((s, o) => s + Object.values(o || {}).filter(e => !e.chk).length, 0);
-console.log('  － 懷孕哺乳 ' + n(C.ing) + ' 種成分、磨粉 ' + n(C.prod) + ' 項、兒童劑量 ' + n(C.ped) + ' 項；待 YT 核對 ' + pending + ' 筆');
+console.log('  － 懷孕哺乳 ' + n(C.ing) + ' 種成分、磨粉 ' + n(C.prod) + ' 項、兒童劑量 ' + n(C.ped) + ' 項；待核對 ' + pending + ' 筆');
 console.log(fail ? '用藥臨床資料檢查：' + fail + ' 項失敗' : '用藥臨床資料檢查：全部通過');
 process.exit(fail ? 1 : 0);
