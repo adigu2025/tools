@@ -42,6 +42,8 @@
 :host([data-theme="dark"]) .d-head .zh{color:var(--muted);}
 :host([data-theme="dark"]) .d-kind{border:1px solid var(--acc); color:var(--acc-dark); border-radius:999px;}
 :host([data-theme="dark"]) .d-fields dt{color:var(--muted);}
+:host([data-theme="dark"]) .d-hide{color:transparent;}
+:host([data-theme="dark"]) .d-hide::selection{color:var(--text); background:var(--acc-soft);}
 :host([data-theme="dark"]) .d-copy{border:1px dashed var(--line-strong); background:var(--surface); border-radius:6px;}
 :host([data-theme="dark"]) .d-copy:hover{border-color:var(--acc); color:var(--acc-dark);}
 :host([data-theme="dark"]) .d-copy::after{color:var(--muted);}

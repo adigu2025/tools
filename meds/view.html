@@ -75,6 +75,9 @@ input,select{font:inherit; color:var(--text);}
 .d-fields{display:grid; grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr); gap:8px 16px; margin:0; align-items:baseline;}
 .d-fields dt{color:var(--muted); font-size:15px; padding-top:3px;}
 .d-fields dd{margin:0;}
+/* 健保價：平常看不到，反白選取才顯示 */
+.d-hide{color:transparent; cursor:text;}
+.d-hide::selection{color:var(--text); background:var(--acc-soft);}
 .d-copy{border:1px dashed var(--line-strong); background:var(--surface); border-radius:6px; padding:1px 8px; font-family:ui-monospace,Consolas,monospace; font-size:17px; font-weight:600; cursor:copy;}
 .d-copy:hover{border-color:var(--acc); color:var(--acc-dark);}
 .d-copy::after{content:"複製"; font-family:-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif; font-size:12px; font-weight:400; color:var(--muted); margin-left:6px;}

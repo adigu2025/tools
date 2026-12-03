@@ -225,6 +225,8 @@
     else dd.textContent = v;
     dl.appendChild(dt); dl.appendChild(dd);
   }
+  // 健保價預設與背景同色（病人在旁邊看不到），滑鼠反白選取才顯示
+  function hidden(v){ if(!v) return ''; var sp = document.createElement('span'); sp.className = 'd-hide'; sp.textContent = v; return sp; }
   function money(v){ return v ? (/^[\d.,]+$/.test(v) ? v + ' 元' : v) : ''; }
   function open(it, keepFocus){
     state.openId = it.id;
@@ -245,10 +247,10 @@
     row(dl, '院內藥碼', it.code, true);
     if(it.kind === 'drug'){
       row(dl, '學名／成分', r.generic); row(dl, '分類', it.group); row(dl, 'ATC', r.atc);
-      row(dl, '健保碼', r.nhi, true); row(dl, '健保價', money(r.price)); row(dl, '製造廠', r.maker);
+      row(dl, '健保碼', r.nhi, true); row(dl, '健保價', hidden(money(r.price))); row(dl, '製造廠', r.maker);
     }else if(it.kind === 'inj'){
       row(dl, '類型', r.type); row(dl, '學名／成分', r.generic); row(dl, '規格', r.spec);
-      row(dl, '健保碼', r.nhi, true); row(dl, '健保價', money(r.price)); row(dl, '售價', money(r.sell));
+      row(dl, '健保碼', r.nhi, true); row(dl, '健保價', hidden(money(r.price))); row(dl, '售價', money(r.sell));
     }else{
       row(dl, '類別', r.cat); row(dl, '規格', r.spec); row(dl, '售價', money(r.sell));
     }
