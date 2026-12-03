@@ -1,7 +1,7 @@
 /* 由 kit/build-dark.js 自動產生，不要手改：改淺色樣式後執行 node kit/build-dark.js。
    來源：meds/view.html。只在工作台切到深色時生效（外框帶 data-theme="dark"），列印不受影響。 */
 @media screen{
-:host([data-theme="dark"]){--acc:#9486a5; --acc-dark:#aca0be; --acc-soft:#201e23; --bg:#25241f; --surface:#292724; --surface-alt:#272621; --sunken:#22211d; --text:#dcdad7; --muted:#a19d95; --line:#4a4841; --line-strong:#534d3c; --ok:#9fc4ad; --warn:#edaf76; --warn-soft:#24221f; --ring:0 0 0 3px rgba(148,134,165,0.28); color:var(--text);}
+:host([data-theme="dark"]){--acc:#9486a5; --acc-dark:#aca0be; --acc-soft:#201e23; --bg:#25241f; --surface:#292724; --surface-alt:#272621; --sunken:#22211d; --text:#dcdad7; --muted:#a19d95; --line:#4a4841; --line-strong:#534d3c; --ok:#9fc4ad; --ok-soft:#1d231f; --warn:#edaf76; --warn-soft:#24221f; --bad:#db8178; --bad-soft:#231f1e; --ring:0 0 0 3px rgba(148,134,165,0.28); color:var(--text);}
 :host([data-theme="dark"]) .m-body{background:var(--bg);}
 :host([data-theme="dark"]) .m-body:focus{outline:none;}
 :host([data-theme="dark"]) button{color:inherit;}
@@ -57,6 +57,28 @@
 :host([data-theme="dark"]) .d-rel button:hover{border-color:var(--acc);}
 :host([data-theme="dark"]) .d-rel button span{color:var(--muted);}
 :host([data-theme="dark"]) .d-rel .none{color:var(--muted);}
+:host([data-theme="dark"]) .d-clin h3{color:var(--acc-dark);}
+:host([data-theme="dark"]) .c-lead{color:var(--muted);}
+:host([data-theme="dark"]) .c-card{border:1px solid var(--line); border-radius:12px; background:var(--surface);}
+:host([data-theme="dark"]) .c-card h4{color:var(--text);}
+:host([data-theme="dark"]) .c-lv.ok{background:var(--ok-soft); color:var(--ok);}
+:host([data-theme="dark"]) .c-lv.warn{background:var(--warn-soft); color:var(--warn);}
+:host([data-theme="dark"]) .c-lv.bad{background:var(--bad-soft); color:var(--bad);}
+:host([data-theme="dark"]) .c-lv.none{background:var(--sunken); color:var(--muted);}
+:host([data-theme="dark"]) .c-chk{border:1px dashed var(--warn); color:var(--warn);}
+:host([data-theme="dark"]) .c-chk.done{border-color:var(--ok); color:var(--ok);}
+:host([data-theme="dark"]) .c-basis{color:var(--muted);}
+:host([data-theme="dark"]) .c-src{color:var(--muted);}
+:host([data-theme="dark"]) .c-src a{color:var(--acc-dark);}
+:host([data-theme="dark"]) .c-none{color:var(--muted);}
+:host([data-theme="dark"]) .c-dl dt{color:var(--muted);}
+:host([data-theme="dark"]) .c-kg input{border:1px solid var(--line-strong); border-radius:8px; background:var(--surface); color:var(--text);}
+:host([data-theme="dark"]) .c-kg input:focus{outline:2px solid var(--acc); outline-offset:1px;}
+:host([data-theme="dark"]) .c-out strong{color:var(--acc-dark);}
+:host([data-theme="dark"]) .c-warn{background:var(--warn-soft); color:var(--warn);}
+:host([data-theme="dark"]) .c-age th,
+:host([data-theme="dark"]) .c-age td{border-top:1px solid var(--line);}
+:host([data-theme="dark"]) .c-note{color:var(--muted);}
 :host([data-theme="dark"]) .m-notice{background:var(--text); color:#292724; box-shadow:0 6px 24px rgba(0,0,0,0.48);}
 :host([data-theme="dark"]) .m-notice.bad{background:#db8178;}
 @media (max-width:900px){

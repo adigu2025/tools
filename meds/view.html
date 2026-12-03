@@ -6,7 +6,7 @@
   --acc:#6E5F80; --acc-dark:#4E4260; --acc-soft:#ECE8F1;
   --bg:#F5F4EE; --surface:#FFFFFF; --surface-alt:#FAF9F5; --sunken:#EFEDE6;
   --text:#1F1E1D; --muted:#6F6B63; --line:#E6E3DA; --line-strong:#D6D2C6;
-  --ok:#3B6149; --warn:#8A4B12; --warn-soft:#FBF1E4;
+  --ok:#3B6149; --ok-soft:#E7F0EA; --warn:#8A4B12; --warn-soft:#FBF1E4; --bad:#8A2E25; --bad-soft:#F8E6E3;
   --ring:0 0 0 3px rgba(110,95,128,.28);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
   color:var(--text);}
@@ -88,6 +88,44 @@ input,select{font:inherit; color:var(--text);}
 .d-rel button:hover{border-color:var(--acc);}
 .d-rel button span{color:var(--muted); font-size:13px; margin-left:6px;}
 .d-rel .none{color:var(--muted); font-size:14px;}
+
+/* 臨床補充：懷孕、哺乳、磨粉、兒童劑量 */
+.d-clin{margin-top:22px;}
+.d-clin h3{font-size:15px; margin:0 0 6px; color:var(--acc-dark);}
+.c-lead{font-size:13px; color:var(--muted); margin:0 0 10px; line-height:1.6;}
+.c-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px;}
+.c-card{border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:12px; font-size:14px; line-height:1.6;}
+.c-card h4{font-size:14px; margin:0 0 6px; color:var(--text);}
+.c-top{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;}
+.c-lv,.c-chk{display:inline-block; border-radius:6px; padding:1px 8px; font-size:13px; font-weight:600;}
+.c-lv.ok{background:var(--ok-soft); color:var(--ok);}
+.c-lv.warn{background:var(--warn-soft); color:var(--warn);}
+.c-lv.bad{background:var(--bad-soft); color:var(--bad);}
+.c-lv.none{background:var(--sunken); color:var(--muted);}
+.c-chk{border:1px dashed var(--warn); color:var(--warn); font-weight:400;}
+.c-chk.done{border-style:solid; border-color:var(--ok); color:var(--ok);}
+.c-text{margin:0 0 6px;}
+.c-basis{font-size:13px; color:var(--muted);}
+.c-src{font-size:12px; color:var(--muted); margin-top:6px;}
+.c-src ul{margin:0; padding-left:1.2em;}
+.c-src li{margin:2px 0;}
+.c-src a{color:var(--acc-dark);}
+.c-src q{display:block; font-style:italic;}
+.c-none{color:var(--muted); margin:0;}
+.c-dl{display:grid; grid-template-columns:4.5em minmax(0,1fr); gap:2px 8px; margin:0 0 8px;}
+.c-dl dt{color:var(--muted);}
+.c-dl dd{margin:0;}
+.c-kg{display:flex; align-items:center; gap:8px; margin:6px 0;}
+.c-kg label{font-size:14px;}
+.c-kg input{width:6em; font-size:16px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--surface); color:var(--text);}
+.c-kg input:focus{outline:2px solid var(--acc); outline-offset:1px;}
+.c-out{margin-bottom:8px;}
+.c-out strong{color:var(--acc-dark); font-size:15px;}
+.c-warn{background:var(--warn-soft); color:var(--warn); border-radius:8px; padding:6px 10px; margin-top:6px; font-size:13px;}
+.c-age{border-collapse:collapse; width:100%; margin-top:6px; font-size:13px;}
+.c-age th,.c-age td{border-top:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top;}
+.c-age th{font-weight:600; white-space:nowrap;}
+.c-note{font-size:13px; color:var(--muted); margin-top:8px;}
 
 /* 浮出提示（複製、更新結果）：不用 alert */
 .m-notice{position:absolute; left:50%; bottom:22px; transform:translateX(-50%); background:var(--text); color:#fff; border-radius:10px; padding:8px 16px; font-size:14px; box-shadow:0 6px 24px rgba(0,0,0,.2); z-index:5;}

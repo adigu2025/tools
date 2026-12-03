@@ -22,4 +22,10 @@ function medsClean(raw) {
   }
   return out;
 }
-if (typeof module !== 'undefined') module.exports = { MEDS_FIELDS, medsClean };
+/* 成分比對用的鍵：去掉劑量與單位、括號說明，只留成分名稱。同成分互查與 clinical.js 的懷孕哺乳都用這個鍵。 */
+function medsIngKey(g) {
+  return String(g || '').toLowerCase().replace(/[(（][^)）]*[)）]/g, '')
+    .replace(/[\d.,]+\s*(mg|mcg|μg|ug|g|ml|iu|u|%|公絲|毫克|公克)?(\/\s*[\d.]*\s*(ml|g|tab|cap)?)?/g, '')
+    .replace(/[^a-z+一-鿿]/g, '');
+}
+if (typeof module !== 'undefined') module.exports = { MEDS_FIELDS, medsClean, medsIngKey };

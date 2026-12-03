@@ -4,7 +4,7 @@
    2. data.js 的快照（MEDS_SNAPSHOT，push 時一起更新）
    外觀資料在 fda.js（MEDS_FDA），用健保登錄的英文商品名對應；白名單與清理在 fields.js（medsClean）。
    第一階段：搜尋、同成分與同類互查、外觀照與外觀反查、點藥碼複製、更新資料。
-   懷孕哺乳、兒童劑量與磨粉是第二階段（會加在詳細資料區）。 */
+   第二階段：詳細資料區的懷孕、哺乳、磨粉、兒童劑量（clinical.js 的 MEDS_CLIN，clinBlock 產生，體重存在 state.wt 換藥時保留）。 */
 (function(){
   // Apps Script「用藥資料.gs」部署後的網址（見 AppsScript/診所攻略/README.md）。空的時候按鈕會說明尚未設定。
   var MEDS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby0fcBkg3fvJ7RcdlUjL98Kla6OmzWAPZCCeBWmWDYSIMJxIBUEYWlmcelno0h7RT1bLA/exec';
@@ -19,15 +19,10 @@
   var PACK = /[(（](鋁箔|塑膠瓶|玻璃瓶|盒裝|瓶裝|PTP|塑瓶|鋁袋)[^)）]*[)）]/g;
   var normBrand = function(n){ return (n || '').toUpperCase().replace(PACK, '').replace(/[^A-Z0-9一-鿿]/g, '').slice(0, 300); };
   var low = function(s){ return String(s || '').toLowerCase().replace(/\s+/g, ''); };
-  // 成分比對用：去掉劑量與單位、括號說明，只留成分名稱
-  var ingKey = function(g){
-    return String(g || '').toLowerCase().replace(/[(（][^)）]*[)）]/g, '')
-      .replace(/[\d.,]+\s*(mg|mcg|μg|ug|g|ml|iu|u|%|公絲|毫克|公克)?(\/\s*[\d.]*\s*(ml|g|tab|cap)?)?/g, '')
-      .replace(/[^a-z+一-鿿]/g, '');
-  };
+  var ingKey = medsIngKey;   // fields.js
 
   var data = null, items = [], src = '';
-  var state = { kind: 'all', mode: 'text', colors: [], sel: 0, shown: [], openId: null };
+  var state = { kind: 'all', mode: 'text', colors: [], sel: 0, shown: [], openId: null, wt: '' };
 
   /* ── 資料 ── */
   function loadData(){
@@ -234,7 +229,7 @@
     grid.appendChild(dl);
     if(it.kind === 'drug') grid.appendChild(lookCard(it.fda));
     detail.appendChild(grid);
-    if(it.kind !== 'goods') related(it);
+    if(it.kind !== 'goods'){ clinBlock(it); related(it); }
     if(!keepFocus) detail.scrollTop = 0;
   }
   function lookCard(f){
@@ -260,6 +255,94 @@
     s.textContent = '資料：食藥署開放資料（' + MEDS_FDA.built + ' 整理，經 SeeUrMeds）。外觀以實際藥品為準。';
     box.appendChild(s);
     return box;
+  }
+  /* ── 臨床補充：懷孕、哺乳、磨粉、兒童劑量（資料在 clinical.js 的 MEDS_CLIN） ── */
+  var CLIN_LV = {
+    preg: { ok: '可使用', caution: '評估效益後使用', avoid: '盡量避免', no: '禁用', unknown: '資料不足' },
+    crush: { ok: '可磨粉', open: '不可磨粉，可打開或分散', no: '不可磨粉或剝半', unknown: '資料不足' }
+  };
+  CLIN_LV.lact = CLIN_LV.preg;
+  var CLIN_TONE = { ok: 'ok', caution: 'warn', open: 'warn', avoid: 'bad', no: 'bad', unknown: 'none' };
+  function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+  function chkTag(e){ return e.chk ? el('span', 'c-chk done', 'YT 已核 ' + e.chk) : el('span', 'c-chk', '待 YT 核對'); }
+  function srcList(src){
+    var box = el('div', 'c-src');
+    if(!src || !src.length){ box.textContent = '出處：無'; return box; }
+    var ul = el('ul');
+    src.forEach(function(s){
+      var li = el('li');
+      if(s.u){ var a = el('a', null, s.t); a.href = s.u; a.target = '_blank'; a.rel = 'noopener'; li.appendChild(a); }
+      else li.appendChild(el('span', null, s.t));
+      if(s.quote) li.appendChild(el('q', null, s.quote));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul); return box;
+  }
+  function clinCard(title, kind, x, e){
+    var c = el('div', 'c-card');
+    var h = el('h4', null, title); c.appendChild(h);
+    if(!x){ c.appendChild(el('p', 'c-none', '尚未建立')); return c; }
+    var top = el('div', 'c-top');
+    top.appendChild(el('span', 'c-lv ' + (CLIN_TONE[x.lv] || 'none'), CLIN_LV[kind][x.lv] || x.lv));
+    top.appendChild(chkTag(e)); c.appendChild(top);
+    c.appendChild(el('p', 'c-text', x.text));
+    if(x.basis) c.appendChild(el('div', 'c-basis', '依據：' + x.basis + (x.basis === '劑型推論' ? '（沒有查仿單）' : '')));
+    c.appendChild(srcList(x.src));
+    return c;
+  }
+  function pedCard(p){
+    var c = el('div', 'c-card c-ped');
+    c.appendChild(el('h4', null, '兒童劑量'));
+    if(!p){ c.appendChild(el('p', 'c-none', '尚未建立')); return c; }
+    var top = el('div', 'c-top'); top.appendChild(chkTag(p)); c.appendChild(top);
+    var dl = el('dl', 'c-dl');
+    if(p.conc) row(dl, '濃度', p.conc + ' mg/' + (p.unit || 'mL'));
+    if(p.perKg) row(dl, '每公斤', p.perKg[0] + ' 至 ' + p.perKg[1] + ' mg/kg/次');
+    row(dl, '頻率', p.freq); row(dl, '年齡', p.minAge);
+    if(p.maxDayPerKg || p.maxDayMg) row(dl, '每日上限', [p.maxDayPerKg ? p.maxDayPerKg + ' mg/kg' : '', p.maxDayMg ? p.maxDayMg + ' mg' : ''].filter(Boolean).join('，不超過 '));
+    c.appendChild(dl);
+    if(p.perKg){
+      var f = el('div', 'c-kg');
+      var lb = el('label', null, '體重（kg）'); lb.htmlFor = 'm-ped-kg';
+      var inp = el('input'); inp.id = 'm-ped-kg'; inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.value = state.wt || '';
+      var out = el('div', 'c-out'); out.setAttribute('aria-live', 'polite');
+      var calc = function(){
+        state.wt = inp.value.trim();
+        var r = medsPedDose(p, state.wt);
+        out.innerHTML = '';
+        if(!r){ out.appendChild(el('span', 'c-none', state.wt ? '請輸入大於 0 的數字' : '輸入體重後算每次劑量')); return; }
+        out.appendChild(el('strong', null, '每次 ' + r.mg[0] + ' 至 ' + r.mg[1] + ' mg' + (r.ml ? '（' + r.ml[0] + ' 至 ' + r.ml[1] + ' mL）' : '')));
+        if(r.capped) out.appendChild(el('div', 'c-warn', '已截在單次上限 ' + p.maxDoseMg + ' mg'));
+        if(r.dayMg) out.appendChild(el('div', null, '一天不超過 ' + r.dayMg + ' mg' + (p.conc ? '（' + Math.round(r.dayMg / p.conc * 10) / 10 + ' mL）' : '')));
+      };
+      inp.addEventListener('input', calc);
+      f.appendChild(lb); f.appendChild(inp); c.appendChild(f); c.appendChild(out); calc();
+    }
+    if(p.byAge && p.byAge.length){
+      var t = el('table', 'c-age'), tb = el('tbody');
+      p.byAge.forEach(function(a){ var tr = el('tr'); tr.appendChild(el('th', null, a.age)); tr.appendChild(el('td', null, a.dose)); tb.appendChild(tr); });
+      t.appendChild(tb); c.appendChild(t);
+    }
+    if(p.warn) c.appendChild(el('div', 'c-warn', p.warn));
+    c.appendChild(srcList(p.src));
+    return c;
+  }
+  function clinBlock(it){
+    if(typeof MEDS_CLIN === 'undefined') return;
+    var ing = it.ing ? MEDS_CLIN.ing[it.ing] : null;
+    var key = it.code || it.r.brand || '';
+    var sec = el('section', 'd-clin');
+    sec.appendChild(el('h3', null, '懷孕、哺乳、磨粉、兒童劑量'));
+    sec.appendChild(el('p', 'c-lead', '出處多為美國、英國仿單與 LactMed，不是台灣仿單。標「待 YT 核對」的還沒經過醫師核對，開藥前請點出處對照。'));
+    var g = el('div', 'c-grid');
+    g.appendChild(clinCard('懷孕', 'preg', ing && ing.preg, ing || {}));
+    g.appendChild(clinCard('哺乳', 'lact', ing && ing.lact, ing || {}));
+    var pr = MEDS_CLIN.prod[key];
+    g.appendChild(clinCard('磨粉、剝半', 'crush', pr && pr.crush, pr || {}));
+    g.appendChild(pedCard(MEDS_CLIN.ped[key]));
+    sec.appendChild(g);
+    if(ing && ing.note) sec.appendChild(el('div', 'c-note', '查證備註：' + ing.note));
+    detail.appendChild(sec);
   }
   function related(it){
     var same = it.ing ? items.filter(function(x){ return x !== it && x.kind !== 'goods' && x.ing === it.ing; }) : [];
