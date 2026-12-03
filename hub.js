@@ -280,7 +280,7 @@ const jumpList = document.getElementById('jump-list');
 let jumpItems = [], jumpShown = [], jumpSel = 0;
 function jumpBuild(){
   const items = [];
-  const tabName = {quote:'報價系統', calc:'臨床計算', edu:'衛教與表單', weight:'製作報告', meds:'用藥查詢'};
+  const tabName = {quote:'報價系統', calc:'臨床計算', meds:'用藥查詢', edu:'衛教與表單', weight:'製作報告'};
   if(CD) CD.querySelectorAll('.tab[data-tool]').forEach(t=>{
     const en = t.querySelector('.tab-en');
     const name = [...t.childNodes].filter(n=> n.nodeType === 3).map(n=> n.textContent).join('').trim();
@@ -388,7 +388,7 @@ function typingInField(e){
 }
 function onHubKey(e){
   if(e.altKey && !e.ctrlKey && !e.metaKey){
-    const v = {'1':'quote','2':'calc','3':'edu','4':'weight','5':'meds'}[e.key];
+    const v = {'1':'quote','2':'calc','3':'meds','4':'edu','5':'weight'}[e.key];
     if(v){ e.preventDefault(); setView(v); return true; }
   }
   return false;
