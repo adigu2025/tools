@@ -1,0 +1,378 @@
+/* 用藥查詢（工作台第 5 個分頁）。畫面在 meds/view.html，由 hub.js 的 mountMeds 裝進 shadow root；
+   MD 是 shadow root、MB 是 .m-body。資料來源依序：
+   1. 這台電腦上次按「更新資料」存下的（localStorage meds_data_v1）
+   2. data.js 的快照（MEDS_SNAPSHOT，push 時一起更新）
+   外觀資料在 fda.js（MEDS_FDA），用健保登錄的英文商品名對應；白名單與清理在 fields.js（medsClean）。
+   第一階段：搜尋、同成分與同類互查、外觀照與外觀反查、點藥碼複製、更新資料。
+   懷孕哺乳、兒童劑量與磨粉是第二階段（會加在詳細資料區）。 */
+(function(){
+  // Apps Script「用藥資料.gs」部署後的網址（見 AppsScript/診所攻略/README.md）。空的時候按鈕會說明尚未設定。
+  var MEDS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby0fcBkg3fvJ7RcdlUjL98Kla6OmzWAPZCCeBWmWDYSIMJxIBUEYWlmcelno0h7RT1bLA/exec';
+  var STORE = 'meds_data_v1';
+  var IMG = 'https://mcp.fda.gov.tw/insert/shapeImg/';
+  var KIND_NAME = { drug: '院內藥品', inj: '針劑與點滴', goods: '自費商品' };
+  var COLOR_HEX = { '白':'#FFFFFF', '黃':'#F2D04B', '橘':'#F08C3A', '粉':'#F3B3C4', '紅':'#D2453A', '紫':'#8E5BB5', '藍':'#4A7BD0',
+    '綠':'#4FA36B', '棕':'#8B5A34', '灰':'#9A9A9A', '黑':'#222222', '透明':'#E8F3F7' };
+
+  var $ = function(id){ return MD.getElementById(id); };
+  var q = $('m-q'), listEl = $('m-list'), detail = $('m-detail'), statusEl = $('m-status');
+  var PACK = /[(（](鋁箔|塑膠瓶|玻璃瓶|盒裝|瓶裝|PTP|塑瓶|鋁袋)[^)）]*[)）]/g;
+  var normBrand = function(n){ return (n || '').toUpperCase().replace(PACK, '').replace(/[^A-Z0-9一-鿿]/g, '').slice(0, 300); };
+  var low = function(s){ return String(s || '').toLowerCase().replace(/\s+/g, ''); };
+  // 成分比對用：去掉劑量與單位、括號說明，只留成分名稱
+  var ingKey = function(g){
+    return String(g || '').toLowerCase().replace(/[(（][^)）]*[)）]/g, '')
+      .replace(/[\d.,]+\s*(mg|mcg|μg|ug|g|ml|iu|u|%|公絲|毫克|公克)?(\/\s*[\d.]*\s*(ml|g|tab|cap)?)?/g, '')
+      .replace(/[^a-z+一-鿿]/g, '');
+  };
+
+  var data = null, items = [], src = '';
+  var state = { kind: 'all', mode: 'text', colors: [], sel: 0, shown: [], openId: null };
+
+  /* ── 資料 ── */
+  function loadData(){
+    var saved = null;
+    try{ saved = JSON.parse(localStorage.getItem(STORE)); }catch(err){}
+    if(saved && saved.data){
+      try{ data = medsClean(saved.data); src = '雲端'; return; }catch(err){}
+    }
+    data = medsClean(MEDS_SNAPSHOT); src = '內建快照';
+  }
+  function fdaOf(brand){
+    var v = MEDS_FDA.m[normBrand(brand)];
+    if(!v) return null;
+    var o = {}; MEDS_FDA.fields.forEach(function(f, i){ o[f] = v[i]; });
+    return o;
+  }
+  function build(){
+    items = [];
+    data.drugs.forEach(function(r, i){
+      items.push({ id: 'd' + i, kind: 'drug', r: r, code: r.code || '', title: r.brand || r.generic || '', zh: r.zh || '',
+        generic: r.generic || '', group: [r.cat, r.sub].filter(Boolean).join('／'), fda: fdaOf(r.brand) });
+    });
+    data.inj.forEach(function(r, i){
+      items.push({ id: 'i' + i, kind: 'inj', r: r, code: r.code || '', title: r.brand || r.zh || '', zh: r.zh || '',
+        generic: r.generic || '', group: r.type || '', fda: null });
+    });
+    data.goods.forEach(function(r, i){
+      items.push({ id: 'g' + i, kind: 'goods', r: r, code: '', title: r.item || '', zh: '', generic: '', group: r.cat || '', fda: null });
+    });
+    items.forEach(function(it){
+      var r = it.r, f = it.fda || {};
+      it.hay = low([it.code, it.title, it.zh, it.generic, it.group, r.atc, r.maker, r.nhi, r.spec, r.note, f.name_zh, f.marks].join(' '));
+      it.ing = ingKey(it.generic);
+    });
+    var n = { all: items.length, drug: data.drugs.length, inj: data.inj.length, goods: data.goods.length };
+    MD.querySelectorAll('[data-n]').forEach(function(el){ el.textContent = n[el.dataset.n]; });
+    buildShapeFilters();
+  }
+  function renderStatus(warn){
+    statusEl.classList.toggle('warn', !!warn);
+    statusEl.innerHTML = '';
+    var a = document.createElement('div');
+    a.innerHTML = '資料：<b></b>（' + src + '）';
+    a.querySelector('b').textContent = data.updated || '未標日期';
+    var b = document.createElement('div');
+    b.textContent = warn || ('藥品 ' + data.drugs.length + '・針劑與點滴 ' + data.inj.length + '・自費商品 ' + data.goods.length);
+    statusEl.appendChild(a); statusEl.appendChild(b);
+  }
+
+  /* ── 更新資料：從 Apps Script 端點抓，只留白名單欄位，存在這台電腦 ── */
+  function update(){
+    var btn = $('m-update');
+    if(!MEDS_ENDPOINT){ notice('尚未設定資料端點：Apps Script 部署後把網址填進 meds/app.js 的 MEDS_ENDPOINT。', true); return; }
+    btn.disabled = true; btn.textContent = '讀取中…';
+    fetch(MEDS_ENDPOINT, { redirect: 'follow', cache: 'no-store' })
+      .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(raw){
+        if(raw && raw.error) throw new Error(raw.error);
+        var d = medsClean(raw);
+        if(!d.drugs.length) throw new Error('藥品主檔是空的');
+        try{ localStorage.setItem(STORE, JSON.stringify({ data: d, at: Date.now() })); }catch(err){}
+        data = d; src = '雲端'; build(); search();
+        var miss = raw.missing && raw.missing.length ? '找不到表頭：' + raw.missing.join('、') : '';
+        renderStatus(miss);
+        notice('已更新：藥品 ' + d.drugs.length + '、針劑與點滴 ' + d.inj.length + '、自費商品 ' + d.goods.length + ' 項');
+      })
+      .catch(function(err){ notice('更新失敗，沿用目前的資料。原因：' + err.message, true); })
+      .then(function(){ btn.disabled = false; btn.textContent = '更新資料'; });
+  }
+
+  /* ── 外觀反查的條件 ── */
+  function buildShapeFilters(){
+    var shapes = {}, colors = {};
+    items.forEach(function(it){
+      if(!it.fda) return;
+      if(it.fda.shape) shapes[it.fda.shape] = (shapes[it.fda.shape] || 0) + 1;
+      String(it.fda.colors || '').split(';').forEach(function(c){ if(c) colors[c] = 1; });
+    });
+    var sh = $('m-sh'), keep = sh.value;
+    sh.length = 1;
+    Object.keys(shapes).sort(function(a, b){ return shapes[b] - shapes[a]; }).forEach(function(s){ sh.add(new Option(s, s)); });
+    sh.value = keep;
+    var box = $('m-colors'); box.innerHTML = '';
+    Object.keys(COLOR_HEX).filter(function(c){ return colors[c]; }).forEach(function(c){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'm-chip'; b.dataset.color = c;
+      b.setAttribute('aria-pressed', String(state.colors.indexOf(c) >= 0));
+      b.innerHTML = '<i></i>'; b.querySelector('i').style.background = COLOR_HEX[c];
+      b.appendChild(document.createTextNode(c));
+      box.appendChild(b);
+    });
+  }
+  function shapeMatch(it){
+    var f = it.fda; if(!f) return false;
+    var sh = $('m-sh').value, sc = $('m-sc').value, mk = low($('m-mk').value).replace(/[^a-z0-9]/g, '');
+    if(sh && f.shape !== sh) return false;
+    if(sc && f.score !== sc) return false;
+    if(state.colors.length){
+      var cs = String(f.colors || '').split(';');
+      if(!state.colors.every(function(c){ return cs.indexOf(c) >= 0; })) return false;
+    }
+    if(mk && low(f.marks).replace(/[^a-z0-9]/g, '').indexOf(mk) < 0) return false;
+    return true;
+  }
+
+  /* ── 搜尋與清單 ── */
+  function score(it, terms){
+    var s = 0;
+    for(var i = 0; i < terms.length; i++){
+      var t = terms[i];
+      if(it.hay.indexOf(t) < 0) return -1;
+      var code = low(it.code), title = low(it.title);
+      if(code === t) s += 100; else if(code.indexOf(t) === 0) s += 40;
+      if(title.indexOf(t) === 0) s += 30; else if(title.indexOf(t) >= 0) s += 10;
+      if(low(it.zh).indexOf(t) >= 0 || low(it.generic).indexOf(t) === 0) s += 8;
+    }
+    return s;
+  }
+  function search(){
+    var terms = String(q.value || '').toLowerCase().split(/\s+/).filter(Boolean);
+    var pool = items.filter(function(it){ return state.kind === 'all' || it.kind === state.kind; });
+    if(state.mode === 'shape') pool = pool.filter(shapeMatch);
+    var shown;
+    if(terms.length){
+      shown = pool.map(function(it){ return { it: it, s: score(it, terms) }; })
+        .filter(function(x){ return x.s >= 0; })
+        .sort(function(a, b){ return b.s - a.s; })
+        .map(function(x){ return x.it; });
+    }else shown = pool;
+    state.shown = shown; state.sel = 0;
+    renderList();
+    if(shown.length && (terms.length || state.mode === 'shape')) open(shown[0], true);
+  }
+  function renderList(){
+    listEl.innerHTML = '';
+    var head = document.createElement('li');
+    head.className = 'm-count'; head.setAttribute('role', 'presentation');
+    head.textContent = state.mode === 'shape' ? '外觀符合 ' + state.shown.length + ' 項（只含有食藥署外觀資料的口服藥）' : '共 ' + state.shown.length + ' 項';
+    listEl.appendChild(head);
+    if(!state.shown.length){
+      var none = document.createElement('li'); none.className = 'm-none'; none.setAttribute('role', 'presentation');
+      none.textContent = '找不到符合的品項'; listEl.appendChild(none); return;
+    }
+    var frag = document.createDocumentFragment();
+    state.shown.slice(0, 400).forEach(function(it, i){
+      var li = document.createElement('li');
+      li.className = 'm-item'; li.setAttribute('role', 'option'); li.dataset.i = i;
+      li.setAttribute('aria-selected', String(it.id === state.openId));
+      var th;
+      if(it.fda && it.fda.img){ th = document.createElement('img'); th.loading = 'lazy'; th.alt = ''; th.src = IMG + it.fda.img; }
+      else{ th = document.createElement('span'); th.textContent = it.kind === 'goods' ? '自費' : it.kind === 'inj' ? '針劑' : ''; }
+      th.className = 'm-thumb';
+      var nm = document.createElement('span'); nm.className = 'm-name'; nm.textContent = it.title || it.zh;
+      var cd = document.createElement('span'); cd.className = 'm-code'; cd.textContent = it.code;
+      var sb = document.createElement('span'); sb.className = 'm-sub';
+      sb.textContent = [it.zh, it.generic, it.kind === 'goods' && it.r.sell ? '售價 ' + it.r.sell + ' 元' : ''].filter(Boolean).join('｜') || it.group;
+      li.appendChild(th); li.appendChild(nm); li.appendChild(cd); li.appendChild(sb);
+      frag.appendChild(li);
+    });
+    listEl.appendChild(frag);
+  }
+  function markSel(){
+    var rows = listEl.querySelectorAll('.m-item');
+    rows.forEach(function(li){ li.setAttribute('aria-selected', String(+li.dataset.i === state.sel)); });
+    var on = rows[state.sel]; if(on) on.scrollIntoView({ block: 'nearest' });
+  }
+
+  /* ── 詳細資料 ── */
+  function row(dl, k, v, copy){
+    if(!v) return;
+    var dt = document.createElement('dt'); dt.textContent = k;
+    var dd = document.createElement('dd');
+    if(copy){ var b = document.createElement('button'); b.type = 'button'; b.className = 'd-copy'; b.dataset.copy = v; b.textContent = v; dd.appendChild(b); }
+    else if(v.nodeType) dd.appendChild(v);
+    else dd.textContent = v;
+    dl.appendChild(dt); dl.appendChild(dd);
+  }
+  function money(v){ return v ? (/^[\d.,]+$/.test(v) ? v + ' 元' : v) : ''; }
+  function open(it, keepFocus){
+    state.openId = it.id;
+    var idx = state.shown.indexOf(it); if(idx >= 0){ state.sel = idx; markSel(); }
+    var r = it.r;
+    detail.innerHTML = '';
+    var head = document.createElement('div'); head.className = 'd-head';
+    var h = document.createElement('h2'); h.textContent = it.title || it.zh;
+    var zh = document.createElement('span'); zh.className = 'zh'; zh.textContent = it.kind === 'goods' ? '' : it.zh;
+    var kd = document.createElement('span'); kd.className = 'd-kind'; kd.textContent = KIND_NAME[it.kind];
+    head.appendChild(h); head.appendChild(zh); head.appendChild(kd);
+    detail.appendChild(head);
+
+    var grid = document.createElement('div'); grid.className = 'd-grid';
+    var dl = document.createElement('dl'); dl.className = 'd-fields';
+    row(dl, '院內藥碼', it.code, true);
+    if(it.kind === 'drug'){
+      row(dl, '學名／成分', r.generic); row(dl, '分類', it.group); row(dl, 'ATC', r.atc);
+      row(dl, '健保碼', r.nhi, true); row(dl, '健保價', money(r.price)); row(dl, '製造廠', r.maker);
+    }else if(it.kind === 'inj'){
+      row(dl, '類型', r.type); row(dl, '學名／成分', r.generic); row(dl, '規格', r.spec);
+      row(dl, '健保碼', r.nhi, true); row(dl, '健保價', money(r.price)); row(dl, '售價', money(r.sell));
+    }else{
+      row(dl, '類別', r.cat); row(dl, '規格', r.spec); row(dl, '售價', money(r.sell));
+    }
+    if(r.note){ var nt = document.createElement('div'); nt.className = 'd-note'; nt.textContent = r.note; row(dl, '備註', nt); }
+    grid.appendChild(dl);
+    if(it.kind === 'drug') grid.appendChild(lookCard(it.fda));
+    detail.appendChild(grid);
+    if(it.kind !== 'goods') related(it);
+    if(!keepFocus) detail.scrollTop = 0;
+  }
+  function lookCard(f){
+    var box = document.createElement('div'); box.className = 'd-look';
+    var h = document.createElement('h3'); h.textContent = '外觀'; box.appendChild(h);
+    if(!f){
+      var n = document.createElement('div'); n.className = 'd-noimg'; n.textContent = '食藥署資料裡找不到這個商品名';
+      box.appendChild(n); return box;
+    }
+    if(f.img){
+      var im = document.createElement('img'); im.alt = (f.name_zh || '') + ' 外觀照'; im.src = IMG + f.img; im.loading = 'lazy';
+      im.addEventListener('error', function(){ var n = document.createElement('div'); n.className = 'd-noimg'; n.textContent = '外觀照載入失敗（需要連網）'; im.replaceWith(n); });
+      box.appendChild(im);
+    }else{
+      var n2 = document.createElement('div'); n2.className = 'd-noimg'; n2.textContent = '食藥署沒有這個藥的外觀照'; box.appendChild(n2);
+    }
+    var dl = document.createElement('dl');
+    row(dl, '劑型', f.form); row(dl, '形狀', f.shape); row(dl, '顏色', String(f.colors || '').replace(/;/g, '、'));
+    row(dl, '刻痕', f.score); row(dl, '大小', f.size_mm ? f.size_mm + ' mm' : ''); row(dl, '刻字', f.marks);
+    row(dl, '許可證', f.license);
+    box.appendChild(dl);
+    var s = document.createElement('div'); s.className = 'd-src';
+    s.textContent = '資料：食藥署開放資料（' + MEDS_FDA.built + ' 整理，經 SeeUrMeds）。外觀以實際藥品為準。';
+    box.appendChild(s);
+    return box;
+  }
+  function related(it){
+    var same = it.ing ? items.filter(function(x){ return x !== it && x.kind !== 'goods' && x.ing === it.ing; }) : [];
+    var atc5 = (it.r.atc || '').slice(0, 5);
+    var cls = atc5.length === 5 ? items.filter(function(x){ return x !== it && x.kind === 'drug' && same.indexOf(x) < 0 && (x.r.atc || '').indexOf(atc5) === 0; }) : [];
+    relBlock('同成分（' + (it.generic || '未填') + '）', same);
+    if(it.kind === 'drug') relBlock('同類藥（ATC ' + (atc5 || '未填') + '）', cls);
+  }
+  function relBlock(title, list){
+    var sec = document.createElement('section'); sec.className = 'd-rel';
+    var h = document.createElement('h3'); h.textContent = title; sec.appendChild(h);
+    if(!list.length){ var p = document.createElement('div'); p.className = 'none'; p.textContent = '院內沒有其他品項'; sec.appendChild(p); }
+    else{
+      var ul = document.createElement('ul');
+      list.forEach(function(x){
+        var li = document.createElement('li'), b = document.createElement('button');
+        b.type = 'button'; b.dataset.open = x.id; b.textContent = x.title || x.zh;
+        var sp = document.createElement('span'); sp.textContent = [x.code, x.generic].filter(Boolean).join('　'); b.appendChild(sp);
+        li.appendChild(b); ul.appendChild(li);
+      });
+      sec.appendChild(ul);
+    }
+    detail.appendChild(sec);
+  }
+
+  /* ── 複製與提示 ── */
+  var noticeTimer = null;
+  function notice(msg, bad){
+    var old = MD.querySelector('.m-notice'); if(old) old.remove();
+    var n = document.createElement('div'); n.className = 'm-notice' + (bad ? ' bad' : ''); n.setAttribute('role', 'status'); n.textContent = msg;
+    MB.appendChild(n);
+    clearTimeout(noticeTimer); noticeTimer = setTimeout(function(){ n.remove(); }, bad ? 6000 : 2200);
+  }
+  function copy(v){
+    if(!v) return;
+    var done = function(){ notice('已複製 ' + v); };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, function(){ notice('無法複製，請手動選取', true); });
+    else notice('這個瀏覽器不能自動複製', true);
+  }
+
+  /* ── 事件 ── */
+  q.addEventListener('input', search);
+  q.addEventListener('keydown', function(e){
+    if(e.isComposing || e.keyCode === 229) return;   // 注音選字的 Enter、方向鍵不處理
+    var n = Math.min(state.shown.length, 400);
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      if(!n) return;
+      e.preventDefault();
+      state.sel = (state.sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+      open(state.shown[state.sel], true);
+    }else if(e.key === 'Enter' && !(e.isComposing || e.keyCode === 229)){
+      e.preventDefault();
+      var it = state.shown[state.sel]; if(it) copy(it.code || it.title);
+    }else if(e.key === 'Escape' && q.value){
+      e.preventDefault(); q.value = ''; search();
+    }
+  });
+  listEl.addEventListener('click', function(e){
+    var li = e.target.closest('.m-item'); if(li) open(state.shown[+li.dataset.i]);
+  });
+  detail.addEventListener('click', function(e){
+    var c = e.target.closest('[data-copy]'); if(c){ copy(c.dataset.copy); return; }
+    var o = e.target.closest('[data-open]');
+    if(o){
+      var it = items.filter(function(x){ return x.id === o.dataset.open; })[0];
+      if(it){ if(state.shown.indexOf(it) < 0){ q.value = ''; state.kind = 'all'; syncKinds(); search(); } open(it); }
+    }
+  });
+  function syncKinds(){ MD.querySelectorAll('.m-kind').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.kind === state.kind)); }); }
+  MD.querySelector('.m-kinds').addEventListener('click', function(e){
+    var b = e.target.closest('.m-kind'); if(!b) return;
+    state.kind = b.dataset.kind; syncKinds(); search(); q.focus();
+  });
+  $('m-shape-btn').addEventListener('click', function(e){
+    state.mode = state.mode === 'shape' ? 'text' : 'shape';
+    MB.dataset.mode = state.mode;
+    e.currentTarget.setAttribute('aria-pressed', String(state.mode === 'shape'));
+    if(state.mode === 'shape' && state.kind !== 'all' && state.kind !== 'drug'){ state.kind = 'drug'; syncKinds(); }
+    search();
+  });
+  $('m-colors').addEventListener('click', function(e){
+    var b = e.target.closest('[data-color]'); if(!b) return;
+    var c = b.dataset.color, i = state.colors.indexOf(c);
+    if(i >= 0) state.colors.splice(i, 1); else state.colors.push(c);
+    b.setAttribute('aria-pressed', String(i < 0));
+    search();
+  });
+  ['m-sh', 'm-sc'].forEach(function(id){ $(id).addEventListener('change', search); });
+  $('m-mk').addEventListener('input', search);
+  $('m-shape-clear').addEventListener('click', function(){
+    $('m-sh').value = ''; $('m-sc').value = ''; $('m-mk').value = ''; state.colors = [];
+    MD.querySelectorAll('[data-color]').forEach(function(b){ b.setAttribute('aria-pressed', 'false'); });
+    search();
+  });
+  $('m-update').addEventListener('click', update);
+  // 焦點在用藥查詢裡（不在輸入欄位）時按 / 跳到搜尋
+  MB.addEventListener('keydown', function(e){
+    var t = e.composedPath()[0];
+    if(e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !(t && t.closest && t.closest('input,select,textarea'))){
+      e.preventDefault(); q.focus(); q.select();
+    }
+  });
+  // 工作台在別處按 / 時呼叫這個（hub.js）
+  window.MEDS_SEARCH = function(){ q.focus(); q.select(); };
+  // 封面的捷徑（hub.js 的 COVER_ACT.m）：drug、inj、goods 切類別，shape 打開外觀反查
+  window.MEDS_GO = function(k){
+    if(k === 'shape'){ if(state.mode !== 'shape') $('m-shape-btn').click(); return; }
+    if(state.mode === 'shape') $('m-shape-btn').click();
+    state.kind = k; syncKinds(); search(); q.focus();
+  };
+
+  loadData();
+  build();
+  renderStatus();
+  search();
+})();

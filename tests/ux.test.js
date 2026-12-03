@@ -33,6 +33,7 @@ const SCREEN = ['index.html', 'hub.js', 'mount.js', 'edu/edu.js',
   'calc/view.html', 'calc/hub.css', 'calc/assess.js', 'calc/ocr-parse.js', 'calc/app.js', 'calc/index.html',
   'weight/view.html', 'weight/app.js', 'weight/index.html',
   'checkup/view.html', 'checkup/app.js',
+  'meds/view.html', 'meds/app.js', 'meds/fields.js',
   // 報告系統是另一個 repo（Desktop/Claude/report），兩個 repo 並排 clone 才檢查得到，沒有就跳過
   '../report/index.html'];
 // 會在畫面上跳提示或處理按鍵的程式（規則 1、6），含報告產生程式

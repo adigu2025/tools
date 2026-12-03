@@ -1,0 +1,58 @@
+/* 用藥查詢（meds/）的資料安全檢查。用法（在 tools 資料夾）：node tests/meds.test.js
+   1. meds/fields.js 的白名單和 Apps Script 端點（../AppsScript/診所攻略/用藥資料.gs）的 MEDS_FIELDS 一致。
+      .gs 在主 repo（Desktop/Claude），兩個 repo 並排 clone 才檢查得到，沒有就跳過這一項。
+   2. medsClean 會丟掉白名單以外的欄位（例如進價、倍率），端點設定錯了也不會存進瀏覽器或 repo。
+   3. 內建快照 meds/data.js 沒有進價、倍率等欄位，三類資料都有內容。
+   為什麼要查：tools 是公開網站，自費商品的進價與進貨條件絕對不可以出現在這裡。 */
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const ROOT = path.resolve(__dirname, '..');
+const { MEDS_FIELDS, medsClean } = require(path.join(ROOT, 'meds/fields.js'));
+
+let fail = 0;
+const ok = (cond, msg) => { if (cond) console.log('  ✓ ' + msg); else { fail++; console.log('  ✗ ' + msg); } };
+
+// 1. 白名單兩邊一致
+const gsFile = process.env.MEDS_GS || path.join(ROOT, '../AppsScript/診所攻略/用藥資料.gs');
+if (fs.existsSync(gsFile)) {
+  const gs = fs.readFileSync(gsFile, 'utf8');
+  const m = gs.match(/var MEDS_FIELDS = (\{[\s\S]*?\n\});/);
+  ok(!!m, '用藥資料.gs 找得到 MEDS_FIELDS');
+  if (m) {
+    const gsFields = vm.runInNewContext('(' + m[1] + ')');
+    ok(JSON.stringify(gsFields) === JSON.stringify(MEDS_FIELDS), '用藥資料.gs 與 meds/fields.js 的白名單一致');
+  }
+} else console.log('  － 找不到 ' + gsFile + '，略過白名單比對');
+
+// 2. 白名單外的欄位丟掉，空白列丟掉
+const FORBID = /進價|倍率|成本|供應商|cost|margin/i;
+const allCols = Object.values(MEDS_FIELDS).flatMap(t => Object.entries(t.cols));
+// 藥品主檔的備註寫的是庫存、供應商與進貨狀況（例如「二樓庫存」「量少要先問」），2026-12-03 YT 決定不公開
+ok(!('note' in MEDS_FIELDS.drugs.cols), '藥品主檔不送備註欄');
+ok(!allCols.some(([k, h]) => FORBID.test(k) || FORBID.test(h)), '白名單沒有進價、倍率、成本、供應商欄位');
+const fake = { v: 1, updated: '2026-01-01 08:00',
+  drugs: [{ code: 'TST0', brand: '  Testdrug 1 mg  ', cost: '12' }, { code: '', brand: '' }],
+  inj: [{ zh: '測試針', sell: '500', 進價: '100' }],
+  goods: [{ item: '測試商品', sell: '300', cost: '90', margin: '3.3', 備註: '供應商甲' }] };
+const clean = medsClean(fake);
+ok(clean.drugs.length === 1 && clean.drugs[0].brand === 'Testdrug 1 mg', '保留白名單欄位並去掉頭尾空白，整列空白的丟掉');
+ok(!FORBID.test(JSON.stringify(clean)) && !JSON.stringify(clean).includes('備註'), 'medsClean 丟掉進價、倍率、商品備註');
+let threw = false; try { medsClean({ v: 1, drugs: [], inj: [] }); } catch (e) { threw = true; }
+ok(threw, '缺少分頁時拒收');
+
+// 3. 內建快照
+const ctx = {}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'meds/data.js'), 'utf8') + ';this.S=MEDS_SNAPSHOT;', ctx);
+const snap = ctx.S;
+ok(snap && snap.drugs.length > 0 && snap.inj.length > 0 && snap.goods.length > 0, '快照三類都有資料（藥品 ' + snap.drugs.length + '、針劑點滴 ' + snap.inj.length + '、自費商品 ' + snap.goods.length + '）');
+const extra = new Set();
+for (const k of Object.keys(MEDS_FIELDS)) {
+  const keys = Object.keys(MEDS_FIELDS[k].cols);
+  snap[k].forEach(r => Object.keys(r).forEach(f => { if (!keys.includes(f)) extra.add(k + '.' + f); }));
+}
+ok(!extra.size, '快照只有白名單欄位' + (extra.size ? '（多了 ' + [...extra].join('、') + '）' : ''));
+ok(!/進價|倍率/.test(fs.readFileSync(path.join(ROOT, 'meds/data.js'), 'utf8')), 'meds/data.js 不含「進價」「倍率」字樣');
+
+console.log(fail ? '用藥查詢檢查：' + fail + ' 項失敗' : '用藥查詢檢查：全部通過');
+process.exit(fail ? 1 : 0);

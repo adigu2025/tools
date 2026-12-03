@@ -54,6 +54,7 @@ body{--acc:#5B6B8C; --acc-fg:#fff; --acc-2:#A88A62; --acc-soft:#E8ECF3; --acc-te
 body[data-view="calc"]{--acc:#587562; --acc-fg:#fff; --acc-2:#A3A8AB; --acc-soft:#E5EDE7; --acc-text:#3F5A48;}   /* 臨床計算：史萊哲林 綠＋銀 */
 body[data-view="edu"]{--acc:#9B5A57; --acc-fg:#fff; --acc-2:#C9A96A; --acc-soft:#F3E6E4; --acc-text:#7A3F3D;}    /* 衛教與表單：葛來分多 紅＋金 */
 body[data-view="weight"]{--acc:#E2C477; --acc-fg:#4A4038; --acc-2:#4A4038; --acc-soft:#F6EDD3; --acc-text:#6B5520;} /* 製作報告：赫夫帕夫 黃＋黑 */
+body[data-view="meds"]{--acc:#6E5F80; --acc-fg:#fff; --acc-2:#A897BC; --acc-soft:#ECE8F1; --acc-text:#4E4260;}   /* 用藥查詢：莫蘭迪紫 */
 /* ── 深色模式：只換色票，版面不動。學院色在深底上改用較亮的同色調；紙本衛教、表單、QR code 維持白底 ── */
 :root[data-theme="dark"]{
   color-scheme:dark;
@@ -67,6 +68,7 @@ body[data-view="weight"]{--acc:#E2C477; --acc-fg:#4A4038; --acc-2:#4A4038; --acc
 :root[data-theme="dark"] body[data-view="calc"]{--acc:#82A48D; --acc-fg:#141A16; --acc-2:#A3A8AB; --acc-soft:#26342C; --acc-text:#B7D2BF;}
 :root[data-theme="dark"] body[data-view="edu"]{--acc:#C68986; --acc-fg:#1D1514; --acc-2:#C9A96A; --acc-soft:#3B2927; --acc-text:#E6BAB6;}
 :root[data-theme="dark"] body[data-view="weight"]{--acc:#E2C477; --acc-fg:#2A241B; --acc-2:#E2C477; --acc-soft:#3A3323; --acc-text:#EAD59F;}
+:root[data-theme="dark"] body[data-view="meds"]{--acc:#A897BC; --acc-fg:#19161D; --acc-2:#A897BC; --acc-soft:#322B3A; --acc-text:#D2C6E0;}
 *{box-sizing:border-box;}
 html,body{margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:var(--sans);
   font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;}
@@ -129,8 +131,8 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
 .cv-row:hover{background:var(--sunken);}
 /* 鍵盤選到的那一列：淡底加四邊等粗的細框（畫在列的內側，不會被上下的分隔線蓋住） */
 .cv-row:focus-visible{outline:none; border-radius:8px; background:var(--sunken); box-shadow:inset 0 0 0 1.5px var(--dot-ink);}
-.cv-row[data-to="quote"]{--dot-ink:#3E4C6B;} .cv-row[data-to="calc"]{--dot-ink:#3F5A48;} .cv-row[data-to="edu"]{--dot-ink:#7A3F3D;} .cv-row[data-to="weight"]{--dot-ink:#6B5520;}
-:root[data-theme="dark"] .cv-row[data-to="quote"]{--dot-ink:#BCC7E0;} :root[data-theme="dark"] .cv-row[data-to="calc"]{--dot-ink:#B7D2BF;} :root[data-theme="dark"] .cv-row[data-to="edu"]{--dot-ink:#E6BAB6;} :root[data-theme="dark"] .cv-row[data-to="weight"]{--dot-ink:#EAD59F;}
+.cv-row[data-to="quote"]{--dot-ink:#3E4C6B;} .cv-row[data-to="calc"]{--dot-ink:#3F5A48;} .cv-row[data-to="edu"]{--dot-ink:#7A3F3D;} .cv-row[data-to="weight"]{--dot-ink:#6B5520;} .cv-row[data-to="meds"]{--dot-ink:#4E4260;}
+:root[data-theme="dark"] .cv-row[data-to="quote"]{--dot-ink:#BCC7E0;} :root[data-theme="dark"] .cv-row[data-to="calc"]{--dot-ink:#B7D2BF;} :root[data-theme="dark"] .cv-row[data-to="edu"]{--dot-ink:#E6BAB6;} :root[data-theme="dark"] .cv-row[data-to="weight"]{--dot-ink:#EAD59F;} :root[data-theme="dark"] .cv-row[data-to="meds"]{--dot-ink:#D2C6E0;}
 .cv-key{grid-area:key; font-family:var(--serif); font-size:clamp(30px,2.6vw,44px); font-weight:500; color:var(--muted); text-align:center; line-height:1;}
 .cv-title{grid-area:title; align-self:end; font-family:var(--serif); font-size:clamp(21px,1.7vw,28px); font-weight:600; letter-spacing:.06em; white-space:nowrap; color:var(--ink);}
 .cv-desc{grid-area:desc; align-self:start; font-size:13px; color:var(--muted); letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -199,6 +201,9 @@ body.q-max .hub-main{height:100dvh;}
    準備好之前先遮住（保留版面，量測字級才準），避免看到排版調整的過程 */
 #calc-host{display:block; height:100%; background:var(--bg);}
 #calc-host.loading{opacity:0;}
+/* 用藥查詢：meds/view.html 裝進 #meds-host 的 shadow root，捲動在裡面處理 */
+#meds-host{display:block; height:100%; background:var(--bg);}
+#meds-host.loading{opacity:0;}
 /* 列印「已完成的評估」時只印臨床計算這一區（window.CALC_PRINT 加上 body.print-calc） */
 @media print{
   body.print-calc .hub-bar, body.print-calc .hub-foot, body.print-calc .toast, body.print-calc .pane:not(#pane-calc){display:none !important;}
@@ -247,6 +252,7 @@ body.q-max .hub-main{height:100dvh;}
 .hub-main[data-view="quote"]  #pane-quote,
 .hub-main[data-view="calc"]   #pane-calc,
 .hub-main[data-view="weight"] #pane-weight,
+.hub-main[data-view="meds"]   #pane-meds,
 .hub-main[data-view="edu"]    #pane-edu{visibility:visible; opacity:1; pointer-events:auto;}
 @media (min-width:1100px){
   .hub-main[data-view="edu"][data-split="1"]{grid-template-columns:1fr 460px; grid-template-areas:"main side";}
@@ -468,6 +474,8 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
 @media (max-width:1600px){ .chip .k, .chip .x{display:none;} }
 /* 1500 寬以下分頁不寫 Alt+數字，頂端列留給 BMI 標籤（1440 寬時標籤只剩「BMI 2…」，2026-11-24） */
 @media (max-width:1500px){ .hub-tab kbd{display:none;} .hub-tab{padding:9px 15px;} }
+/* 1440 寬以下分頁與英文字標再收窄：加了第五個分頁「用藥查詢」後，1366 寬時 BMI 標籤被擠掉（2026-12-03）。字標寬度仍固定，字型載入前後不跳動 */
+@media (max-width:1440px){ .hub-tab{padding:9px 11px;} .hub-brand .wm-en{letter-spacing:.1em; width:14.6em;} }
 @media (max-width:1320px){
   /* 分類欄只放分類名稱，200 px 放得下「檢查治療同意書 10」；項目清單浮在右側，分類欄越窄預覽區越寬（2026-11-24） */
   #pane-edu{grid-template-columns:200px 1fr; gap:14px; padding:14px;}
@@ -521,6 +529,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
     <button class="hub-tab" role="tab" data-view="calc"   aria-selected="false">臨床計算<kbd>Alt+2</kbd></button>
     <button class="hub-tab" role="tab" data-view="edu"    aria-selected="false">衛教與表單<kbd>Alt+3</kbd></button>
     <button class="hub-tab" role="tab" data-view="weight" aria-selected="false">製作報告<kbd>Alt+4</kbd></button>
+    <button class="hub-tab" role="tab" data-view="meds"   aria-selected="false">用藥查詢<kbd>Alt+5</kbd></button>
   </nav>
   <div class="hub-chips" aria-live="polite">
     <button class="chip" id="chip-calc" data-go="calc" hidden></button>
@@ -540,8 +549,8 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
     <div class="cv-mast">
       <div class="cv-name"><span class="logo" aria-hidden="true"></span><h1>木子澄安診所</h1></div>
       <dl class="cv-keys">
-        <dt><kbd>1</kbd> 至 <kbd>4</kbd></dt><dd>在目錄上直接開啟</dd>
-        <dt><kbd>Alt</kbd>＋<kbd>1</kbd> 至 <kbd>4</kbd></dt><dd>隨時切換分頁</dd>
+        <dt><kbd>1</kbd> 至 <kbd>5</kbd></dt><dd>在目錄上直接開啟</dd>
+        <dt><kbd>Alt</kbd>＋<kbd>1</kbd> 至 <kbd>5</kbd></dt><dd>隨時切換分頁</dd>
         <dt><kbd>/</kbd></dt><dd>搜尋</dd>
         <dt><kbd>Esc</kbd></dt><dd>叫出或收起目錄</dd>
       </dl>
@@ -551,10 +560,12 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
     <div class="cv-row" role="button" tabindex="0" data-to="calc" title="Alt＋2"><span class="cv-key">2</span><div class="cv-title">臨床計算</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="c:bmi">BMI</button><button type="button" class="cv-sec" data-act="c:fib4">FIB-4</button><button type="button" class="cv-sec" data-act="c:lipidrx">降血脂給付</button><button type="button" class="cv-sec" data-act="c:hbvrx">B 肝用藥給付</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
     <div class="cv-row" role="button" tabindex="0" data-to="edu" title="Alt＋3"><span class="cv-key">3</span><div class="cv-title">衛教與表單</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="e:weight">減重門診</button><button type="button" class="cv-sec" data-act="e:consent">同意書</button><button type="button" class="cv-sec" data-act="e:exam">檢查治療衛教</button><button type="button" class="cv-sec" data-act="e:gi">腸胃疾病</button><button type="button" class="cv-sec" data-act="e:hepato">肝膽疾病</button><button type="button" class="cv-sec" data-act="e:med">用藥與疫苗</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
     <div class="cv-row" role="button" tabindex="0" data-to="weight" title="Alt＋4"><span class="cv-key">4</span><div class="cv-title">製作報告</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="r:weight">減重報告</button><button type="button" class="cv-sec" data-act="r:checkup">健檢報告</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
+    <div class="cv-row" role="button" tabindex="0" data-to="meds" title="Alt＋5"><span class="cv-key">5</span><div class="cv-title">用藥查詢</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="m:drug">院內藥品</button><button type="button" class="cv-sec" data-act="m:inj">針劑與點滴</button><button type="button" class="cv-sec" data-act="m:goods">自費商品</button><button type="button" class="cv-sec" data-act="m:shape">外觀反查</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
     </nav>
   </section>
   <section class="pane" id="pane-quote"><div id="quote-host" class="loading"></div></section>
   <section class="pane" id="pane-calc"><div id="calc-host" class="loading"></div></section>
+  <section class="pane" id="pane-meds"><div id="meds-host" class="loading"></div></section>
   <section class="pane" id="pane-weight">
     <div id="weight-host" class="loading"></div>
     <div class="rep-layer" id="rep-home">
@@ -699,13 +710,14 @@ mountQuote();
 mountCalc();
 mountWeight();
 mountCheckup();
+mountMeds();
 renderRail();
 // 舊版把分頁記在 localStorage（每次開都回到上次的分頁），現在改記在這個分頁，舊的刪掉
 try{ localStorage.removeItem('hub-view'); localStorage.removeItem('hub-rep'); }catch(err){}
 const lastRep = recallTab('hub-rep') || startRep();
 main.dataset.rep = ['home','weight','checkup'].includes(lastRep) ? lastRep : 'home';
 const lastView = recallTab('hub-view');
-setView(['quote','calc','weight','edu'].includes(lastView) ? lastView : 'quote');
+setView(['quote','calc','weight','edu','meds'].includes(lastView) ? lastView : 'quote');
 if(!lastView) openCover();
 // 「全部清除」會重新載入整頁，載入後再顯示完成訊息
 try{ if(sessionStorage.getItem('hub-cleared')){ sessionStorage.removeItem('hub-cleared'); toast('已全部清除，可以開始下一位。'); } }catch(err){}

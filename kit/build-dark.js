@@ -1,4 +1,4 @@
-/* 產生四個工具的深色模式樣式（quote/dark.css、calc/dark.css、weight/dark.css、checkup/dark.css）。
+/* 產生五個工具的深色模式樣式（quote/dark.css、calc/dark.css、weight/dark.css、checkup/dark.css、meds/dark.css）。
    用法（在 tools 資料夾）：node kit/build-dark.js          重新產生
                            node kit/build-dark.js --check  只檢查是否需要重新產生（檢查全部.js 用這個）
 
@@ -22,6 +22,7 @@ const TOOLS = {
   calc: ['calc/view.html', 'calc/hub.css'],
   weight: ['weight/view.html'],
   checkup: ['checkup/view.html'],
+  meds: ['meds/view.html'],
 };
 const ON = '[data-theme="dark"]';
 

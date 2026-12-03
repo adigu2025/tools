@@ -3,7 +3,7 @@
    這裡宣告的 BASE 等常數，後面的 edu/edu.js、forms/view.js 與 index.html 結尾的程式都會用到。 */
 /* 報價、減重報告與臨床計算都直接放在工作台裡，不再用 iframe：
    各自的畫面檔（quote/view.html、weight/view.html、calc/view.html）由 mount.js 裝進 #quote-host、#weight-host、#calc-host 的 shadow root，
-   樣式與 id 關在裡面，和工作台互不影響。程式以 QD／QB（報價）、WD／WB（減重）、CD／CB（臨床計算）操作自己的畫面與捲動區。
+   樣式與 id 關在裡面，和工作台互不影響。程式以 QD／QB（報價）、WD／WB（減重）、CD／CB（臨床計算）、MD／MB（用藥查詢）操作自己的畫面與捲動區。
    舊網址 tools/weight/、tools/quote/、clinic-planner 轉到這裡；tools/calc/ 是病人版，與工作台共用同一份畫面與程式。
    以 file:// 開啟時改讀線上版，只剩分頁切換與保留結果。 */
 const IS_FILE = location.protocol === 'file:';
@@ -19,7 +19,7 @@ const CLEAR_KEYS = {
 const main = document.getElementById('hub-main');
 /* 深色模式：主題記在 <html data-theme>（index.html 開頭已依 hub-theme 或系統設定套上）。
    四個工具在 shadow root 裡，外面的選擇器進不去，所以同時把 data-theme 放在各工具的外框，工具樣式用 :host([data-theme="dark"]) 換色票 */
-const THEME_HOSTS = ['quote-host', 'calc-host', 'weight-host', 'checkup-host'];
+const THEME_HOSTS = ['quote-host', 'calc-host', 'weight-host', 'checkup-host', 'meds-host'];
 function applyTheme(t){
   document.documentElement.dataset.theme = t;
   THEME_HOSTS.forEach(id=>{ const el = document.getElementById(id); if(el) el.dataset.theme = t; });
@@ -137,6 +137,20 @@ async function mountCalc(){
   host.classList.remove('loading');
   if(main.dataset.view === 'calc') CB.focus({preventScroll:true});
 }
+/* 用藥查詢（meds/）：院內藥品、針劑與點滴、自費商品。MD、MB 是用藥程式的全域變數 */
+let MD = null, MB = null;
+async function mountMeds(){
+  const host = document.getElementById('meds-host');
+  try{
+    await mountView(host, BASE + 'meds/view.html', {
+      css: [BASE + 'meds/dark.css'],
+      onRoot: root=>{ MD = root; MB = root.getElementById('m-body'); },
+      scripts: [BASE + 'meds/fields.js', BASE + 'meds/data.js', BASE + 'meds/fda.js', BASE + 'meds/app.js']
+    });
+  }catch(err){ mountFailed(host, '用藥查詢', err); return; }
+  host.classList.remove('loading');
+  if(main.dataset.view === 'meds' && window.MEDS_SEARCH) MEDS_SEARCH();
+}
 function mountFailed(host, name, err){
   console.error(err);
   host.classList.remove('loading');
@@ -180,6 +194,8 @@ function setView(v){
   if(v === 'quote' && QB) QB.focus({preventScroll:true});
   // 臨床計算的 ESC、貼上截圖等操作要在焦點位於計算畫面內時才有作用
   if(v === 'calc' && CB) CB.focus({preventScroll:true});
+  // 用藥查詢一打開就能打字搜尋
+  if(v === 'meds' && window.MEDS_SEARCH) MEDS_SEARCH();
 }
 const FOOT_HINT = {
   quote:  '/ 或 Ctrl+K 搜尋　Esc 返回選單　右鍵切換自費／免自費',
@@ -187,6 +203,7 @@ const FOOT_HINT = {
   report: '1 或 2 選擇報告　/ 快速前往',
   weight: 'Esc 回到報告種類',
   checkup: 'Esc 回到報告種類',
+  meds:   '/ 搜尋　↑ ↓ 選擇　Enter 複製院內藥碼　點藥碼或健保碼複製　外觀照取自食藥署開放資料',
   edu:    '/ 搜尋　← → 換張　＋ － 縮放　0 整頁　W 寬度（衛教）　F 最大化　放大後可按住拖曳　按「列印」直接跳出列印對話框'
 };
 // 個人瀏覽器的小設定（上次的分頁、衛教圖卡與縮放），讀不到就用預設值
@@ -208,17 +225,17 @@ function startRep(){
 }
 document.querySelectorAll('.hub-tab').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)));
 
-/* ── Esc 封面（目錄）：任何分頁按 Esc（工具自己沒用到這次 Esc 時）叫出，點目錄、按 1 至 4 或再按 Esc 回去。
+/* ── Esc 封面（目錄）：任何分頁按 Esc（工具自己沒用到這次 Esc 時）叫出，點目錄、按 1 至 5 或再按 Esc 回去。
    新分頁或重開瀏覽器時先顯示封面，此時按 Esc 進報價；同一分頁重新整理則回到原分頁。 */
 function openCover(){
   cover.hidden = false;
   const row = cover.querySelector('.cv-row[data-to="' + main.dataset.view + '"]') || cover.querySelector('.cv-row');
   row.focus({preventScroll:true});
-  document.getElementById('foot-hint').textContent = '1 至 4 開啟　↑ ↓ 選擇　Enter 開啟　/ 快速前往　Esc 回到原分頁';
+  document.getElementById('foot-hint').textContent = '1 至 5 開啟　↑ ↓ 選擇　Enter 開啟　/ 快速前往　Esc 回到原分頁';
 }
 // 回到原本的分頁（setView 會收起封面，並把焦點放回該工具）
 function closeCover(){ setView(main.dataset.view); }
-// 常用項目捷徑：q＝報價分類、c＝臨床計算項目、e＝衛教分類、r＝報告種類
+// 常用項目捷徑：q＝報價分類、c＝臨床計算項目、e＝衛教分類、r＝報告種類、m＝用藥查詢類別或外觀反查
 const COVER_ACT = {
   q(id){ setView('quote'); const c = QD && QD.querySelector('.cat-card[data-cat="' + id + '"]'); if(c) c.click(); },
   c(id){ setView('calc'); const t = CD && CD.getElementById('tab-' + id); if(t) t.click(); },
@@ -228,7 +245,8 @@ const COVER_ACT = {
     if(eduQuery || eduGroup !== g){ const b = document.querySelector('#edu-rail .edu-group[data-g="' + g + '"]'); if(b) b.click(); }
     else if(!railFly) setRailFly(true);
   },
-  r(r){ setView('weight'); setRep(r); }
+  r(r){ setView('weight'); setRep(r); },
+  m(k){ setView('meds'); if(window.MEDS_GO) MEDS_GO(k); }
 };
 cover.addEventListener('click', e=>{
   const sec = e.target.closest('.cv-sec');
@@ -236,13 +254,13 @@ cover.addEventListener('click', e=>{
   const row = e.target.closest('.cv-row');
   if(row) setView(row.dataset.to);
 });
-// 封面開著時的按鍵：1 至 4 直接開、上下鍵換列、Enter／空白鍵開啟焦點所在的列、Esc 回去
+// 封面開著時的按鍵：1 至 5 直接開、上下鍵換列、Enter／空白鍵開啟焦點所在的列、Esc 回去
 function onCoverKey(e){
   if(e.ctrlKey || e.metaKey || e.altKey) return false;
   const rows = [...cover.querySelectorAll('.cv-row')];
   const k = e.key;
   if(k === 'Escape'){ e.preventDefault(); closeCover(); return true; }
-  if(/^[1-4]$/.test(k)){ e.preventDefault(); setView(rows[+k - 1].dataset.to); return true; }
+  if(/^[1-5]$/.test(k)){ e.preventDefault(); setView(rows[+k - 1].dataset.to); return true; }
   const i = rows.indexOf(document.activeElement);
   if(k === 'ArrowDown' || k === 'ArrowUp'){
     e.preventDefault();
@@ -262,13 +280,13 @@ const jumpList = document.getElementById('jump-list');
 let jumpItems = [], jumpShown = [], jumpSel = 0;
 function jumpBuild(){
   const items = [];
-  const tabName = {quote:'報價系統', calc:'臨床計算', edu:'衛教與表單', weight:'製作報告'};
+  const tabName = {quote:'報價系統', calc:'臨床計算', edu:'衛教與表單', weight:'製作報告', meds:'用藥查詢'};
   if(CD) CD.querySelectorAll('.tab[data-tool]').forEach(t=>{
     const en = t.querySelector('.tab-en');
     const name = [...t.childNodes].filter(n=> n.nodeType === 3).map(n=> n.textContent).join('').trim();
     items.push({name, en: en ? en.textContent.trim() : '', group: '臨床計算', act: ()=> COVER_ACT.c(t.dataset.tool)});
   });
-  const groupOf = {q:'報價系統', e:'衛教與表單', r:'製作報告'};
+  const groupOf = {q:'報價系統', e:'衛教與表單', r:'製作報告', m:'用藥查詢'};
   cover.querySelectorAll('.cv-sec').forEach(b=>{
     const [k, id] = b.dataset.act.split(':');
     if(k === 'c') return;   // 臨床計算上面已經逐項列過
@@ -370,7 +388,7 @@ function typingInField(e){
 }
 function onHubKey(e){
   if(e.altKey && !e.ctrlKey && !e.metaKey){
-    const v = {'1':'quote','2':'calc','3':'edu','4':'weight'}[e.key];
+    const v = {'1':'quote','2':'calc','3':'edu','4':'weight','5':'meds'}[e.key];
     if(v){ e.preventDefault(); setView(v); return true; }
   }
   return false;
@@ -406,6 +424,8 @@ document.addEventListener('keydown', e=>{
     QB.dispatchEvent(new KeyboardEvent('keydown', {key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, bubbles: true, composed: true}));
     return;
   }
+  // 用藥查詢：焦點不在用藥畫面裡時，/ 也跳到它的搜尋欄
+  if(main.dataset.view === 'meds' && e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e) && window.MEDS_SEARCH){ e.preventDefault(); MEDS_SEARCH(); return; }
   if(main.dataset.view !== 'edu' || e.ctrlKey || e.metaKey || e.altKey) return;
   // 並排計算時，焦點在右側臨床計算裡的按鍵都留給計算（打數字、方向鍵選項），不當成換張或縮放
   if(typingInField(e) || e.composedPath().includes(document.getElementById('calc-host'))) return;
