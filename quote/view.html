@@ -123,7 +123,7 @@
 /* ─── Home Screen ────────────────────────────────────────────────── */
 /* 改為流排版：任何視窗高度都不會互相重疊，過矮時可捲動 */
 /* 永遠保留捲軸槽：內容置中時，捲軸忽隱忽現會讓可用寬度變動，
-   元素跟著左右跳動（按 X 展開／收起隱藏功能區時最明顯）。 */
+   元素跟著左右跳動。 */
 #screen-home { overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; }
 #screen-home::-webkit-scrollbar { width: 6px; }
 #screen-home::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
@@ -277,13 +277,12 @@
 .cat-label       { font-size: clamp(16px, 1.5vw, 20px); font-weight: 600; color: var(--text); letter-spacing: 0.06em; line-height: 1.45; }
 .cat-count-badge { font-size: 13px; line-height: 1.7; color: var(--muted); background: var(--bg); padding: 2px 10px; border-radius: 12px; border: 1px solid var(--border); letter-spacing: 0.04em; }
 
-/* ─── 隱藏功能區（首頁按 X 顯示）──────────────────────────────── */
+/* ─── 說明文件區（常態顯示）──────────────────────────────── */
 .cat-extra {
   width: 100%; max-width: 900px;
   display: none; margin-top: clamp(14px, 1.8vh, 22px);
 }
-.cat-extra.show { display: block; animation: extraIn 0.28s var(--ease); }
-@keyframes extraIn { from { opacity:0; transform: translateY(-8px); } to { opacity:1; transform:none; } }
+.cat-extra.show { display: block; }
 /* 橫向緊湊卡片：高度約 68px（直式為 174px），
    展開後總高度才不會撐出捲軸；目前只有一張（說明文件），依卡片數置中 */
 .cat-extra-grid {
@@ -1312,8 +1311,8 @@
           <div class="cat-grid" id="catGrid"></div>
         </div>
 
-        <!-- 隱藏功能區：首頁按 X 顯示／再按一次收起 -->
-        <div class="cat-extra" id="catExtra">
+        <!-- 說明文件：常態顯示 -->
+        <div class="cat-extra show" id="catExtra">
           <div class="cat-extra-grid" id="catExtraGrid"></div>
         </div>
 

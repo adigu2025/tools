@@ -2475,7 +2475,7 @@ QD.addEventListener('scroll', function(){
 
 /* ═══════════════════════════════════════════════════════════════════
    說明文件檢視器
-   首頁按 X 顯示入口。圖片為 repo 內的獨立 .jpg，隨選載入並預抓鄰頁，
+   首頁常態顯示入口。圖片為 repo 內的獨立 .jpg，隨選載入並預抓鄰頁，
    主程式不內嵌圖檔，容量與載入速度不受影響。
    ═══════════════════════════════════════════════════════════════════ */
 const DOC_ICONS = {
@@ -2519,14 +2519,6 @@ function buildExtraCards(){
     card.addEventListener('click',()=>openDocSet(set.id));
     grid.appendChild(card);
   });
-}
-
-function toggleExtraCards(force){
-  const box=QD.getElementById('catExtra');
-  if(!box) return;
-  const show = (force===undefined) ? !box.classList.contains('show') : !!force;
-  box.classList.toggle('show', show);
-  if(show){ applyCardA11y(); showToast('已顯示：說明文件'); }
 }
 
 function openDocSet(id){
@@ -2890,16 +2882,6 @@ QD.addEventListener('keydown',function(e){
     else if(QB.classList.contains('doc-max')) docToggleMax();
     else goHome();
   }
-});
-
-/* 首頁按 X（不分大小寫）顯示／收起隱藏功能區 */
-QD.addEventListener('keydown',function(e){
-  if(e.key!=='x'&&e.key!=='X') return;
-  if(e.ctrlKey||e.metaKey||e.altKey) return;
-  if(isTypingTarget(e.target)) return;
-  if(currentCat||currentDoc) return;          /* 僅限主畫面 */
-  e.preventDefault();
-  toggleExtraCards();
 });
 
 /* Init */

@@ -42,7 +42,7 @@
   .search-wrap .field-label{margin-left:2px;}
   .search-wrap .search-input{height:46px; border-radius:10px; padding-left:16px;}
   #home-inner .cat-grid-wrap{max-width:880px;}
-  /* 隱藏的說明文件（首頁按 X）：維持一列一類的清單樣式，類別名用金色區分 */
+  /* 說明文件（常態顯示）：維持一列一類的清單樣式，類別名用金色區分 */
   #home-inner .cat-extra-grid{display:block; max-width:none; background:var(--surface);
     border:1px solid var(--border); border-radius:12px; overflow:hidden;}
   #home-inner .cat-extra-grid .cat-card{display:grid; grid-template-columns:120px minmax(0,1fr) 64px 16px;

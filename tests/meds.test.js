@@ -54,5 +54,13 @@ for (const k of Object.keys(MEDS_FIELDS)) {
 ok(!extra.size, '快照只有白名單欄位' + (extra.size ? '（多了 ' + [...extra].join('、') + '）' : ''));
 ok(!/進價|倍率/.test(fs.readFileSync(path.join(ROOT, 'meds/data.js'), 'utf8')), 'meds/data.js 不含「進價」「倍率」字樣');
 
+// 4. 外觀照網址取自食藥署開放資料（InfoId=42）的「外觀圖檔連結」。
+//    SeeUrMeds 整理時把網址結尾的 _img_1 去掉、也丟了第二張，食藥署對這種網址回空檔，畫面就顯示「外觀照載入失敗」。
+const { fdaImgIds } = require(path.join(ROOT, 'meds/build-fda.js'));
+ok(JSON.stringify(fdaImgIds('https://mcp.fda.gov.tw/insert/shapeImg/30f0a4fd-6e82-41e8-8c9e-2427cb1cace7_img_1?c=o;;;https://mcp.fda.gov.tw/insert/shapeImg/609e8965-1731-4411-a36d-3fbd4f910660?c=o'))
+  === JSON.stringify(['30f0a4fd-6e82-41e8-8c9e-2427cb1cace7_img_1', '609e8965-1731-4411-a36d-3fbd4f910660']), 'fdaImgIds 保留 _img_1 結尾，也收第二張');
+const fdaSrc = fs.readFileSync(path.join(ROOT, 'meds/fda.js'), 'utf8');
+ok(!/"30f0a4fd-6e82-41e8-8c9e-2427cb1cace7"/.test(fdaSrc), 'meds/fda.js 沒有已知回空檔的外觀照網址（百適歐 1.25 毫克）');
+
 console.log(fail ? '用藥查詢檢查：' + fail + ' 項失敗' : '用藥查詢檢查：全部通過');
 process.exit(fail ? 1 : 0);
