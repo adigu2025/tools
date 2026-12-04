@@ -7,7 +7,7 @@
    大類按鈕：全部、藥品主檔的每個「大類」（依試算表出現順序）、針劑與點滴、自費商品。state.kind 是 all、cat:大類、drug、inj、goods。
    第二階段：詳細資料區的懷孕、哺乳、磨粉、兒童劑量（clinBlock 產生，體重存在 state.wt 換藥時保留）。
    臨床資料來源依序：上次「更新資料」從試算表三個分頁讀到的（localStorage meds_clin_v1，轉換在 clin-sheet.js），沒有就用 clinical.js 的 MEDS_CLIN。
-   「更新實證」呼叫端點的 ?action=evidence，查 LactMed、DailyMed、openFDA，比出處新的列在詳細資料區，同時寫進試算表「實證待核」。
+   「更新實證」呼叫端點的 ?action=evidence，查 LactMed、DailyMed、openFDA，比出處新的列在詳細資料區，不寫進試算表。
    版面：詳細資料左欄是外觀照（點了放大，Esc 或再點一下關閉），右欄是欄位、臨床卡片、同成分與同類藥；出處收在「出處」裡，目標是一個畫面看完，只有右邊清單需要捲動。 */
 (function(){
   // Apps Script「用藥資料.gs」部署後的網址（見 AppsScript/診所攻略/README.md）。空的時候按鈕會說明尚未設定。
@@ -427,7 +427,7 @@
     into.appendChild(sec);
   }
 
-  /* ── 更新實證：端點查 LactMed、DailyMed、openFDA，結果列在詳細資料區（也寫進試算表「實證待核」），不改任何結論 ── */
+  /* ── 更新實證：端點查 LactMed、DailyMed、openFDA，結果只列在詳細資料區，不改任何結論 ── */
   function evidence(){
     var btn = $('m-evidence');
     if(!MEDS_ENDPOINT){ notice('尚未設定資料端點。', true); return; }
@@ -451,7 +451,7 @@
     var f = raw.findings || [];
     var box = evPanel('更新實證：待核 ' + f.length + ' 筆');
     box.appendChild(el('p', 'm-ev-lead', '查詢時間 ' + raw.at + (raw.cached ? '（10 分鐘內查過，這是上次的結果）' : '') + '，查了 ' + raw.checked + ' 個網址' + (raw.failed ? '，' + raw.failed + ' 個沒有回應' : '') +
-      '。來源：LactMed（經 Europe PMC）、DailyMed 仿單版本、openFDA。只列出可能要更新的地方，結論不會自動改；看完到試算表改，再按「更新資料」。同一份清單在試算表分頁「實證待核」。'));
+      '。來源：LactMed（經 Europe PMC）、DailyMed 仿單版本、openFDA。只列出可能要更新的地方，結論不會自動改；看完到試算表改，再按「更新資料」。'));
     box.appendChild(el('p', 'm-ev-lead', 'WHO 哺乳分類是 2002 年的固定文件，不會自動檢查，寫在試算表「孕哺安全性」的 WHO 欄。'));
     if(!f.length){ box.appendChild(el('p', null, '沒有發現：所有出處都是最新版。')); return; }
     var t = el('table', 'm-ev-t'), hr = el('tr');
