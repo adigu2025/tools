@@ -82,6 +82,14 @@
 :host([data-theme="dark"]) .c-src{color:var(--muted);}
 :host([data-theme="dark"]) .c-src summary{color:var(--acc-dark);}
 :host([data-theme="dark"]) .c-src a{color:var(--acc-dark);}
+:host([data-theme="dark"]) .m-ev h2{color:var(--acc-dark);}
+:host([data-theme="dark"]) .m-ev-lead{color:var(--muted);}
+:host([data-theme="dark"]) .m-ev-t th,
+:host([data-theme="dark"]) .m-ev-t td{border-bottom:1px solid var(--line);}
+:host([data-theme="dark"]) .m-ev-t th{color:var(--muted);}
+:host([data-theme="dark"]) .m-ev-t a{color:var(--acc-dark);}
+:host([data-theme="dark"]) .m-ev-t summary{color:var(--acc-dark);}
+:host([data-theme="dark"]) .m-ev-t q{color:var(--muted);}
 :host([data-theme="dark"]) .c-none{color:var(--muted);}
 :host([data-theme="dark"]) .c-dl dt{color:var(--muted);}
 :host([data-theme="dark"]) .c-kg input{border:1px solid var(--line-strong); border-radius:8px; background:var(--surface); color:var(--text);}

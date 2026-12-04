@@ -131,6 +131,15 @@ input,select{font:inherit; color:var(--text);}
 .c-src li{margin:2px 0;}
 .c-src a{color:var(--acc-dark);}
 .c-src q{display:block; font-style:italic;}
+/* 更新實證與試算表警告（顯示在詳細資料區） */
+.m-ev h2{font-size:20px; margin:0 0 8px; color:var(--acc-dark);}
+.m-ev-lead{font-size:14px; color:var(--muted); margin:0 0 8px; line-height:1.6;}
+.m-ev-t{border-collapse:collapse; width:100%; font-size:15px; margin-top:8px;}
+.m-ev-t th,.m-ev-t td{border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top;}
+.m-ev-t th{color:var(--muted); font-weight:600; white-space:nowrap;}
+.m-ev-t a{color:var(--acc-dark);}
+.m-ev-t summary{cursor:pointer; color:var(--acc-dark); font-size:13px;}
+.m-ev-t q{display:block; font-style:italic; font-size:13px; color:var(--muted);}
 .c-none{color:var(--muted); margin:0;}
 .c-dl{display:grid; grid-template-columns:4.5em minmax(0,1fr); gap:2px 8px; margin:0 0 8px;}
 .c-dl dt{color:var(--muted);}
@@ -167,7 +176,8 @@ input,select{font:inherit; color:var(--text);}
     <button type="button" class="m-btn" id="m-shape-btn" aria-pressed="false" title="依形狀、顏色、刻痕、刻字找藥">外觀反查</button>
     <div class="m-sync">
       <div class="m-status" id="m-status" aria-live="polite"></div>
-      <button type="button" class="m-btn" id="m-update" title="從試算表「診所攻略」讀取最新的藥品與自費品項">更新資料</button>
+      <button type="button" class="m-btn" id="m-update" title="從試算表「診所攻略」讀取最新的藥品、自費品項，以及孕哺、磨粉、兒童劑量">更新資料</button>
+      <button type="button" class="m-btn" id="m-evidence" title="查 LactMed、DailyMed、openFDA 有沒有比現有出處新的版本，列成待核清單">更新實證</button>
     </div>
     <div class="m-shape" id="m-shape">
       <div class="grp"><label class="grp-t" for="m-sh">形狀</label><select id="m-sh"><option value="">不限</option></select></div>

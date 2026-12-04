@@ -145,7 +145,7 @@ async function mountMeds(){
     await mountView(host, BASE + 'meds/view.html', {
       css: [BASE + 'meds/dark.css'],
       onRoot: root=>{ MD = root; MB = root.getElementById('m-body'); },
-      scripts: [BASE + 'meds/fields.js', BASE + 'meds/data.js', BASE + 'meds/fda.js', BASE + 'meds/clinical.js', BASE + 'meds/app.js']
+      scripts: [BASE + 'meds/fields.js', BASE + 'meds/data.js', BASE + 'meds/fda.js', BASE + 'meds/clinical.js', BASE + 'meds/clin-sheet.js', BASE + 'meds/app.js']
     });
   }catch(err){ mountFailed(host, '用藥查詢', err); return; }
   host.classList.remove('loading');

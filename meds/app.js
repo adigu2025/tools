@@ -5,12 +5,14 @@
    外觀資料在 fda.js（MEDS_FDA），用健保登錄的英文商品名對應；白名單與清理在 fields.js（medsClean）。
    第一階段：搜尋、同成分與同類互查、外觀照與外觀反查、點藥碼複製、更新資料。
    大類按鈕：全部、藥品主檔的每個「大類」（依試算表出現順序）、針劑與點滴、自費商品。state.kind 是 all、cat:大類、drug、inj、goods。
-   第二階段：詳細資料區的懷孕、哺乳、磨粉、兒童劑量（clinical.js 的 MEDS_CLIN，clinBlock 產生，體重存在 state.wt 換藥時保留）。
+   第二階段：詳細資料區的懷孕、哺乳、磨粉、兒童劑量（clinBlock 產生，體重存在 state.wt 換藥時保留）。
+   臨床資料來源依序：上次「更新資料」從試算表三個分頁讀到的（localStorage meds_clin_v1，轉換在 clin-sheet.js），沒有就用 clinical.js 的 MEDS_CLIN。
+   「更新實證」呼叫端點的 ?action=evidence，查 LactMed、DailyMed、openFDA，比出處新的列在詳細資料區，同時寫進試算表「實證待核」。
    版面：詳細資料左欄是外觀照（點了放大，Esc 或再點一下關閉），右欄是欄位、臨床卡片、同成分與同類藥；出處收在「出處」裡，目標是一個畫面看完，只有右邊清單需要捲動。 */
 (function(){
   // Apps Script「用藥資料.gs」部署後的網址（見 AppsScript/診所攻略/README.md）。空的時候按鈕會說明尚未設定。
   var MEDS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby0fcBkg3fvJ7RcdlUjL98Kla6OmzWAPZCCeBWmWDYSIMJxIBUEYWlmcelno0h7RT1bLA/exec';
-  var STORE = 'meds_data_v1';
+  var STORE = 'meds_data_v1', STORE_CLIN = 'meds_clin_v1';
   var IMG = 'https://mcp.fda.gov.tw/insert/shapeImg/';
   var KIND_NAME = { drug: '院內藥品', inj: '針劑與點滴', goods: '自費商品' };
   var COLOR_HEX = { '白':'#FFFFFF', '黃':'#F2D04B', '橘':'#F08C3A', '粉':'#F3B3C4', '紅':'#D2453A', '紫':'#8E5BB5', '藍':'#4A7BD0',
@@ -25,6 +27,7 @@
   var ingKey = medsIngKey;   // fields.js
 
   var data = null, items = [], src = '';
+  var CLIN = typeof MEDS_CLIN === 'undefined' ? null : MEDS_CLIN, clinSrc = '內建';
   var state = { kind: 'all', mode: 'text', colors: [], sel: 0, shown: [], openId: null, wt: '' };
 
   /* ── 資料 ── */
@@ -35,6 +38,11 @@
       try{ data = medsClean(saved.data); src = '雲端'; return; }catch(err){}
     }
     data = medsClean(MEDS_SNAPSHOT); src = '內建快照';
+  }
+  function loadClin(){
+    var saved = null;
+    try{ saved = JSON.parse(localStorage.getItem(STORE_CLIN)); }catch(err){}
+    if(saved && saved.clin && saved.clin.ing){ CLIN = saved.clin; CLIN.updated = saved.updated || ''; clinSrc = '試算表'; }
   }
   function fdaOf(brand){
     var v = MEDS_FDA.m[normBrand(brand)];
@@ -109,10 +117,19 @@
         var d = medsClean(raw);
         if(!d.drugs.length) throw new Error('藥品主檔是空的');
         try{ localStorage.setItem(STORE, JSON.stringify({ data: d, at: Date.now() })); }catch(err){}
-        data = d; src = '雲端'; build(); search();
-        var miss = raw.missing && raw.missing.length ? '找不到表頭：' + raw.missing.join('、') : '';
-        renderStatus(miss);
-        notice('已更新：藥品 ' + d.drugs.length + '、針劑與點滴 ' + d.inj.length + '、自費商品 ' + d.goods.length + ' 項');
+        data = d; src = '雲端';
+        var miss = (raw.missing || []).concat(raw.clinMissing || []);
+        var cw = [], cn = '';
+        if(raw.clin && !(raw.clinMissing || []).some(function(m){ return /^分頁/.test(m); })){
+          var c = medsClinFromRows(raw.clin);
+          cw = c.warn; CLIN = c.clin; CLIN.updated = d.updated || ''; clinSrc = '試算表';
+          try{ localStorage.setItem(STORE_CLIN, JSON.stringify({ clin: c.clin, updated: CLIN.updated, at: Date.now() })); }catch(err){}
+          cn = '；孕哺 ' + Object.keys(c.clin.ing).length + '、磨粉 ' + Object.keys(c.clin.prod).length + '、兒童劑量 ' + Object.keys(c.clin.ped).length + ' 筆';
+        }
+        build(); search();
+        renderStatus(miss.length ? '找不到：' + miss.join('、') : (cw.length ? '試算表臨床資料有 ' + cw.length + ' 處看不懂，清單在下方詳細資料區' : ''));
+        if(cw.length) showWarn(cw);
+        notice('已更新：藥品 ' + d.drugs.length + '、針劑與點滴 ' + d.inj.length + '、自費商品 ' + d.goods.length + ' 項' + cn);
       })
       .catch(function(err){ notice('更新失敗，沿用目前的資料。原因：' + err.message, true); })
       .then(function(){ btn.disabled = false; btn.textContent = '更新資料'; });
@@ -289,11 +306,7 @@
     return box;
   }
   /* ── 臨床補充：懷孕、哺乳、磨粉、兒童劑量（資料在 clinical.js 的 MEDS_CLIN） ── */
-  var CLIN_LV = {
-    preg: { ok: '可使用', caution: '評估效益後使用', avoid: '盡量避免', no: '禁用', unknown: '資料不足' },
-    crush: { ok: '可磨粉', open: '不可磨粉，可打開或分散', no: '不可磨粉或剝半', unknown: '資料不足' }
-  };
-  CLIN_LV.lact = CLIN_LV.preg;
+  var CLIN_LV = MEDS_CLIN_LV;   // clin-sheet.js
   var CLIN_TONE = { ok: 'ok', caution: 'warn', open: 'warn', avoid: 'bad', no: 'bad', unknown: 'none' };
   function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
   function chkTag(e){ return e.chk ? el('span', 'c-chk done', '已核對 ' + e.chk) : el('span', 'c-chk', '待核對'); }
@@ -304,7 +317,7 @@
     var ul = el('ul');
     src.forEach(function(s){
       var li = el('li');
-      if(s.u){ var a = el('a', null, s.t); a.href = s.u; a.target = '_blank'; a.rel = 'noopener'; li.appendChild(a); }
+      if(s.u && /^https:\/\//i.test(s.u)){ var a = el('a', null, s.t); a.href = s.u; a.target = '_blank'; a.rel = 'noopener'; li.appendChild(a); }
       else li.appendChild(el('span', null, s.t));
       if(s.quote) li.appendChild(el('q', null, s.quote));
       ul.appendChild(li);
@@ -361,21 +374,22 @@
     return c;
   }
   function clinBlock(it){
-    if(typeof MEDS_CLIN === 'undefined') return;
-    var ing = it.ing ? MEDS_CLIN.ing[it.ing] : null;
+    if(!CLIN) return;
+    var ing = it.ing ? CLIN.ing[it.ing] : null;
     var key = it.code || it.r.brand || '';
     var sec = el('section', 'd-clin');
     sec.appendChild(el('h3', null, '懷孕、哺乳、磨粉、兒童劑量'));
     var hd = el('div', 'c-head'); hd.appendChild(sec.firstChild);
-    hd.appendChild(el('p', 'c-lead', '出處多為美國、英國仿單與 LactMed，不是台灣仿單；「待核對」的開藥前請點出處對照。'));
+    hd.appendChild(el('p', 'c-lead', '出處多為美國、英國仿單與 LactMed，不是台灣仿單；「待核對」的開藥前請點出處對照。資料：' + (clinSrc === '試算表' ? '試算表（' + (CLIN.updated || '未標日期') + '）' : '內建（' + (CLIN.updated || '') + '）') + '。'));
     sec.appendChild(hd);
     var g = el('div', 'c-grid');
     g.appendChild(clinCard('懷孕', 'preg', ing && ing.preg, ing || {}));
     g.appendChild(clinCard('哺乳', 'lact', ing && ing.lact, ing || {}));
-    var pr = MEDS_CLIN.prod[key];
+    var pr = CLIN.prod[key];
     g.appendChild(clinCard('磨粉、剝半', 'crush', pr && pr.crush, pr || {}));
-    g.appendChild(pedCard(MEDS_CLIN.ped[key]));
+    g.appendChild(pedCard(CLIN.ped[key]));
     sec.appendChild(g);
+    if(ing && ing.who && (ing.who.lact || ing.who.preg)) sec.appendChild(el('div', 'c-note', 'WHO 分類：' + [ing.who.lact ? '哺乳 ' + ing.who.lact : '', ing.who.preg ? '懷孕 ' + ing.who.preg : ''].filter(Boolean).join('；')));
     if(ing && ing.note) sec.appendChild(el('div', 'c-note', '查證備註：' + ing.note));
     pane.appendChild(sec);
   }
@@ -411,6 +425,60 @@
       sec.appendChild(ul);
     }
     into.appendChild(sec);
+  }
+
+  /* ── 更新實證：端點查 LactMed、DailyMed、openFDA，結果列在詳細資料區（也寫進試算表「實證待核」），不改任何結論 ── */
+  function evidence(){
+    var btn = $('m-evidence');
+    if(!MEDS_ENDPOINT){ notice('尚未設定資料端點。', true); return; }
+    btn.disabled = true; btn.textContent = '查詢中…';
+    notice('正在查 LactMed、DailyMed、openFDA，約 30 秒');
+    fetch(MEDS_ENDPOINT + '?action=evidence', { redirect: 'follow', cache: 'no-store' })
+      .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(raw){
+        if(!raw || raw.error) throw new Error(raw && raw.error || '沒有回應');
+        showEvidence(raw);
+      })
+      .catch(function(err){ notice('更新實證失敗。原因：' + err.message, true); })
+      .then(function(){ btn.disabled = false; btn.textContent = '更新實證'; });
+  }
+  function evPanel(title){
+    state.openId = null; detail.innerHTML = ''; pane = detail;
+    var box = el('section', 'm-ev'); box.appendChild(el('h2', null, title)); detail.appendChild(box);
+    return box;
+  }
+  function showEvidence(raw){
+    var f = raw.findings || [];
+    var box = evPanel('更新實證：待核 ' + f.length + ' 筆');
+    box.appendChild(el('p', 'm-ev-lead', '查詢時間 ' + raw.at + (raw.cached ? '（10 分鐘內查過，這是上次的結果）' : '') + '，查了 ' + raw.checked + ' 個網址' + (raw.failed ? '，' + raw.failed + ' 個沒有回應' : '') +
+      '。來源：LactMed（經 Europe PMC）、DailyMed 仿單版本、openFDA。只列出可能要更新的地方，結論不會自動改；看完到試算表改，再按「更新資料」。同一份清單在試算表分頁「實證待核」。'));
+    box.appendChild(el('p', 'm-ev-lead', 'WHO 哺乳分類是 2002 年的固定文件，不會自動檢查，寫在試算表「孕哺安全性」的 WHO 欄。'));
+    if(!f.length){ box.appendChild(el('p', null, '沒有發現：所有出處都是最新版。')); return; }
+    var t = el('table', 'm-ev-t'), hr = el('tr');
+    ['項目', '發現', '說明', '現有日期', '最新日期', '出處'].forEach(function(h){ hr.appendChild(el('th', null, h)); });
+    var th = el('thead'); th.appendChild(hr); t.appendChild(th);
+    var tb = el('tbody');
+    f.forEach(function(x){
+      var tr = el('tr');
+      tr.appendChild(el('td', null, x.item + (x.cat ? '（' + x.cat + '）' : '')));
+      tr.appendChild(el('td', null, x.kind));
+      var d = el('td', null, x.msg);
+      if(x.abs){ var dt = el('details'); dt.appendChild(el('summary', null, '摘要（英文原文）')); dt.appendChild(el('q', null, x.abs)); d.appendChild(dt); }
+      tr.appendChild(d);
+      tr.appendChild(el('td', null, x.oldDate || '－'));
+      tr.appendChild(el('td', null, x.newDate || '－'));
+      var s = el('td');
+      if(x.url && /^https:\/\//i.test(x.url)){ var a = el('a', null, x.src || '開啟'); a.href = x.url; a.target = '_blank'; a.rel = 'noopener'; s.appendChild(a); }
+      else s.textContent = x.src || '';
+      tr.appendChild(s);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); box.appendChild(t);
+  }
+  function showWarn(list){
+    var box = evPanel('試算表臨床資料有 ' + list.length + ' 處看不懂');
+    box.appendChild(el('p', 'm-ev-lead', '這些地方畫面上當作「資料不足」或不顯示連結。到試算表改好，再按「更新資料」。'));
+    var ul = el('ul'); list.forEach(function(w){ ul.appendChild(el('li', null, w)); }); box.appendChild(ul);
   }
 
   /* ── 外觀照放大：蓋在用藥查詢上，點一下或按 Esc 關閉，焦點回到原本的圖 ── */
@@ -494,6 +562,7 @@
     search();
   });
   $('m-update').addEventListener('click', update);
+  $('m-evidence').addEventListener('click', evidence);
   // 焦點在用藥查詢裡（不在輸入欄位）時按 / 跳到搜尋
   MB.addEventListener('keydown', function(e){
     var t = e.composedPath()[0];
@@ -511,6 +580,7 @@
   };
 
   loadData();
+  loadClin();
   build();
   renderStatus();
   search();
