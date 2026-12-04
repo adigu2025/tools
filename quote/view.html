@@ -792,16 +792,36 @@
   gap: 12px; pointer-events: none;
 }
 .doc-topic {
+  display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 46%; pointer-events: auto;
   font-size: 15px; font-weight: 700; color: var(--primary);
-  background: rgba(255,255,255,0.9); border: 1px solid var(--border);
-  padding: 5px 12px; border-radius: 8px; letter-spacing: 0.04em;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46%;
+  background: rgba(255,255,255,0.95); border: 1px solid var(--border);
+  padding: 4px 12px; border-radius: 12px; letter-spacing: 0.04em;
+  box-shadow: 0 2px 10px rgba(21,40,49,0.10);
 }
+.doc-topic-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .doc-tools {
   display: flex; align-items: center; gap: 5px; flex-shrink: 0; pointer-events: auto;
-  background: rgba(255,255,255,0.9); border: 1px solid var(--border);
-  padding: 4px 6px; border-radius: 10px;
+  background: rgba(255,255,255,0.95); border: 1px solid var(--border);
+  padding: 4px 6px; border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(21,40,49,0.10);
 }
+/* 浮動工具列可拖曳、可收起（比照衛教與表單）：外側把手拖曳移動、雙擊回原位；內側按鈕收成只剩把手
+   （標題框往左收，按鈕列往右收）。位置與收起狀態記在瀏覽器（hub-qdoc-tb-head、hub-qdoc-tb-ctrl） */
+.tb-grip, .tb-fold {
+  flex: none; align-self: center; border: 0; background: transparent; color: var(--muted); border-radius: 7px;
+  width: 26px; height: 28px; padding: 0; font-family: inherit; font-size: 16px; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.tb-grip { cursor: grab; touch-action: none; letter-spacing: -2px; }
+.tb-grip:hover, .tb-fold:hover { background: var(--accent-pale); color: var(--primary); }
+.tb-box.tb-dragging { box-shadow: 0 6px 22px rgba(21,40,49,0.22); }
+.tb-box.tb-dragging .tb-grip { cursor: grabbing; }
+@media screen and (min-width: 861px) {
+  .tb-box.tb-folded > :not(.tb-grip):not(.tb-fold) { display: none !important; }
+  .doc-topic.tb-folded, .doc-tools.tb-folded { padding: 4px 6px; gap: 2px; }
+}
+.doc-topic > .tb-grip { margin-left: -8px; }
+.doc-topic > .tb-fold { margin-right: -8px; }
 .doc-btn {
   border: 1.4px solid var(--border); background: var(--surface); color: var(--primary);
   height: 30px; min-width: 32px; padding: 0 10px; border-radius: 7px; cursor: pointer;
@@ -866,6 +886,7 @@
 .q-body.doc-max #screen-doc .screen-nav { display: none; }
 
 @media screen and (max-width: 860px) {
+  .tb-grip, .tb-fold { display: none; }
   .doc-shell { flex-direction: column; }
   .doc-canvas { height: 62vh; }
   .doc-rail { width: auto; flex-direction: row; flex-wrap: wrap; overflow: visible; }
@@ -1371,7 +1392,7 @@
       <div class="doc-shell">
         <div class="doc-stage">
           <div class="doc-toolbar">
-            <div class="doc-topic" id="docTopic"></div>
+            <div class="doc-topic"><span class="doc-topic-text" id="docTopic"></span></div>
             <div class="doc-tools">
               <button class="doc-btn" id="docZoomOut" title="縮小（按 - 鍵）">−</button>
               <span class="doc-zoom-val" id="docZoomVal"></span>

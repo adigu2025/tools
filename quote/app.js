@@ -2865,6 +2865,83 @@ QD.getElementById('docMaxBtn').addEventListener('click',docToggleMax);
 QD.getElementById('docPrintBtn').addEventListener('click',()=>printDocItem());
 window.addEventListener('resize',()=>{ if(currentDoc) applyDocZoom(); });
 
+/* 說明文件的浮動工具列（標題框、按鈕列）：比照衛教與表單（edu/edu.js），外側把手拖曳移動、雙擊回原位，
+   內側按鈕收起或展開。位置與收起狀態存在 hub-qdoc-tb-head、hub-qdoc-tb-ctrl。 */
+(function docToolbarDrag(){
+  const stage=QD.querySelector('#screen-doc .doc-stage');
+  const boxes={head:QD.querySelector('#screen-doc .doc-topic'), ctrl:QD.querySelector('#screen-doc .doc-tools')};
+  if(!stage||!boxes.head||!boxes.ctrl) return;
+  const recallTb=k=>{ try{ return JSON.parse(localStorage.getItem('hub-qdoc-tb-'+k)); }catch(e){ return null; } };
+  const saveTb=k=>{ try{ localStorage.setItem('hub-qdoc-tb-'+k, JSON.stringify(st[k])); }catch(e){} };
+  const st={};
+  /* 拖曳範圍限在預覽區內，至少留住整個框；畫面沒顯示時不動 */
+  function clamp(box,x,y){
+    if(!box.offsetParent) return {x,y};
+    const s=stage.getBoundingClientRect(), r=box.getBoundingClientRect();
+    const m=new DOMMatrixReadOnly(getComputedStyle(box).transform);
+    const L=r.left-m.m41, T=r.top-m.m42;
+    return {
+      x:Math.round(Math.min(Math.max(x, s.left+4-L), s.right-4-(L+r.width))),
+      y:Math.round(Math.min(Math.max(y, s.top+4-T), s.bottom-4-(T+r.height))),
+    };
+  }
+  function apply(k){
+    const box=boxes[k], s=st[k], f=box.querySelector('.tb-fold');
+    box.classList.toggle('tb-folded', s.fold);
+    const label=s.fold?'展開工具列':'收起工具列';
+    f.textContent = k==='ctrl' ? (s.fold?'‹':'›') : (s.fold?'›':'‹');
+    f.title=label; f.setAttribute('aria-label',label); f.setAttribute('aria-expanded',String(!s.fold));
+    box.style.transform=(s.x||s.y)?`translate(${s.x}px, ${s.y}px)`:'';
+  }
+  Object.keys(boxes).forEach(k=>{
+    const box=boxes[k], saved=recallTb(k);
+    st[k]={x:+(saved&&saved.x)||0, y:+(saved&&saved.y)||0, fold:!!(saved&&saved.fold)};
+    box.classList.add('tb-box');
+    const grip=document.createElement('button');
+    grip.type='button'; grip.className='tb-grip'; grip.textContent='⋮⋮';
+    grip.title='按住拖曳移動，雙擊回原位'; grip.setAttribute('aria-label','移動工具列');
+    const fold=document.createElement('button');
+    fold.type='button'; fold.className='tb-fold';
+    /* 兩側對稱：標題框把手在最左、往左收；按鈕列把手在最右、往右收 */
+    if(k==='ctrl'){ box.prepend(fold); box.append(grip); }
+    else { box.prepend(grip); box.append(fold); }
+    fold.addEventListener('click',()=>{
+      /* 收起或展開時把手那一側不動：標題框固定左緣，按鈕列固定右緣 */
+      const edge=()=>{ const r=box.getBoundingClientRect(); return k==='ctrl'?r.right:r.left; };
+      const before=edge();
+      st[k].fold=!st[k].fold; apply(k);
+      st[k].x+=Math.round(before-edge());
+      Object.assign(st[k], clamp(box,st[k].x,st[k].y)); apply(k); saveTb(k);
+    });
+    let drag=null;
+    grip.addEventListener('pointerdown',e=>{
+      if(e.button!==0) return;
+      e.preventDefault();
+      drag={id:e.pointerId, sx:e.clientX, sy:e.clientY, x:st[k].x, y:st[k].y};
+      grip.setPointerCapture(e.pointerId);
+      box.classList.add('tb-dragging');
+    });
+    grip.addEventListener('pointermove',e=>{
+      if(!drag||e.pointerId!==drag.id) return;
+      Object.assign(st[k], clamp(box, drag.x+e.clientX-drag.sx, drag.y+e.clientY-drag.sy));
+      apply(k);
+    });
+    ['pointerup','pointercancel'].forEach(t=>grip.addEventListener(t,()=>{
+      if(!drag) return;
+      drag=null; box.classList.remove('tb-dragging'); saveTb(k);
+    }));
+    grip.addEventListener('dblclick',()=>{ st[k].x=0; st[k].y=0; apply(k); saveTb(k); });
+    apply(k);
+  });
+  /* 預覽區變小（視窗縮小、結束最大化）時，把跑出去的工具列拉回來顯示，不存，變大後回到原本位置 */
+  if(window.ResizeObserver) new ResizeObserver(()=>Object.keys(boxes).forEach(k=>{
+    const box=boxes[k];
+    if(!box.offsetParent) return;
+    const s=st[k], c=clamp(box,s.x,s.y);
+    box.style.transform=(c.x||c.y)?`translate(${c.x}px, ${c.y}px)`:'';
+  })).observe(stage);
+})();
+
 /* 文件檢視器鍵盤操作 */
 QD.addEventListener('keydown',function(e){
   if(!currentDoc||isTypingTarget(e.target)) return;

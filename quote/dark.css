@@ -187,8 +187,13 @@
 :host([data-theme="dark"]) .endo-sub-row{background:var(--accent-pale);}
 :host([data-theme="dark"]) .endo-sub-row.l3{background:rgba(var(--ins-rgb),0.06);}
 :host([data-theme="dark"]) .custom-add-label{color:var(--muted);}
-:host([data-theme="dark"]) .doc-topic{color:var(--primary); background:rgba(41,39,36,0.9); border:1px solid var(--border); border-radius:8px;}
-:host([data-theme="dark"]) .doc-tools{background:rgba(41,39,36,0.9); border:1px solid var(--border); border-radius:10px;}
+:host([data-theme="dark"]) .doc-topic{color:var(--primary); background:rgba(41,39,36,0.95); border:1px solid var(--border); border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.28);}
+:host([data-theme="dark"]) .doc-tools{background:rgba(41,39,36,0.95); border:1px solid var(--border); border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.28);}
+:host([data-theme="dark"]) .tb-grip,
+:host([data-theme="dark"]) .tb-fold{border:0; background:transparent; color:var(--muted); border-radius:7px;}
+:host([data-theme="dark"]) .tb-grip:hover,
+:host([data-theme="dark"]) .tb-fold:hover{background:var(--accent-pale); color:var(--primary);}
+:host([data-theme="dark"]) .tb-box.tb-dragging{box-shadow:0 6px 22px rgba(0,0,0,0.52);}
 :host([data-theme="dark"]) .doc-btn{border:1.4px solid var(--border); background:var(--surface); color:var(--primary); border-radius:7px;}
 :host([data-theme="dark"]) .doc-btn:hover{border-color:var(--accent); color:var(--accent); background:var(--accent-pale);}
 :host([data-theme="dark"]) .doc-zoom-val{color:var(--muted);}
