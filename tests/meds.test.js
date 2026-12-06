@@ -62,5 +62,19 @@ ok(JSON.stringify(fdaImgIds('https://mcp.fda.gov.tw/insert/shapeImg/30f0a4fd-6e8
 const fdaSrc = fs.readFileSync(path.join(ROOT, 'meds/fda.js'), 'utf8');
 ok(!/"30f0a4fd-6e82-41e8-8c9e-2427cb1cace7"/.test(fdaSrc), 'meds/fda.js 沒有已知回空檔的外觀照網址（百適歐 1.25 毫克）');
 
+// 5. 小類標籤（2026-12-06）：選了大類才列出該大類的小類與筆數，依試算表出現順序，沒填小類的歸「其他」排最後
+const { medsSubOf, medsSubs } = require(path.join(ROOT, 'meds/fields.js'));
+ok(typeof medsSubs === 'function' && typeof medsSubOf === 'function', 'fields.js 有 medsSubs、medsSubOf');
+if (typeof medsSubs === 'function') {
+  const cv = medsSubs(snap.drugs, '心血管');
+  const arb = cv.filter(s => s[0] === 'ARB')[0];
+  ok(!!arb && arb[1] === snap.drugs.filter(r => r.cat === '心血管' && r.sub === 'ARB').length, '心血管的小類有 ARB，筆數正確');
+  ok(cv.reduce((n, s) => n + s[1], 0) === snap.drugs.filter(r => r.cat === '心血管').length, '心血管各小類筆數加起來等於大類筆數');
+  const picked = snap.drugs.filter(r => r.cat === '心血管' && medsSubOf(r) === 'ARB');
+  ok(picked.length > 0 && picked.every(r => r.sub === 'ARB'), '點 ARB 只剩 ARB 藥品（' + picked.length + ' 項）');
+  const mix = medsSubs([{ cat: 'X', sub: '乙' }, { cat: 'X' }, { cat: 'X', sub: '甲' }, { cat: 'X', sub: '乙' }, { cat: 'Y', sub: '丙' }], 'X');
+  ok(JSON.stringify(mix) === JSON.stringify([['乙', 2], ['甲', 1], ['其他', 1]]), '依出現順序排列，沒填小類的歸「其他」排最後，不混進別的大類');
+}
+
 console.log(fail ? '用藥查詢檢查：' + fail + ' 項失敗' : '用藥查詢檢查：全部通過');
 process.exit(fail ? 1 : 0);

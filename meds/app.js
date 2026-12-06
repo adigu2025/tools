@@ -5,6 +5,8 @@
    外觀資料在 fda.js（MEDS_FDA），用健保登錄的英文商品名對應；白名單與清理在 fields.js（medsClean）。
    第一階段：搜尋、同成分與同類互查、外觀照與外觀反查、點藥碼複製、更新資料。
    大類按鈕：全部、藥品主檔的每個「大類」（依試算表出現順序）、針劑與點滴、自費商品。state.kind 是 all、cat:大類、drug、inj、goods。
+   小類標籤（2026-12-06）：選了某個大類才在第二排出現，第一顆是「全部」，其餘依試算表順序，沒填小類的歸「其他」（fields.js 的 medsSubs）。
+   state.sub 是選中的小類，空字串＝全部；再點一次取消，換大類時清掉。清單每列右側也標出小類。
    第二階段：詳細資料區的懷孕、哺乳、磨粉、兒童劑量（clinBlock 產生，體重存在 state.wt 換藥時保留）。
    臨床資料來源依序：上次「更新資料」從試算表三個分頁讀到的（localStorage meds_clin_v1，轉換在 clin-sheet.js），沒有就用 clinical.js 的 MEDS_CLIN。
    「更新實證」呼叫端點的 ?action=evidence，查 LactMed、DailyMed、openFDA，比出處新的列在詳細資料區，不寫進試算表。
@@ -28,7 +30,7 @@
 
   var data = null, items = [], src = '';
   var CLIN = typeof MEDS_CLIN === 'undefined' ? null : MEDS_CLIN, clinSrc = '內建';
-  var state = { kind: 'all', mode: 'text', colors: [], sel: 0, shown: [], openId: null, wt: '' };
+  var state = { kind: 'all', sub: '', mode: 'text', colors: [], sel: 0, shown: [], openId: null, wt: '' };
 
   /* ── 資料 ── */
   function loadData(){
@@ -87,11 +89,29 @@
     });
     syncKinds();
   }
-  function syncKinds(){ MD.querySelectorAll(".m-kind").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.kind === state.kind)); }); }
+  function syncKinds(){ MD.querySelectorAll(".m-kind").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.kind === state.kind)); }); renderSubs(); }
+  /* 換大類一律走這裡，小類跟著清掉 */
+  function setKind(k){ if(k !== state.kind) state.sub = ''; state.kind = k; syncKinds(); }
+  /* 小類標籤列：只有選了藥品大類才顯示；目前選的小類不見了（例如更新資料後）就回到全部 */
+  function renderSubs(){
+    var box = $('m-subs'), k = state.kind;
+    var subs = k.indexOf('cat:') === 0 ? medsSubs(data.drugs, k.slice(4)) : [];
+    if(!subs.some(function(s){ return s[0] === state.sub; })) state.sub = '';
+    box.innerHTML = ''; box.hidden = !subs.length;
+    if(!subs.length) return;
+    var total = subs.reduce(function(n, s){ return n + s[1]; }, 0);
+    [['', total]].concat(subs).forEach(function(s){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'm-subk'; b.dataset.sub = s[0]; b.textContent = s[0] || '全部';
+      b.setAttribute('aria-pressed', String(s[0] === state.sub));
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = s[1]; b.appendChild(n);
+      box.appendChild(b);
+    });
+  }
   function inKind(it){
     var k = state.kind;
     if(k === 'all') return true;
-    if(k.indexOf('cat:') === 0) return it.kind === 'drug' && (it.r.cat || '未分類') === k.slice(4);
+    if(k.indexOf('cat:') === 0) return it.kind === 'drug' && (it.r.cat || '未分類') === k.slice(4) && (!state.sub || medsSubOf(it.r) === state.sub);
     return it.kind === k;
   }
   function renderStatus(warn){
@@ -222,6 +242,7 @@
       var sb = document.createElement('span'); sb.className = 'm-sub';
       sb.textContent = [it.zh, it.generic, it.kind === 'goods' && it.r.sell ? '售價 ' + it.r.sell + ' 元' : ''].filter(Boolean).join('｜') || it.group;
       li.appendChild(th); li.appendChild(nm); li.appendChild(cd); li.appendChild(sb);
+      if(it.kind === 'drug'){ li.classList.add('has-tag'); li.appendChild(el('span', 'm-tag', medsSubOf(it.r))); }
       frag.appendChild(li);
     });
     listEl.appendChild(frag);
@@ -533,18 +554,25 @@
     var o = e.target.closest('[data-open]');
     if(o){
       var it = items.filter(function(x){ return x.id === o.dataset.open; })[0];
-      if(it){ if(state.shown.indexOf(it) < 0){ q.value = ''; state.kind = 'all'; syncKinds(); search(); } open(it); }
+      if(it){ if(state.shown.indexOf(it) < 0){ q.value = ''; setKind('all'); search(); } open(it); }
     }
   });
   MD.querySelector('.m-kinds').addEventListener('click', function(e){
     var b = e.target.closest('.m-kind'); if(!b) return;
-    state.kind = b.dataset.kind; syncKinds(); search(); q.focus();
+    setKind(b.dataset.kind); search(); q.focus();
+  });
+  // 小類：點選中的那顆（或「全部」）回到整個大類；焦點留在小類列，方便連續切換
+  $('m-subs').addEventListener('click', function(e){
+    var b = e.target.closest('.m-subk'); if(!b) return;
+    state.sub = b.dataset.sub === state.sub ? '' : b.dataset.sub;
+    renderSubs(); search();
+    var on = $('m-subs').querySelector('[aria-pressed="true"]'); if(on) on.focus();
   });
   $('m-shape-btn').addEventListener('click', function(e){
     state.mode = state.mode === 'shape' ? 'text' : 'shape';
     MB.dataset.mode = state.mode;
     e.currentTarget.setAttribute('aria-pressed', String(state.mode === 'shape'));
-    if(state.mode === 'shape' && (state.kind === 'inj' || state.kind === 'goods')){ state.kind = 'all'; syncKinds(); }
+    if(state.mode === 'shape' && (state.kind === 'inj' || state.kind === 'goods')) setKind('all');
     search();
   });
   $('m-colors').addEventListener('click', function(e){
@@ -576,7 +604,7 @@
   window.MEDS_GO = function(k){
     if(k === 'shape'){ if(state.mode !== 'shape') $('m-shape-btn').click(); return; }
     if(state.mode === 'shape') $('m-shape-btn').click();
-    state.kind = /^(all|drug|inj|goods)$/.test(k) ? k : 'cat:' + k; syncKinds(); search(); q.focus();
+    setKind(/^(all|drug|inj|goods)$/.test(k) ? k : 'cat:' + k); search(); q.focus();
   };
 
   loadData();

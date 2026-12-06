@@ -28,4 +28,17 @@ function medsIngKey(g) {
     .replace(/[\d.,]+\s*(mg|mcg|μg|ug|g|ml|iu|u|%|公絲|毫克|公克)?(\/\s*[\d.]*\s*(ml|g|tab|cap)?)?/g, '')
     .replace(/[^a-z+一-鿿]/g, '');
 }
-if (typeof module !== 'undefined') module.exports = { MEDS_FIELDS, medsClean, medsIngKey };
+/* 小類標籤：沒填小類的藥歸「其他」。medsSubs 列出某大類的小類與筆數，依試算表出現順序，「其他」排最後。 */
+function medsSubOf(r) { return (r && r.sub) || '其他'; }
+function medsSubs(drugs, cat) {
+  const cnt = {}, order = [];
+  drugs.forEach(r => {
+    if ((r.cat || '未分類') !== cat) return;
+    const s = medsSubOf(r);
+    if (!cnt[s]) { cnt[s] = 0; if (s !== '其他') order.push(s); }
+    cnt[s]++;
+  });
+  if (cnt['其他']) order.push('其他');
+  return order.map(s => [s, cnt[s]]);
+}
+if (typeof module !== 'undefined') module.exports = { MEDS_FIELDS, medsClean, medsIngKey, medsSubOf, medsSubs };
