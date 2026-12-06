@@ -308,7 +308,7 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 .rb-no{font-size:13px; color:#9A6E2A; letter-spacing:.14em; line-height:1.4; font-weight:700;}
 .rb-no:empty{display:none;}
 .rb-h{font-size:17.5px; font-weight:700; color:#1F262A; line-height:1.45; letter-spacing:.04em; margin-top:2px;}
-.rb-h .cont{display:block; font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-style:normal; font-size:11.5px; font-weight:400; color:#9A9387; letter-spacing:.06em;}
+.rb-h .cont{display:block; font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-style:normal; font-size:11.5px; font-weight:400; color:#77716A; letter-spacing:.06em;}
 .rb-r{min-width:0;}
 .muted{color:#66615A;} .small{font-size:11.5px;}
 .na{color:#8A847A; font-weight:400;}
@@ -326,10 +326,17 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 .callout.red .co-l{color:#A3362F;}
 .co-r{font-size:13.5px; color:#2F3436;}
 
-/* 判讀與資料來源：彩色文字，不用圓角標籤 */
+/* 判讀：字前加色點（正常實心、注意半實心），異常改實心底色小標籤；黑白列印與色弱也分得出來。
+   padding 只加在行內元素左右與上下，不改變行高 */
 .pill{font-size:11.5px; font-weight:700; letter-spacing:.12em; white-space:nowrap;}
-.g0{color:#3F6E4D;} .g1{color:#8A5F1F;} .g2{color:#A8352F;} .gna{color:#8A847A; font-weight:400;}
-.src{font-size:9.5px; color:#3E6A7C; margin-left:5px; letter-spacing:.08em; font-weight:500; white-space:nowrap; vertical-align:1px;}
+.g0{color:#3F6E4D;} .g1{color:#8A5F1F;} .g2{color:#A8352F;} .gna{color:#77716A; font-weight:400;}
+.pill::before{content:''; display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; vertical-align:1px; box-sizing:border-box;}
+.pill.g0::before{background:currentColor;}
+.pill.g1::before{width:8px; margin-right:4px; border-radius:0; background:currentColor; clip-path:polygon(50% 0, 100% 100%, 0 100%);}
+.pill.gna::before{border:1px solid currentColor;}
+.pill.g2{background:#BB5548; color:#fff; padding:1px 5px 1px 7px; border-radius:2px; letter-spacing:.1em;}
+.pill.g2::before{display:none;}
+.src{font-size:10.5px; color:#3E6A7C; margin-left:5px; letter-spacing:.08em; font-weight:500; white-space:nowrap; vertical-align:1px;}
 .src::before{content:'／';  color:#B9C9CF; margin-right:2px;}
 .arrow{font-weight:700; margin-left:3px;}
 .arrow.hi{color:#B3413B;} .arrow.lo{color:#2F5D8A;}
@@ -359,11 +366,15 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 .find .i{font-weight:700; color:#9A6E2A; font-size:14px; font-variant-numeric:tabular-nums;}
 .find .t{font-size:12.5px; color:#2F3436; line-height:1.7; white-space:nowrap;}
 .find .t b{color:#1F262A;}
+/* 異常列左側紅色細線，畫在版心外，不改變寬度與高度 */
+.find.hi{position:relative;}
+.find.hi::before{content:''; position:absolute; left:-12px; top:8px; bottom:8px; width:3px; background:#BB5548;}
+.find.hi:first-child::before{top:0;}
 .tiles{display:grid; grid-template-columns:repeat(5,1fr); column-gap:12px; row-gap:16px;}
 .tile{border-top:2px solid #24292B; padding-top:8px;}
 .tile .k{font-size:12px; color:#1F262A; font-weight:700; letter-spacing:.08em; white-space:nowrap;}
 .tile .v{font-size:14px; font-weight:500; color:#1F262A; margin:4px 0 2px; line-height:1.4; font-variant-numeric:tabular-nums; white-space:nowrap;}
-.tile .v small{font-size:10.5px; color:#9A9387; font-weight:400;}
+.tile .v small{font-size:10.5px; color:#77716A; font-weight:400;}
 .tile .v .na{font-size:12.5px;}
 /* 這次比上次：變好綠字、變差紅字 */
 .tiles.cmp .v{font-size:17px; font-weight:700;}
@@ -384,7 +395,7 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 .goal .st.end .pt{border-color:#9A6E2A; background:#9A6E2A;}
 .goal .lbl{font-size:11px; letter-spacing:.08em; color:#66615A; margin-top:10px; white-space:nowrap;}
 .goal .w{font-size:24px; font-weight:700; color:#1F262A; line-height:1.3; font-variant-numeric:tabular-nums;}
-.goal .w small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:11px; color:#9A9387; font-weight:400; margin-left:3px;}
+.goal .w small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:11px; color:#77716A; font-weight:400; margin-left:3px;}
 .goal .st.end .w{color:#9A6E2A;}
 .goal .b{font-size:11.5px; color:#6F6A62;}
 /* 評估醫師與日期：放在「評估總結」標題列右側，不另佔高度 */
@@ -395,7 +406,7 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 /* 體位 */
 .bmi-top{display:flex; align-items:flex-end; gap:16px; margin-bottom:12px;}
 .big{font-size:50px; font-weight:700; color:#1F262A; line-height:.95; font-variant-numeric:tabular-nums;}
-.big small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:12.5px; font-weight:400; color:#9A9387; margin-left:5px;}
+.big small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:12.5px; font-weight:400; color:#77716A; margin-left:5px;}
 .bmi-top .facts{margin-left:auto; display:grid; grid-template-columns:auto auto; column-gap:14px; row-gap:0; font-size:12px; color:#6F6A62; white-space:nowrap;}
 .bmi-top .facts b{color:#1F262A; font-weight:500; font-variant-numeric:tabular-nums;}
 .pheno{display:flex; gap:12px; align-items:baseline; padding-top:12px; font-size:12px;}
@@ -416,7 +427,7 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 .kcal > div{border-top:2px solid #24292B; padding-top:8px;}
 .kcal .k{font-size:12px; color:#1F262A; font-weight:700; letter-spacing:.06em;}
 .kcal .v{font-size:28px; font-weight:700; color:#1F262A; line-height:1.3; font-variant-numeric:tabular-nums;}
-.kcal .v small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:11.5px; color:#9A9387; font-weight:400; margin-left:4px;}
+.kcal .v small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:11.5px; color:#77716A; font-weight:400; margin-left:4px;}
 .kcal .main .v{color:#9A6E2A;}
 .kcal .s{font-size:11px; color:#66615A; line-height:1.6;}
 .macro{display:flex; height:8px; margin:18px 0 10px;}
@@ -433,6 +444,8 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 .rich .li{padding-left:16px; position:relative; margin:0 0 3px;}
 .rich .li::before{content:''; position:absolute; left:2px; top:.72em; width:6px; height:6px; background:#C9A15E;}
 .rich .note{font-size:12px; color:#5F5A53;}
+.rich .kick{padding-left:16px; position:relative; margin:0 0 3px; font-weight:700; color:#1F262A;}
+.rich .kick::before{content:''; position:absolute; left:2px; top:.72em; width:6px; height:6px; background:#C9A15E;}
 
 /* 量表 */
 .scale-row{display:grid; grid-template-columns:140px 1fr; gap:16px; align-items:center;}
@@ -538,6 +551,19 @@ function rBar(v, scale, cuts, W){
   const mx = x(v);
   return `<svg class="bar" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect x="0" y="${y}" width="${W}" height="${bh}" fill="#EEEAE3"/>${segs}` +
     `<path d="M${mx.toFixed(1)} ${y - 1} l-4 -6 h8 z" fill="#152831"/><rect x="${(mx - .75).toFixed(1)}" y="${y - 1}" width="1.5" height="${bh + 2}" fill="#152831"/></svg>`;
+}
+
+// BMI 長條：國健署分區色塊、上方刻度數字、下方分區名稱；減重與健檢報告共用
+function rBmiGauge(bmi){
+  const pos = Math.max(0, Math.min(1, (bmi - 15) / 25));
+  const W = 516, y = 30;
+  const zones = [[15, 18.5, '#C9D7DC', '過輕'], [18.5, 24, '#A9CBB4', '正常'], [24, 27, '#E8C88E', '過重'], [27, 30, '#E2AE84', '輕度肥胖'], [30, 35, '#DD9A92', '中度肥胖'], [35, 40, '#C97C73', '重度肥胖']];
+  const xs = v=> (v - 15) / 25 * W;
+  return `<svg viewBox="0 0 ${W} 64" width="${W}" height="64">` +
+    zones.map(([a, b, c, l])=> `<rect x="${xs(a).toFixed(1)}" y="${y}" width="${(xs(b) - xs(a)).toFixed(1)}" height="10" fill="${c}"/>` +
+      `<text x="${((xs(a) + xs(b)) / 2).toFixed(1)}" y="${y + 27}" text-anchor="middle" font-size="10.5" fill="#6F6A62">${l}</text>`).join('') +
+    [18.5, 24, 27, 30, 35].map(v=> `<text x="${xs(v).toFixed(1)}" y="${y - 6}" text-anchor="middle" font-size="10" fill="#77716A">${v}</text>`).join('') +
+    `<path d="M${(pos * W).toFixed(1)} ${y - 1} l-6 -10 h12 z" fill="#152831"/><rect x="${(pos * W - 1).toFixed(1)}" y="${y - 1}" width="2" height="12" fill="#152831"/></svg>`;
 }
 
 // 分數量表（STOP-BANG、PHQ-9）。cells 是可能分數的個數（0 到 8 分共 9 格），標記畫在該分數那一格的中間
@@ -650,6 +676,8 @@ function rRich(text, max){
       return;
     }
     if((m = l.match(/^[•・●▪︎]\s*(.+)$/)) || (m = l.match(/^[-－]\s+(.+)$/))){ out.push(`<div class="li ru">${rBr(m[1], max - 1.2)}</div>`); return; }
+    // 「◆ 建議：」這類小標：改用與條列相同的金色方塊，不另用菱形符號
+    if((m = l.match(/^[◆◇]s*(.+)$/))){ out.push(`<p class="kick ru">${rBr(m[1], max - 1.2)}</p>`); return; }
     if(/^※/.test(l)){ out.push(`<p class="note ru">${rBr(l, max * 13 / 12)}</p>`); return; }
     out.push(`<p class="ru">${rBr(l, max)}</p>`);
   });

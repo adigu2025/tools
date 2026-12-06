@@ -11,7 +11,7 @@ const CK_RPT_CSS = `
 .labt .rt td.nm{font-size:12.5px; color:#1F262A; line-height:1.45;}
 .labt .rt td.n{font-size:13px;}
 .labt .rt td.prev{font-size:11.5px; color:#6F6A62; font-variant-numeric:tabular-nums; white-space:nowrap;}
-.labt .rt td.prev small{display:block; font-size:9.5px; color:#9A9387;}
+.labt .rt td.prev small{display:block; font-size:10.5px; color:#77716A;}
 .labt .rt td.g{text-align:right;}
 .labt .rt tr.rest td{font-size:11.5px; color:#5F5A53; line-height:1.7;}
 .us-row{display:grid; grid-template-columns:1fr auto; gap:12px; align-items:baseline; padding:8px 0; border-bottom:1px solid #ECE7DE;}
@@ -41,7 +41,7 @@ const CK_SEC_NOTE = [
   [/肝炎/,     'B 肝表面抗原陽性代表帶原；表面抗體陽性代表有保護力；C 肝抗體陽性要再驗病毒量，確認是否仍有感染。'],
   [/心血管/,   'Lp(a) 脂蛋白(a) 是一種主要由遺傳決定的膽固醇顆粒，偏高會增加心血管疾病風險；ApoB 反映會造成動脈硬化的脂蛋白顆粒數；hs-CRP 反映血管的慢性發炎。'],
   [/肝/,      'AST、ALT 反映肝細胞有沒有受損，脂肪肝、病毒性肝炎、飲酒與部分藥物都會讓數值上升。'],
-  [/脂/,       'LDL-C 是主要的心血管風險指標；HDL-C 越高越好。是否需要用藥，要合併年齡、血壓、血糖與吸菸一起評估。'],
+  [/脂/,       'LDL-C 是主要的心血管風險指標；HDL-C 達到參考值即可，並不是越高越好。是否需要用藥，要合併年齡、血壓、血糖與吸菸一起評估。'],
   [/糖/,       '糖化血色素反映過去 2 至 3 個月的平均血糖。HOMA-IR 由空腹血糖與胰島素算出，數值越高代表胰島素阻抗越明顯。'],
   [/腎/,       'eGFR 由肌酸酐、年齡與性別算出，60 以上且尿液正常，一般視為腎功能正常。'],
   [/血液/,     '紅血球與血色素看有沒有貧血，白血球與發炎、感染有關，血小板和凝血功能有關。'],
@@ -61,7 +61,7 @@ function ckChSummary(d){
   if(nv) blocks.push(nv);
   const f = d.findings;
   const findHtml = f.length
-    ? f.map((x, i)=> `<div class="find ru"><span class="i">${String(i + 1).padStart(2, '0')}</span><span class="t">${x.html}</span>${ckPill(x.g)}</div>`).join('')
+    ? f.map((x, i)=> `<div class="find ru${x.g === 2 ? ' hi' : ''}"><span class="i">${String(i + 1).padStart(2, '0')}</span><span class="t">${x.html}</span>${ckPill(x.g)}</div>`).join('')
     : '<div class="empty">這次健檢沒有判讀為「注意」或「異常」的項目。</div>';
   blocks.push(rBlock('優先處理事項', '', `<div class="ru-host">${findHtml}</div>`, {split:true}));
 
@@ -99,14 +99,22 @@ function ckChBody(d){
       `<div class="bmi-top"><div class="big">${b.bmi.v.toFixed(1)}<small>kg/m²</small></div><div style="padding-bottom:6px">${ckPill(b.bmi.g, b.bmi.cat)}</div>` +
       `<div class="facts"><span>身高</span><b>${ckEsc(B.h)} cm</b><span>體重</span><b>${ckEsc(B.w)} kg</b>` +
       `<span>建議體重範圍</span><b>${(18.5 * hM * hM).toFixed(1)} 至 ${(24 * hM * hM).toFixed(1)} kg</b></div></div>` +
-      rBar(b.bmi.v, [15, 35], [[18.5, 1], [24, 0], [27, 1], [Infinity, 2]], 516) +
+      rBmiGauge(b.bmi.v) +
       `<p class="note-line">依國健署標準：BMI 18.5 至 24 為正常，24 至 27 為過重，27 以上為肥胖。</p>`));
   }
-  const kv = [];
-  if(b.waist) kv.push(['腰圍', `${b.waist.v} 公分　${ckPill(b.waist.g)}`, `${d.P.male ? '男' : '女'}性標準：小於 ${b.waist.cut} 公分`]);
-  if(b.bp) kv.push(['血壓', `${b.bp.s}/${b.bp.d} mmHg　${ckPill(b.bp.g)}`, '台灣 2022 高血壓指引：居家血壓 130/80 以上為高血壓']);
-  if(ckNum(B.hr) != null) kv.push(['心跳', `${ckEsc(B.hr)} 次／分`, '']);
-  if(kv.length) blocks.push(rBlock('腰圍與血壓', '', `<table class="rt kv">${kv.map(([k, v, n])=> `<tr><th>${k}</th><td>${v}${n ? `<br><span class="muted small">${n}</span>` : ''}</td></tr>`).join('')}</table>`));
+  // 版面與減重報告的「體位與血壓」相同：項目、結果、參考值、位置長條、判讀
+  const rows = [];
+  if(b.waist) rows.push(['腰圍', 'Waist', b.waist.v, 'cm', '< ' + b.waist.cut, b.waist.g, rBar(b.waist.v, [60, 130], [[b.waist.cut, 0], [Infinity, 2]])]);
+  if(b.bp) rows.push(['血壓', 'Blood Pressure', `${b.bp.s}/${b.bp.d}`, 'mmHg', '< 130/80', b.bp.g, '']);
+  const hr = ckNum(B.hr);
+  if(hr != null) rows.push(['心跳', 'Heart Rate', hr, '次/分', '60 至 100', hr < 50 || hr > 110 ? 2 : (hr < 60 || hr > 100 ? 1 : 0), '']);
+  if(rows.length) blocks.push(rBlock('腰圍與血壓', '',
+    `<table class="rt"><colgroup><col style="width:28%"><col style="width:19%"><col style="width:15%"><col style="width:25%"><col style="width:13%"></colgroup>` +
+    `<thead><tr><th>項目</th><th>結果</th><th>參考值</th><th>位置</th><th class="c">判讀</th></tr></thead><tbody>` +
+    rows.map(([zh, en, v, u, ref, g, bar])=> `<tr><td>${zh}<span class="en">${en}</span></td>` +
+      `<td class="n">${ckEsc(String(v))}<span class="u">${u}</span></td><td class="ref">${kRange(ref)}</td><td>${bar}</td><td class="c">${ckPill(g)}</td></tr>`).join('') +
+    `</tbody></table>` +
+    (b.bp ? `<p class="note-line">${rBr('血壓依台灣 2022 高血壓指引，居家血壓 130/80 以上為高血壓。', 42)}</p>` : '')));
   // 身體組成：項目、判讀標準與長條分區和減重報告一致
   const m = d.P.male, I = Infinity, E = 1e-9;
   const comp = [
@@ -274,14 +282,14 @@ function ckChCv(d){
   const pct = v=> (Math.round(v * 1000) / 10).toFixed(1);
   const why = x=> x.na ? x.na + '。' : x.miss ? `這次缺少${x.miss.join('、')}，無法計算。` : x.range ? '有數值超出模型的適用範圍，無法計算。' : '';
   const big = (v, lbl)=> `<div><div class="fib-v">${pct(v)}<small style="font-size:15px; margin-left:2px">%</small></div><p class="note-line" style="margin-top:4px">${lbl}</p></div>`;
-  blocks.push(rBlock('PREVENT<br>心血管風險', '', why(pv) ? `<p>${rBr(why(pv), 40)}</p>` :
+  if(!why(pv)) blocks.push(rBlock('PREVENT<br>心血管風險', '',
     `<div class="big-row" style="gap:36px; align-items:flex-start">${big(pv.cvd10, '10 年總心血管疾病')}${big(pv.ascvd10, '10 年動脈硬化心血管疾病')}</div>` +
     (pv.cvd30 != null ? `<table class="rt kv" style="margin-top:8px"><tr><th>30 年總心血管疾病</th><td>${pct(pv.cvd30)}%</td></tr><tr><th>30 年動脈硬化心血管疾病</th><td>${pct(pv.ascvd30)}%</td></tr></table>` : '') +
     `<p class="note-line">${rBr('美國心臟學會 2023 年發表的模型，用年齡、膽固醇、血壓、血糖、腎功能、吸菸與用藥估計。總心血管疾病包含心肌梗塞、中風與心衰竭；動脈硬化心血管疾病指心肌梗塞與中風。', 40)}</p>`));
-  blocks.push(rBlock('TwCCCC<br>冠心病風險', '', why(tw) ? `<p>${rBr(why(tw), 40)}</p>` :
+  if(!why(tw)) blocks.push(rBlock('TwCCCC<br>冠心病風險', '',
     `<div class="big-row">${big(tw.risk, '10 年冠心病風險')}</div>` +
     `<p class="note-line">${rBr(`以台灣竹山社區世代建立，2023 年台灣心臟學會指引採用，用年齡、性別、BMI、血壓、LDL、HDL 與吸菸計分（本次 ${tw.pts} 分），只預測冠心病。`, 40)}</p>`));
-  blocks.push(rCallout('兩個數字<br>怎麼看', `<div class="li ru">${rBr('兩個模型預測的疾病與建立的族群不同，數字不能直接相比。', 40)}</div>` +
+  if(blocks.length === 2) blocks.push(rCallout('兩個數字<br>怎麼看', `<div class="li ru">${rBr('兩個模型預測的疾病與建立的族群不同，數字不能直接相比。', 40)}</div>` +
     `<div class="li ru">${rBr('風險分數是估計值，用來決定血壓與血脂要控制得多積極，請和醫師一起討論。', 40)}</div>`, true));
   return blocks;
 }

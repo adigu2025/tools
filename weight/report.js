@@ -163,7 +163,7 @@ function rChSummary(d){
 
   const f = rFindings(d);
   const findHtml = f.length
-    ? f.map((x, i)=> `<div class="find ru"><span class="i">${String(i + 1).padStart(2, '0')}</span><span class="t">${x.html}</span>${rPill(x.g)}</div>`).join('')
+    ? f.map((x, i)=> `<div class="find ru${x.g === 2 ? ' hi' : ''}"><span class="i">${String(i + 1).padStart(2, '0')}</span><span class="t">${x.html}</span>${rPill(x.g)}</div>`).join('')
     : '<div class="empty">本次評估沒有判讀為「注意」或「異常」的項目。</div>';
   blocks.push(rBlock('優先處理事項', 'KEY FINDINGS', `<div class="ru-host">${findHtml}</div>`, {split:true}));
 
@@ -245,15 +245,7 @@ function rChSummary(d){
 function rChBody(d){
   const blocks = [];
   if(d.bmi != null){
-    const pos = Math.max(0, Math.min(1, (d.bmi - 15) / 25));
-    const W = 516, y = 30;
-    const zones = [[15, 18.5, '#C9D7DC', '過輕'], [18.5, 24, '#A9CBB4', '正常'], [24, 27, '#E8C88E', '過重'], [27, 30, '#E2AE84', '輕度肥胖'], [30, 35, '#DD9A92', '中度肥胖'], [35, 40, '#C97C73', '重度肥胖']];
-    const xs = v=> (v - 15) / 25 * W;
-    const gauge = `<svg viewBox="0 0 ${W} 64" width="${W}" height="64">` +
-      zones.map(([a, b, c, l])=> `<rect x="${xs(a).toFixed(1)}" y="${y}" width="${(xs(b) - xs(a)).toFixed(1)}" height="10" fill="${c}"/>` +
-        `<text x="${((xs(a) + xs(b)) / 2).toFixed(1)}" y="${y + 27}" text-anchor="middle" font-size="10.5" fill="#6F6A62">${l}</text>`).join('') +
-      [18.5, 24, 27, 30, 35].map(v=> `<text x="${xs(v).toFixed(1)}" y="${y - 6}" text-anchor="middle" font-size="10" fill="#9A9387">${v}</text>`).join('') +
-      `<path d="M${(pos * W).toFixed(1)} ${y - 1} l-6 -10 h12 z" fill="#152831"/><rect x="${(pos * W - 1).toFixed(1)}" y="${y - 1}" width="2" height="12" fill="#152831"/></svg>`;
+    const gauge = rBmiGauge(d.bmi);
     const hM = d.h / 100;
     blocks.push(rBlock('身體質量指數', 'BODY MASS INDEX',
       `<div class="bmi-top"><div class="big">${d.bmi.toFixed(1)}<small>kg/m²</small></div><div style="padding-bottom:6px">${rPill(d.gBmi, d.bmiCat)}</div>` +
@@ -342,8 +334,6 @@ function rChLab(d){
       `<thead><tr><th>項目</th><th>結果</th><th>參考值</th><th>位置</th><th class="c">判讀</th></tr></thead><tbody class="ru-host">${trs}</tbody></table>` +
       `<p class="note-line tail">參考值為一般成人標準，實際判讀以檢驗單位的參考範圍為準。${d.lab.egfr.src === '估算' ? '<br>eGFR 標示「估算」者，是依肌酸酐、年齡、性別以 CKD-EPI 2021 公式計算。' : ''}</p>` +
       (rS('lab-note') ? `<p class="note-line tail">${rLines('備註：' + rS('lab-note'), 42)}</p>` : ''), {split:true}));
-  } else {
-    blocks.push(rBlock('血液檢驗', 'LABORATORY', '<div class="empty">本次未提供抽血檢驗數值。</div>'));
   }
 
   // 血液常規與尿液：逐列判讀與健檢報告相同（lab/lab.js 的 ckJudge）。
@@ -427,10 +417,11 @@ function rChLab(d){
   const us = [];
   us.push(['腹部超音波', 'Abdominal Sonography', rS('us-fatty'), rS('us-text'), d.gFatty]);
   us.push(['甲狀腺超音波', 'Thyroid Sonography', rS('us-thyroid'), rS('us-thyroid-text'), d.gThyUs]);
-  blocks.push(rBlock('影像檢查', 'IMAGING',
+  const usDone = us.filter(x=> x[2]);
+  if(usDone.length) blocks.push(rBlock('影像檢查', 'IMAGING',
     `<table class="rt"><colgroup><col style="width:26%"><col style="width:60%"><col style="width:14%"></colgroup>` +
     `<thead><tr><th>檢查</th><th>結果與所見</th><th class="c">判讀</th></tr></thead><tbody class="ru-host">` +
-    us.map(([zh, en, v, t, g])=> `<tr class="ru"><td>${zh}<span class="en">${en}</span></td><td>${v ? `<b>${wEsc(v)}</b>` : '<span class="na">未檢查</span>'}${t ? `<div class="small muted">${rLines(t, 24)}</div>` : ''}</td><td class="c">${rPill(v ? g : -1, v ? null : '未檢查')}</td></tr>`).join('') +
+    usDone.map(([zh, en, v, t, g])=> `<tr class="ru"><td>${zh}<span class="en">${en}</span></td><td>${v ? `<b>${wEsc(v)}</b>` : '<span class="na">未檢查</span>'}${t ? `<div class="small muted">${rLines(t, 24)}</div>` : ''}</td><td class="c">${rPill(v ? g : -1, v ? null : '未檢查')}</td></tr>`).join('') +
     `</tbody></table>`, {split:true}));
   return blocks;
 }
@@ -450,12 +441,13 @@ function rChHistory(d){
   const life = [];
   if(diet.trim()) life.push(`<h4 class="ru keep">飲食習慣</h4>` + rRich(diet));
   if(act.trim()) life.push(`<h4 class="ru keep">活動習慣</h4>` + rRich(act));
-  blocks.push(rBlock('飲食與活動習慣', 'LIFESTYLE', life.length ? `<div class="rich ru-host">${life.join('')}</div>` : '<div class="empty">未記錄。</div>', {split:true}));
+  if(life.length) blocks.push(rBlock('飲食與活動習慣', 'LIFESTYLE', `<div class="rich ru-host">${life.join('')}</div>`, {split:true}));
 
   const motiv = rS('motiv-score');
   // 男性不列生育計畫
   // 順序跟製作介面一致：睡眠、情緒評估之後才是家族史、生育計畫與動機
-  const famBlock = (rBlock(d.male ? '家族史與動機' : '家族史、<br>生育計畫與動機', 'BACKGROUND', kv([
+  const famAny = rS('fam-note') || (!d.male && rS('preg-plan')) || motiv || rS('motiv-support');
+  const famBlock = famAny && (rBlock(d.male ? '家族史與動機' : '家族史、<br>生育計畫與動機', 'BACKGROUND', kv([
     ['家族史', rS('fam-note') ? rLines(rS('fam-note'), 27) : '<span class="muted">未記錄</span>'],
     !d.male && ['生育計畫', rS('preg-plan') ? rBr(wPregText(), 27) : '<span class="muted">未評估</span>'],
     ['減重意願與準備度', motiv ? `<b>${wEsc(motiv)}</b> / 10` : '<span class="muted">未評估</span>'],
@@ -464,20 +456,21 @@ function rChHistory(d){
 
   const sbHtml = d.sb == null
     ? '<div class="empty">未填寫 STOP-BANG 問卷。</div>'
-    : `<div class="scale-row"><div class="score">STOP-BANG 分數<b>${d.sb}<small style="font-size:13px; color:#9A9387"> / 8</small></b>${rPill(d.gSb, ['低風險', '中風險', '高風險'][d.gSb])}</div>` +
+    : `<div class="scale-row"><div class="score">STOP-BANG 分數<b>${d.sb}<small style="font-size:13px; color:#77716A"> / 8</small></b>${rPill(d.gSb, ['低風險', '中風險', '高風險'][d.gSb])}</div>` +
       rScale(d.sb, 9, [[3, 0, '0 至 2 低風險'], [5, 1, '3 至 4 中風險'], [9, 2, '5 至 8 高風險']], 340) + `</div>` +
       `<div class="items">${d.sbItems.length ? '問卷勾選：<br>' + d.sbItems.map(t=> '・' + wEsc(t)).join('<br>') : '問卷各題皆未勾選。'}<br>另依資料自動計分：BMI ＞ 35、年齡 ＞ 50 歲、男性。</div>`;
-  blocks.push(rBlock('睡眠評估', 'SLEEP APNEA SCREENING', sbHtml));
+  if(d.sb != null) blocks.push(rBlock('睡眠評估', 'SLEEP APNEA SCREENING', sbHtml));
 
   const phqHtml = !d.phq
     ? '<div class="empty">未完成 PHQ-9 量表。</div>'
-    : `<div class="scale-row"><div class="score">PHQ-9 總分<b>${d.phq.total}<small style="font-size:13px; color:#9A9387"> / 27</small></b>${rPill(d.gPhq, d.phq.severity)}</div>` +
+    : `<div class="scale-row"><div class="score">PHQ-9 總分<b>${d.phq.total}<small style="font-size:13px; color:#77716A"> / 27</small></b>${rPill(d.gPhq, d.phq.severity)}</div>` +
       rScale(d.phq.total, 28, [[5, 0, '0 至 4 無明顯'], [10, 1, '5 至 9 輕度'], [28, 2, '10 以上 中度至重度']], 340) + `</div>` +
       (d.phq.item9 >= 1 ? `<p class="warn">第 9 題（傷害自己的念頭）有作答，<br>建議立即評估自殺風險並轉介身心科。</p>` : '');
-  blocks.push(rBlock('情緒評估', 'MOOD SCREENING', phqHtml));
-  blocks.push(famBlock);
+  if(d.phq) blocks.push(rBlock('情緒評估', 'MOOD SCREENING', phqHtml));
+  if(famBlock) blocks.push(famBlock);
 
-  blocks.push(rRichBlock('共病症', 'COMORBIDITIES', rS('cm-note')) || rBlock('共病症', 'COMORBIDITIES', '<div class="empty">未記錄共病症。</div>'));
+  const cm = rRichBlock('共病症', 'COMORBIDITIES', rS('cm-note'));
+  if(cm) blocks.push(cm);
   return blocks;
 }
 
@@ -516,7 +509,7 @@ function rChPlan(d){
       ((c.safetyNote || c.macroNote) ? `<p class="warn">${[c.safetyNote, c.macroNote].filter(Boolean).map(t=> rBr(t, 40)).join('<br>')}</p>` : '')));
   } else if(c && c.bmr){
     blocks.push(rBlock('熱量與營養素', 'ENERGY & MACRONUTRIENTS',
-      `<div class="kcal"><div><div class="k">基礎代謝率 BMR</div><div class="v">${Math.round(c.bmr)}<small>kcal</small></div><div class="s">${c.bmrSrc === 'measured' ? 'TANITA 實測' : 'Mifflin-St Jeor 公式估算'}</div></div><div></div><div></div></div>` +
+      `<div class="kcal"><div><div class="k">基礎代謝率 BMR</div><div class="v">${Math.round(c.bmr)}<small>kcal</small></div><div class="s">${c.bmrSrc === 'measured' ? 'TANITA 實測' : 'Mifflin-St Jeor 公式估算'}</div></div></div>` +
       `<p class="note-line">尚未設定活動量與減重速度，<br>未計算每日熱量建議。</p>`));
   }
 
@@ -599,10 +592,7 @@ function rChCv(d){
   const H = y30 ? '30' : '10', other = y30 ? '10' : '';
   const big = (v, lbl)=> `<div><div class="fib-v">${(Math.round(v * 1000) / 10).toFixed(1)}<small style="font-size:15px; margin-left:2px">%</small></div><p class="note-line" style="margin-top:4px">${lbl}</p></div>`;
 
-  if(!ok(pv)){
-    blocks.push(rBlock('PREVENT<br>心血管風險', '', `<p>${rBr(why(pv), 40)}</p>`));
-    return blocks;
-  }
+  if(!ok(pv)) return [];
   const kv = rows=> `<table class="rt kv cvkv" style="margin-top:8px">${rows.map(([k, v])=> `<tr class="ru"><th style="width:46%">${k}</th><td>${v}</td></tr>`).join('')}</table>`;
   const side = [];
   if(other) side.push([`${other} 年總心血管疾病`, pct(pv['cvd' + other])], [`${other} 年動脈硬化心血管疾病`, pct(pv['ascvd' + other])]);
@@ -614,7 +604,7 @@ function rChCv(d){
     `<p class="note-line">${rBr(`美國心臟學會 2023 年的${pv.model}模型，用年齡、膽固醇、血壓、血糖、腎功能、吸菸與用藥估計。`, 44)}<br>` +
     `${rBr('總心血管疾病含心肌梗塞、中風與心衰竭；動脈硬化心血管疾病指心肌梗塞與中風。', 44)}</p>`));
 
-  blocks.push(rBlock('心衰竭風險', '', pv.hfNa ? `<p>${rBr(pv.hfNa + '，無法計算。', 40)}</p>` :
+  if(!pv.hfNa) blocks.push(rBlock('心衰竭風險', '',
     `<div class="big-row" style="gap:36px; align-items:flex-start">${big(pv['hf' + H], H + ' 年心衰竭')}${other ? big(pv['hf' + other], other + ' 年心衰竭') : ''}</div>` +
     `<p class="note-line">${rBr('心衰竭方程式也把 BMI 納入計算，是 PREVENT 三個方程式中唯一用到 BMI 的一個。', 40)}</p>`));
 
@@ -672,10 +662,10 @@ function buildReportModel(){
   ];
   // 心血管風險有內容才放，接在檢驗章後面，章號依序重排
   const cvBlocks = rChCv(d);
-  if(cvBlocks.length){
-    chapters.splice(3, 0, {id:'cv', no:'', zh:'心血管風險', en:'CARDIOVASCULAR RISK', lead:'用血壓、血脂、血糖、腎功能與 BMI 估計未來發生心血管疾病與心衰竭的機率。', blocks: cvBlocks});
-    chapters.forEach((c, i)=>{ if(c.id !== 'appx') c.no = String(i + 1).padStart(2, '0'); });
-  }
+  if(cvBlocks.length) chapters.splice(3, 0, {id:'cv', no:'', zh:'心血管風險', en:'CARDIOVASCULAR RISK', lead:'用血壓、血脂、血糖、腎功能與 BMI 估計未來發生心血管疾病與心衰竭的機率。', blocks: cvBlocks});
+  // 整章都沒有資料就不印（目錄頁碼由 layoutReport 依實際章節算）
+  for(let i = chapters.length - 1; i >= 0; i--) if(!chapters[i].blocks.length) chapters.splice(i, 1);
+  chapters.forEach((c, i)=>{ if(c.id !== 'appx') c.no = String(i + 1).padStart(2, '0'); });
   const attachments = [];
   // 「附上原始報告」沒勾就只印到附錄
   const attBox = WD.getElementById('rpt-att');
