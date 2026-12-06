@@ -28,8 +28,8 @@ input,select{font:inherit; color:var(--text);}
 .m-kind[aria-pressed="true"]{background:var(--acc-soft); border-color:var(--acc); color:var(--acc-dark); font-weight:600;}
 .m-kind .n{font-size:12px; color:var(--muted); margin-left:4px; font-weight:400;}
 /* 小類標籤列：選了藥品大類才出現（app.js renderSubs），獨占一排，比大類小一號 */
-.m-subs{display:flex; flex-basis:100%; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 0 0; border-top:1px dashed var(--line-strong);}
-.m-subs[hidden]{display:none;}
+.m-subs{display:flex; flex-basis:100%; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 0 0; border-top:1px dashed var(--line-strong); box-sizing:border-box; align-content:flex-start;}
+.m-subs.off{visibility:hidden;}
 .m-subk{border:1px solid var(--line); background:var(--surface); border-radius:6px; padding:3px 10px; font-size:13px; cursor:pointer;}
 .m-subk:hover{border-color:var(--acc);}
 .m-subk[aria-pressed="true"]{background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600;}
@@ -57,7 +57,7 @@ input,select{font:inherit; color:var(--text);}
 
 /* ── 主區：左邊詳細資料（外觀照在最左、文字在中間），右邊結果清單（2026-12-03 依診間配置互換）。
    DOM 仍是清單在前，鍵盤與螢幕閱讀器的順序不變，只用 order 換位置 ── */
-.m-main{display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,340px); min-height:0;}
+.m-main{display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,400px); min-height:0;}
 .m-list{order:2; overflow:auto; border-left:1px solid var(--line); background:var(--surface); margin:0; padding:0; list-style:none;}
 .m-count{position:sticky; top:0; z-index:1; background:var(--surface-alt); border-bottom:1px solid var(--line); padding:6px 14px; font-size:13px; color:var(--muted);}
 .m-item{display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:2px 10px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line); cursor:pointer;}
@@ -189,7 +189,7 @@ input,select{font:inherit; color:var(--text);}
       <button type="button" class="m-btn" id="m-update" title="從試算表「診所攻略」讀取最新的藥品、自費品項，以及孕哺、磨粉、兒童劑量">更新資料</button>
       <button type="button" class="m-btn" id="m-evidence" title="查 LactMed、DailyMed、openFDA 有沒有比現有出處新的版本，列成待核清單">更新實證</button>
     </div>
-    <div class="m-subs" id="m-subs" role="group" aria-label="小類" hidden></div>
+    <div class="m-subs off" id="m-subs" role="group" aria-label="小類" aria-hidden="true"></div>
     <div class="m-shape" id="m-shape">
       <div class="grp"><label class="grp-t" for="m-sh">形狀</label><select id="m-sh"><option value="">不限</option></select></div>
       <div class="grp" role="group" aria-label="顏色" data-group><span class="grp-t">顏色</span><span id="m-colors" class="grp"></span></div>

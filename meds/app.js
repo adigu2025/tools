@@ -72,6 +72,7 @@
     });
     renderKinds();
     buildShapeFilters();
+    fitSubs(true);
   }
   /* 大類按鈕：依資料產生，試算表新增大類時自動多一顆；目前選的大類不見了就回到全部 */
   function renderKinds(){
@@ -92,13 +93,11 @@
   function syncKinds(){ MD.querySelectorAll(".m-kind").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.kind === state.kind)); }); renderSubs(); }
   /* 換大類一律走這裡，小類跟著清掉 */
   function setKind(k){ if(k !== state.kind) state.sub = ''; state.kind = k; syncKinds(); }
-  /* 小類標籤列：只有選了藥品大類才顯示；目前選的小類不見了（例如更新資料後）就回到全部 */
-  function renderSubs(){
-    var box = $('m-subs'), k = state.kind;
-    var subs = k.indexOf('cat:') === 0 ? medsSubs(data.drugs, k.slice(4)) : [];
-    if(!subs.some(function(s){ return s[0] === state.sub; })) state.sub = '';
-    box.innerHTML = ''; box.hidden = !subs.length;
-    if(!subs.length) return;
+  /* 小類標籤列：只有選了藥品大類才顯示；目前選的小類不見了（例如更新資料後）就回到全部。
+     這一列一直佔著位置（沒有小類時用 visibility 藏起來），高度取所有大類裡最高的那一列（fitSubs），
+     切換大類時下方清單與詳細區才不會上下跳（2026-12-06 YT：小類列跳出來整個畫面往下推）。 */
+  function fillSubs(box, subs){
+    box.innerHTML = '';
     var total = subs.reduce(function(n, s){ return n + s[1]; }, 0);
     [['', total]].concat(subs).forEach(function(s){
       var b = document.createElement('button');
@@ -107,6 +106,29 @@
       var n = document.createElement('span'); n.className = 'n'; n.textContent = s[1]; b.appendChild(n);
       box.appendChild(b);
     });
+  }
+  function renderSubs(){
+    var box = $('m-subs'), k = state.kind;
+    var subs = k.indexOf('cat:') === 0 ? medsSubs(data.drugs, k.slice(4)) : [];
+    if(!subs.some(function(s){ return s[0] === state.sub; })) state.sub = '';
+    if(subs.length) fillSubs(box, subs); else box.innerHTML = '';
+    box.classList.toggle('off', !subs.length);
+    box.setAttribute('aria-hidden', String(!subs.length));
+  }
+  /* 每個大類的小類都排一次量高度，取最高的當這一列的固定高度；視窗寬度改變時重量 */
+  var subsW = -1;
+  function fitSubs(force){
+    var box = $('m-subs'), w = box.clientWidth;
+    if(!w || (w === subsW && !force)) return;
+    subsW = w;
+    var keep = state.sub, cats = [];
+    data.drugs.forEach(function(r){ var c = r.cat || '未分類'; if(cats.indexOf(c) < 0) cats.push(c); });
+    box.style.height = 'auto';
+    var max = 0;
+    cats.forEach(function(c){ fillSubs(box, medsSubs(data.drugs, c)); max = Math.max(max, box.offsetHeight); });
+    state.sub = keep;
+    box.style.height = max ? max + 'px' : '';
+    renderSubs();
   }
   function inKind(it){
     var k = state.kind;
@@ -216,7 +238,7 @@
     }else shown = pool;
     state.shown = shown; state.sel = 0;
     renderList();
-    if(shown.length && (terms.length || state.mode === 'shape')) open(shown[0], true);
+    if(shown.length && (terms.length || state.mode === 'shape' || state.kind !== 'all')) open(shown[0], true);
   }
   function renderList(){
     listEl.innerHTML = '';
@@ -610,6 +632,8 @@
   loadData();
   loadClin();
   build();
+  // 視窗或並排寬度改變、分頁從隱藏切回來時，小類列重量高度
+  if(window.ResizeObserver) new ResizeObserver(function(){ fitSubs(); }).observe($('m-subs'));
   renderStatus();
   search();
 })();
