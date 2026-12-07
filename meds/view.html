@@ -85,6 +85,12 @@ input,select{font:inherit; color:var(--text);}
 .d-fields{display:grid; grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr); gap:8px 16px; margin:0; align-items:baseline;}
 .d-fields dt{color:var(--muted); font-size:15px; padding-top:3px;}
 .d-fields dd{margin:0;}
+/* 詳細區不夠寬時（清單欄加寬後、半螢幕視窗），院內藥碼、學名、分類、ATC、健保碼、健保價、製造廠
+   改成「欄名｜內容」一列一項；外觀照移到欄位下方，藥碼一打開就看得到。以前四欄硬擠，分類會一字一行、藥碼和學名疊在一起（2026-12-07） */
+.d-page{container-type:inline-size;}
+.d-main{container-type:inline-size;}
+@container (max-width:620px){ .d-grid{grid-template-columns:minmax(0,1fr);} .d-main{order:-1;} .d-look{max-width:320px;} }
+@container (max-width:460px){ .d-fields{grid-template-columns:max-content minmax(0,1fr);} }
 /* 健保價：平常看不到，反白選取才顯示 */
 .d-hide{color:transparent; cursor:text;}
 .d-hide::selection{color:var(--text); background:var(--acc-soft);}
