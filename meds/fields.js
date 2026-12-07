@@ -41,4 +41,53 @@ function medsSubs(drugs, cat) {
   if (cnt['其他']) order.push('其他');
   return order.map(s => [s, cnt[s]]);
 }
-if (typeof module !== 'undefined') module.exports = { MEDS_FIELDS, medsClean, medsIngKey, medsSubOf, medsSubs };
+/* 搜尋（2026-12-07）：院內代碼、健保碼、學名、商品名都放進同一份索引。
+   medsNorm：全形轉半形、轉小寫、去掉空白與標點，所以「２０」「20」、「ENTERIC-MICRO」「enteric micro」都算同一個字。
+   medsMatch 回傳 2＝完全符合（字串包含）、1＝模糊符合、0＝不符合。
+   模糊符合：英數 4 至 6 個字允許錯 1 個字母，7 個字以上允許錯 2 個（多、少、打錯、相鄰對調都算一個）；
+   3 個字以內與含數字的字（代碼、健保碼、劑量）不做模糊。中文：每個字依序出現、中間跳過的字不多（例如「護康腸」對到「護胃康腸溶」）。 */
+function medsNorm(s) { return String(s == null ? '' : s).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); }
+function medsIndex(fields) {
+  const words = [];
+  fields.forEach(f => String(f == null ? '' : f).normalize('NFKC').toLowerCase().split(/[^a-z0-9]+/)
+    .forEach(w => { if (w.length >= 3 && words.indexOf(w) < 0) words.push(w); }));
+  return { hay: fields.map(medsNorm).join(' '), words };
+}
+/* 近似子字串比對（Sellers 演算法，含相鄰對調）：t 是否以最多 k 個錯誤出現在 w 的任何位置 */
+function medsNear(t, w, k) {
+  const n = t.length;
+  let pp = null, p = [];
+  for (let i = 0; i <= n; i++) p.push(i);
+  for (let j = 1; j <= w.length; j++) {
+    const c = [0];
+    for (let i = 1; i <= n; i++) {
+      let v = Math.min(p[i] + 1, c[i - 1] + 1, p[i - 1] + (t[i - 1] === w[j - 1] ? 0 : 1));
+      if (pp && i > 1 && t[i - 1] === w[j - 2] && t[i - 2] === w[j - 1]) v = Math.min(v, pp[i - 2] + 1);
+      c.push(v);
+    }
+    if (c[n] <= k) return true;
+    pp = p; p = c;
+  }
+  return false;
+}
+function medsMatch(ix, term) {
+  const t = medsNorm(term);
+  if (!t || ix.hay.indexOf(t) >= 0) return 2;
+  if (/[㐀-鿿]/.test(t)) {
+    if (t.length < 2) return 0;
+    const hs = ix.hay.split(' ');
+    for (let h = 0; h < hs.length; h++) {
+      const s = hs[h];
+      for (let st = s.indexOf(t[0]); st >= 0; st = s.indexOf(t[0], st + 1)) {
+        let pos = st, okSeq = true;
+        for (let i = 1; i < t.length && okSeq; i++) { pos = s.indexOf(t[i], pos + 1); okSeq = pos >= 0; }
+        if (okSeq && pos - st < t.length * 3) return 1;
+      }
+    }
+    return 0;
+  }
+  if (!/^[a-z]+$/.test(t) || t.length < 4) return 0;  /* 含數字的是代碼、健保碼或劑量，打錯一碼就是別的藥，不做模糊 */
+  const k = t.length >= 7 ? 2 : 1;
+  return ix.words.some(w => w.length >= t.length - k && medsNear(t, w, k)) ? 1 : 0;
+}
+if (typeof module !== 'undefined') module.exports = { MEDS_FIELDS, medsClean, medsIngKey, medsSubOf, medsSubs, medsNorm, medsIndex, medsMatch };

@@ -76,5 +76,25 @@ if (typeof medsSubs === 'function') {
   ok(JSON.stringify(mix) === JSON.stringify([['乙', 2], ['甲', 1], ['其他', 1]]), '依出現順序排列，沒填小類的歸「其他」排最後，不混進別的大類');
 }
 
+// 6. 搜尋（2026-12-07）：院內代碼、健保碼、學名、商品名（英文與中文）都找得到；打錯一兩個字母、
+//    全形數字、少打空白或標點也找得到（模糊比對），但模糊結果排在完全符合的後面。
+const F = require(path.join(ROOT, 'meds/fields.js'));
+ok(typeof F.medsIndex === 'function' && typeof F.medsMatch === 'function', 'fields.js 有 medsIndex、medsMatch');
+if (typeof F.medsIndex === 'function') {
+  const ome = snap.drugs.filter(r => r.code === 'OME2')[0];
+  const ix = F.medsIndex([ome.code, ome.brand, ome.zh, ome.generic, ome.nhi]);
+  const m = t => F.medsMatch(ix, t);
+  [['ome2', '院內代碼'], ['AC43445100', '健保碼'], ['omeprazole', '學名'], ['OMELON', '英文商品名'], ['護胃康', '中文商品名'],
+   ['護胃康腸溶微粒膠囊20', '中文商品名配半形數字（資料是全形）'], ['enteric microencapsulated', '少打連字號']]
+    .forEach(([t, why]) => ok(t.split(' ').every(x => m(x) === 2), '完全符合：' + why + '「' + t + '」'));
+  [['omeprazle', '學名少一個字母'], ['omelin', '商品名錯一個字母'], ['omeparzole', '學名兩個字母對調'], ['護康腸', '中文漏字（依序出現）']]
+    .forEach(([t, why]) => ok(m(t) === 1, '模糊符合：' + why + '「' + t + '」'));
+  [['xyzqw', '無關字'], ['omx', '三個字以內不做模糊'], ['康護', '中文順序相反'],
+   ['ome3', '含數字（代碼、健保碼、劑量）只做完全比對'], ['AC43445101', '健保碼錯一碼不算']]
+    .forEach(([t, why]) => ok(m(t) === 0, '不符合：' + why + '「' + t + '」'));
+  const nex = snap.drugs.filter(r => r.code === 'NEX0')[0];
+  ok(F.medsMatch(F.medsIndex([nex.code, nex.brand, nex.zh, nex.generic]), 'omeprazle') === 1, 'Esomeprazole 也算模糊符合 omeprazle');
+}
+
 console.log(fail ? '用藥查詢檢查：' + fail + ' 項失敗' : '用藥查詢檢查：全部通過');
 process.exit(fail ? 1 : 0);

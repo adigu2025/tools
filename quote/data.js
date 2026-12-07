@@ -181,7 +181,7 @@ const CATEGORIES = [
       { id:'lb_02014', name:'Anti-HCV C 型肝炎抗體', price:400 },
       { id:'lb_02015', name:'Anti-HDV Ab D 型肝炎抗體', price:800 },
       { id:'lb_s2', type:'section', name:'糖尿病檢查' },
-      { id:'lb_03001', name:'HbA1c 糖化血色素', price:300 },
+      { id:'lb_03001', name:'HbA1c 糖化血色素', price:200 },
       { id:'lb_03002', name:'Insulin 胰島素', price:400 },
       { id:'lb_03003', name:'C-peptide C 胜肽', price:300 },
       { id:'lb_03004', name:'GA 糖化白蛋白', price:400 },

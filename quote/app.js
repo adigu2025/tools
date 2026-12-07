@@ -2146,7 +2146,7 @@ QD.getElementById('btnPrint').addEventListener('click',()=>printQuote());
    日後對帳或費用爭議時可回推當時適用的價目表；程式或排版改版不動它
    ═══════════════════════════════════════════════════════════════════ */
 const Q_REVISION = REVISION.quote;
-const Q_PRICE_VERSION = '2026-11-17';
+const Q_PRICE_VERSION = '2026-12-07';
 window.Q_REVISION = Q_REVISION;
 
 function renderEndoNote(){

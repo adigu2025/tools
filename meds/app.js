@@ -67,7 +67,7 @@
     });
     items.forEach(function(it){
       var r = it.r, f = it.fda || {};
-      it.hay = low([it.code, it.title, it.zh, it.generic, it.group, r.atc, r.maker, r.nhi, r.spec, r.note, f.name_zh, f.marks].join(' '));
+      it.ix = medsIndex([it.code, it.title, it.zh, it.generic, it.group, r.atc, r.maker, r.nhi, r.spec, r.note, f.name_zh, f.marks]);
       it.ing = ingKey(it.generic);
     });
     renderKinds();
@@ -213,17 +213,20 @@
   }
 
   /* ── 搜尋與清單 ── */
+  /* 每個字都要對得上（代碼、健保碼、學名、商品名…，見 fields.js 的 medsMatch）。
+     完全符合的加 1000 排前面；有任何一個字只是模糊符合（拼錯一兩個字母）的排在後面，清單上方標出筆數。 */
   function score(it, terms){
-    var s = 0;
+    var s = 1000;
     for(var i = 0; i < terms.length; i++){
-      var t = terms[i];
-      if(it.hay.indexOf(t) < 0) return -1;
-      var code = low(it.code), title = low(it.title);
+      var m = medsMatch(it.ix, terms[i]);
+      if(!m) return -1;
+      if(m === 1){ s -= 1000; continue; }
+      var t = medsNorm(terms[i]), code = medsNorm(it.code), title = medsNorm(it.title);
       if(code === t) s += 100; else if(code.indexOf(t) === 0) s += 40;
       if(title.indexOf(t) === 0) s += 30; else if(title.indexOf(t) >= 0) s += 10;
-      if(low(it.zh).indexOf(t) >= 0 || low(it.generic).indexOf(t) === 0) s += 8;
+      if(medsNorm(it.zh).indexOf(t) >= 0 || medsNorm(it.generic).indexOf(t) === 0) s += 8;
     }
-    return s;
+    return Math.max(s, 0);
   }
   function search(){
     var terms = String(q.value || '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -233,6 +236,7 @@
     if(terms.length){
       shown = pool.map(function(it){ return { it: it, s: score(it, terms) }; })
         .filter(function(x){ return x.s >= 0; })
+        .map(function(x){ x.it.fuzzy = x.s < 1000; return x; })
         .sort(function(a, b){ return b.s - a.s; })
         .map(function(x){ return x.it; });
     }else shown = pool;
@@ -240,11 +244,16 @@
     renderList();
     if(shown.length && (terms.length || state.mode === 'shape' || state.kind !== 'all')) open(shown[0], true);
   }
+  function fuzzyNote(){
+    if(!String(q.value || '').trim()) return '';
+    var n = state.shown.filter(function(it){ return it.fuzzy; }).length;
+    return n ? '（後面 ' + n + ' 項是拼法相近）' : '';
+  }
   function renderList(){
     listEl.innerHTML = '';
     var head = document.createElement('li');
     head.className = 'm-count'; head.setAttribute('role', 'presentation');
-    head.textContent = state.mode === 'shape' ? '外觀符合 ' + state.shown.length + ' 項（只含有食藥署外觀資料的口服藥）' : '共 ' + state.shown.length + ' 項';
+    head.textContent = state.mode === 'shape' ? '外觀符合 ' + state.shown.length + ' 項（只含有食藥署外觀資料的口服藥）' : '共 ' + state.shown.length + ' 項' + fuzzyNote();
     listEl.appendChild(head);
     if(!state.shown.length){
       var none = document.createElement('li'); none.className = 'm-none'; none.setAttribute('role', 'presentation');
