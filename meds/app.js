@@ -2,7 +2,7 @@
    MD 是 shadow root、MB 是 .m-body。資料來源依序：
    1. 這台電腦上次按「更新資料」存下的（localStorage meds_data_v1）
    2. data.js 的快照（MEDS_SNAPSHOT，push 時一起更新）
-   外觀資料在 fda.js（MEDS_FDA），用健保登錄的英文商品名對應；白名單與清理在 fields.js（medsClean）。
+   外觀資料在 fda.js（MEDS_FDA），用健保碼對許可證字號（健保署資料），健保碼沒有的才用英文商品名；白名單與清理在 fields.js（medsClean）。
    第一階段：搜尋、同成分與同類互查、外觀照與外觀反查、點藥碼複製、更新資料。
    大類按鈕：全部、藥品主檔的每個「大類」（依試算表出現順序）、針劑與點滴、自費商品。state.kind 是 all、cat:大類、drug、inj、goods。
    小類標籤（2026-12-06）：選了某個大類才在第二排出現，第一顆是「全部」，其餘依試算表順序，沒填小類的歸「其他」（fields.js 的 medsSubs）。
@@ -46,8 +46,9 @@
     try{ saved = JSON.parse(localStorage.getItem(STORE_CLIN)); }catch(err){}
     if(saved && saved.clin && saved.clin.ing){ CLIN = saved.clin; CLIN.updated = saved.updated || ''; clinSrc = '試算表'; }
   }
-  function fdaOf(brand){
-    var v = MEDS_FDA.m[normBrand(brand)];
+  function fdaOf(r){
+    var lic = (MEDS_FDA.nhi || {})[r.nhi] || (MEDS_FDA.b || {})[normBrand(r.brand)];
+    var v = lic && MEDS_FDA.m[lic];
     if(!v) return null;
     var o = {}; MEDS_FDA.fields.forEach(function(f, i){ o[f] = v[i]; });
     return o;
@@ -56,7 +57,7 @@
     items = [];
     data.drugs.forEach(function(r, i){
       items.push({ id: 'd' + i, kind: 'drug', r: r, code: r.code || '', title: r.brand || r.generic || '', zh: r.zh || '',
-        generic: r.generic || '', group: [r.cat, r.sub].filter(Boolean).join('／'), fda: fdaOf(r.brand) });
+        generic: r.generic || '', group: [r.cat, r.sub].filter(Boolean).join('／'), fda: fdaOf(r) });
     });
     data.inj.forEach(function(r, i){
       items.push({ id: 'i' + i, kind: 'inj', r: r, code: r.code || '', title: r.brand || r.zh || '', zh: r.zh || '',
@@ -335,7 +336,7 @@
     var box = document.createElement('div'); box.className = 'd-look';
     var h = document.createElement('h3'); h.textContent = '外觀'; box.appendChild(h);
     if(!f){
-      var n = document.createElement('div'); n.className = 'd-noimg'; n.textContent = '食藥署資料裡找不到這個商品名';
+      var n = document.createElement('div'); n.className = 'd-noimg'; n.textContent = '食藥署資料裡找不到這個藥';
       box.appendChild(n); return box;
     }
     if(f.img){
@@ -345,7 +346,7 @@
       zb.appendChild(im); zb.appendChild(el('span', 'd-zoom-t', '點一下放大'));
       box.appendChild(zb);
     }else{
-      var n2 = document.createElement('div'); n2.className = 'd-noimg'; n2.textContent = '食藥署沒有這個藥的外觀照'; box.appendChild(n2);
+      var n2 = document.createElement('div'); n2.className = 'd-noimg'; n2.textContent = medsFormNote(f.form) || '食藥署沒有這個藥的外觀照'; box.appendChild(n2);
     }
     var dl = document.createElement('dl');
     row(dl, '劑型', f.form); row(dl, '形狀', f.shape); row(dl, '顏色', String(f.colors || '').replace(/;/g, '、'));
@@ -353,7 +354,7 @@
     row(dl, '許可證', f.license);
     box.appendChild(dl);
     var s = document.createElement('div'); s.className = 'd-src';
-    s.textContent = '資料：食藥署開放資料（' + MEDS_FDA.built + ' 整理，經 SeeUrMeds）。外觀以實際藥品為準。';
+    s.textContent = '資料：健保署用藥品項（許可證）、食藥署開放資料（' + MEDS_FDA.built + ' 整理，經 SeeUrMeds）。外觀以實際藥品為準。';
     box.appendChild(s);
     return box;
   }

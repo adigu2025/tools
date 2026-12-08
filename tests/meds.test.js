@@ -62,6 +62,32 @@ ok(JSON.stringify(fdaImgIds('https://mcp.fda.gov.tw/insert/shapeImg/30f0a4fd-6e8
 const fdaSrc = fs.readFileSync(path.join(ROOT, 'meds/fda.js'), 'utf8');
 ok(!/"30f0a4fd-6e82-41e8-8c9e-2427cb1cace7"/.test(fdaSrc), 'meds/fda.js 沒有已知回空檔的外觀照網址（百適歐 1.25 毫克）');
 
+// 4b. 外觀資料用健保碼對許可證（2026-12-08）：健保署「健保用藥品項」的藥品代碼超連結帶 licId（前兩碼是許可證類別），
+//     以前用英文商品名比對，止膿敏點眼液（SIN2）被對到另一張舊許可證。栓劑、藥膏、眼藥水等食藥署本來就沒有外觀照，改顯示劑型說明。
+const { nhiLicense } = require(path.join(ROOT, 'meds/build-fda.js'));
+ok(typeof nhiLicense === 'function', 'build-fda.js 有 nhiLicense');
+if (typeof nhiLicense === 'function') {
+  ok(nhiLicense('https://lmspiq.fda.gov.tw/web/DRPIQ/DRPIQ1000Result?licId=01009250') === '衛署藥製字第009250號', 'licId 01 → 衛署藥製字');
+  ok(nhiLicense('https://x?licId=52001234') === '衛部藥輸字第001234號', 'licId 52 → 衛部藥輸字');
+  ok(nhiLicense('https://x?licId=99001234') === '' && nhiLicense('') === '', '不認得的類別回空字串（改用商品名對）');
+}
+const fctx = {}; vm.createContext(fctx);
+vm.runInContext(fdaSrc + ';this.F=MEDS_FDA;', fctx);
+const FDA = fctx.F;
+const licOf = r => (FDA.nhi || {})[r.nhi];
+ok(licOf({ nhi: 'AC09250500' }) === '衛署藥製字第009250號', '無秘栓劑（BIS1）用健保碼對到許可證');
+ok(licOf({ nhi: 'AC45960435' }) === '衛署藥製字第045960號', '止膿敏點眼液（SIN2）對到健保署登錄的許可證，不是商品名撞名的那張');
+const noLic = snap.drugs.filter(r => r.nhi && !licOf(r)).map(r => r.code);
+ok(!noLic.length, '快照裡有健保碼的藥都對得到許可證' + (noLic.length ? '（缺 ' + noLic.join('、') + '）' : ''));
+ok(typeof F_formNote() === 'function', 'fields.js 有 medsFormNote');
+function F_formNote() { return require(path.join(ROOT, 'meds/fields.js')).medsFormNote; }
+if (typeof F_formNote() === 'function') {
+  const fn = F_formNote();
+  ok(/肛門/.test(fn('栓劑')), '栓劑的說明寫塞入肛門');
+  ok(/眼/.test(fn('點眼液劑')) && /皮膚/.test(fn('乳膏劑')) && /鼻/.test(fn('鼻用噴液劑')), '眼藥、乳膏、鼻噴劑各有說明');
+  ok(fn('膜衣錠') === '' && fn('') === '', '口服錠劑與空白不給劑型說明');
+}
+
 // 5. 小類標籤（2026-12-06）：選了大類才列出該大類的小類與筆數，依試算表出現順序，沒填小類的歸「其他」排最後
 const { medsSubOf, medsSubs } = require(path.join(ROOT, 'meds/fields.js'));
 ok(typeof medsSubs === 'function' && typeof medsSubOf === 'function', 'fields.js 有 medsSubs、medsSubOf');

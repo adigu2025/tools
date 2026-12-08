@@ -90,4 +90,21 @@ function medsMatch(ix, term) {
   const k = t.length >= 7 ? 2 : 1;
   return ix.words.some(w => w.length >= t.length - k && medsNear(t, w, k)) ? 1 : 0;
 }
-if (typeof module !== 'undefined') module.exports = { MEDS_FIELDS, medsClean, medsIngKey, medsSubOf, medsSubs, medsNorm, medsIndex, medsMatch };
+/* 沒有外觀照時的劑型說明（2026-12-08）。食藥署的外觀資料以口服錠劑、膠囊為主，
+   栓劑、藥膏、眼藥、鼻噴劑、液劑大多沒收；口服固體藥回空字串，畫面照舊寫「食藥署沒有這個藥的外觀照」。 */
+const MEDS_FORM_NOTE = [
+  [/栓/, '塞入肛門使用，不可口服'],
+  [/眼/, '點在眼睛或塗在眼瞼，不可口服'],
+  [/鼻/, '噴在鼻腔使用，不可口服'],
+  [/口內/, '塗在口腔黏膜的患處'],
+  [/軟膏|乳膏|凝膠|藥膏|霜|乳液劑|外用/, '塗在皮膚患處，不可口服'],
+  [/貼片|膠布/, '貼在皮膚上使用'],
+  [/注射/, '由醫護人員注射'],
+  [/糖漿|液|乳劑|懸/, '口服液體，用量杯或量藥器量取']
+];
+function medsFormNote(form) {
+  const f = String(form || '');
+  for (const [re, t] of MEDS_FORM_NOTE) if (re.test(f)) return f + '：' + t + '。食藥署的外觀資料以口服錠劑、膠囊為主，這類劑型大多沒有外觀照。';
+  return '';
+}
+if (typeof module !== 'undefined') module.exports = { MEDS_FIELDS, medsClean, medsIngKey, medsSubOf, medsSubs, medsNorm, medsIndex, medsMatch, medsFormNote };
