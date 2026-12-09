@@ -2493,7 +2493,7 @@ const DOC_SETS = [
       { label:'腸胃鏡費用（舊）', pages:['img/doc-endoscopy-fee.webp'] },
       { label:'檢測幽門桿菌',   pages:['img/doc-hp-test.jpg'] },
       { label:'營養點滴成分', pages:['img/doc-iv-nutrition.webp'] },
-      { label:'點滴配方表（醫療人員）', pages:['img/doc-iv-formula.webp'] },
+      { label:'點滴配方表（醫療人員）', tab:['點滴配方表','（醫療人員）'], pages:['img/doc-iv-formula.webp'] },
       { label:'健檢方案比較', pages:['img/doc-health-check.webp'] }
     ]
   }
@@ -2632,7 +2632,8 @@ function renderDocRail(){
   currentDoc.items.forEach((it,i)=>{
     const tab=document.createElement('div');
     tab.className='doc-tab'+(i===docIdx?' current':'');
-    tab.innerHTML=`<span>${esc(it.label)}</span><span class="doc-tab-pages">${it.pages.length} 頁</span>`;
+    const name=it.tab ? it.tab.map(esc).join('<br>') : esc(it.label);   /* tab：按鈕上要分行時逐行寫 */
+    tab.innerHTML=`<span>${name}</span><span class="doc-tab-pages">${it.pages.length} 頁</span>`;
     tab.onclick=()=>selectDocItem(i);
     rail.appendChild(tab);
   });
