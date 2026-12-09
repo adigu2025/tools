@@ -2442,23 +2442,31 @@ QD.addEventListener('keydown', function(e){
   card.click();
 });
 
-/* 觸控裝置：長按 = 右鍵（切換自費／免自費）。滑鼠操作完全不受影響。 */
+/* 觸控裝置：長按 = 右鍵。滑鼠操作完全不受影響。
+   長按時在手指底下的元素送出 contextmenu，所以每個有右鍵功能的地方（品項卡片、內視鏡卡片、
+   耗材數量、清單項目、衛教圖片選單）都能用長按叫出；手指移動超過 10px 視為捲動，不觸發。 */
 (function(){
-  let lpTimer = null, lpFired = false;
+  let lpTimer = null, lpFired = false, x0 = 0, y0 = 0;
   QD.addEventListener('pointerdown', function(e){
     if(e.pointerType !== 'touch') return;
-    const card = e.target.closest('.item-card[data-id], .cart-item');
-    if(!card) return;
-    lpFired = false;
+    if(e.target.closest('input, textarea, select, button, a')) return;
+    lpFired = false; x0 = e.clientX; y0 = e.clientY;
+    const t = e.target, cx = e.clientX, cy = e.clientY;
+    clearTimeout(lpTimer);
     lpTimer = setTimeout(function(){
       lpFired = true;
-      card.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true}));
+      t.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true, composed:true, clientX:cx, clientY:cy}));
       if(navigator.vibrate) navigator.vibrate(12);
     }, 550);
   }, {passive:true});
-  ['pointerup','pointermove','pointercancel','pointerleave'].forEach(function(ev){
+  QD.addEventListener('pointermove', function(e){
+    if(Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10) clearTimeout(lpTimer);
+  }, {passive:true});
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){
     QD.addEventListener(ev, function(){ clearTimeout(lpTimer); }, {passive:true});
   });
+  /* 瀏覽器自己也送出右鍵（部分平板會）時，不再重複觸發 */
+  QD.addEventListener('contextmenu', function(e){ if(e.isTrusted) clearTimeout(lpTimer); }, true);
   /* 長按已處理過，攔掉隨後的 click 以免又被切換一次 */
   QD.addEventListener('click', function(e){
     if(!lpFired) return;
@@ -2796,6 +2804,13 @@ function docImageFileName(item,pageIdx){
 function saveDocImage(pageIdx){
   const item=currentDoc && currentDoc.items[docIdx];
   if(!item) return;
+  /* 手機與平板：叫出分享選單存到相簿；沒指定頁就整份一起存 */
+  if(window.isTouch && isTouch()){
+    const idx = pageIdx==null ? item.pages.map((_,i)=>i) : [pageIdx];
+    saveImages(Promise.all(idx.map(i=>imageFromUrl(item.pages[i], docImageFileName(item,i)))));
+    return;
+  }
+  if(pageIdx==null) pageIdx=0;
   const a=document.createElement('a');
   a.href=item.pages[pageIdx];
   a.download=docImageFileName(item,pageIdx);
@@ -2833,12 +2848,15 @@ function showDocMenu(e){
   };
   const sep=()=>{ const s=document.createElement('div'); s.className='doc-ctx-sep'; menu.appendChild(s); };
   const n=item.pages.length;
-  add(n>1 ? `列印這一份（${n} 頁）` : '列印這一份', ()=>printDocItem());
-  if(n>1){
+  const touch=window.isTouch && isTouch();   /* 手機與平板沒有接印表機，選單不放列印 */
+  if(!touch){
+    add(n>1 ? `列印這一份（${n} 頁）` : '列印這一份', ()=>printDocItem());
+    if(n>1){
+      sep();
+      item.pages.forEach((_,i)=>add('只印第 '+(i+1)+' 頁', ()=>printDocItem(i)));
+    }
     sep();
-    item.pages.forEach((_,i)=>add('只印第 '+(i+1)+' 頁', ()=>printDocItem(i)));
   }
-  sep();
   if(n>1){
     item.pages.forEach((_,i)=>add('複製第 '+(i+1)+' 頁的圖片', ()=>copyDocImage(i)));
   } else {
@@ -2846,9 +2864,9 @@ function showDocMenu(e){
   }
   sep();
   if(n>1){
-    item.pages.forEach((_,i)=>add('另存第 '+(i+1)+' 頁為圖片', ()=>saveDocImage(i)));
+    item.pages.forEach((_,i)=>add((touch?'第 '+(i+1)+' 頁存到相簿':'另存第 '+(i+1)+' 頁為圖片'), ()=>saveDocImage(i)));
   } else {
-    add('另存圖片', ()=>saveDocImage(0));
+    add(touch?'存到相簿':'另存圖片', ()=>saveDocImage(0));
   }
   QB.appendChild(menu);
   const r=menu.getBoundingClientRect();
@@ -2866,6 +2884,7 @@ QD.getElementById('docZoomOut').addEventListener('click',()=>docZoomStep(-1));
 QD.getElementById('docFitBtn').addEventListener('click',docFit);
 QD.getElementById('docMaxBtn').addEventListener('click',docToggleMax);
 QD.getElementById('docPrintBtn').addEventListener('click',()=>printDocItem());
+QD.getElementById('docSaveBtn').addEventListener('click',()=>saveDocImage());
 window.addEventListener('resize',()=>{ if(currentDoc) applyDocZoom(); });
 
 /* 說明文件的浮動工具列（標題框、按鈕列）：比照衛教與表單（edu/edu.js），外側把手拖曳移動、雙擊回原位，

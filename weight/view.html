@@ -4,6 +4,8 @@
 <style>
 :host{display:block; position:relative; height:100%; overflow:hidden;}
 .w-body{position:absolute; inset:0; overflow:auto; outline:none;}
+/* 手機與平板（觸控螢幕）沒有接印表機，不顯示列印按鈕；存圖改用系統分享選單存到相簿（kit/touch.js） */
+@media (pointer:coarse){ #pdf-export-btn{display:none;} }
 :host, :root{
   --primary:      #BC7F30;   /* 企業金色 */
   --primary-dark: #96631F;
@@ -113,7 +115,7 @@ main{max-width:1080px; margin:0 auto; padding:30px 24px 90px;}
 .tag-other-text:focus{outline:none; box-shadow:0 0 0 3px rgba(188,127,48,.16);}
 .tag-other-text[hidden]{display:none;}
 /* 影像檢查：腹部與甲狀腺超音波左右並排，一個畫面放得下 */
-.image-cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:18px; align-items:stretch; margin-bottom:18px;}
+.image-cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr)); gap:18px; align-items:stretch; margin-bottom:18px;}
 .image-cols .card{margin-bottom:0;}
 .image-cols .choice-row{grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); grid-auto-rows:62px;}
 #screen-image textarea{min-height:120px;}

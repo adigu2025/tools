@@ -326,6 +326,8 @@
     });
   });
   CD.querySelectorAll('[data-copy-img]').forEach(function(btn){
+    // 手機與平板按下去是分享選單（可存到相簿或傳 LINE）
+    if (window.isTouch && isTouch()) btn.textContent = '存圖／分享';
     btn.dataset.label = btn.textContent;
     var say = function(txt){
       btn.textContent = txt;

@@ -850,11 +850,16 @@ async function ckLinePreview(){
   const ov = document.createElement('div');
   ov.className = 'k-ov'; ov.id = 'k-ov';
   ov.innerHTML = `<div class="k-ov-bar"><b>LINE 摘要圖</b><span>1080 × ${cv.height}　姓名已遮蔽，不含病歷號</span><span style="flex:1"></span>` +
-    `<button class="k-btn" id="k-ln-copy">複製圖片</button><button class="k-btn ghost" id="k-ln-dl">下載 PNG</button><button class="k-btn ghost" id="k-ov-close">關閉</button></div>` +
+    `<button class="k-btn" id="k-ln-copy">複製圖片</button><button class="k-btn ghost" id="k-ln-dl">${window.isTouch && isTouch() ? '存到相簿' : '下載 PNG'}</button><button class="k-btn ghost" id="k-ov-close">關閉</button></div>` +
     `<div style="flex:1; overflow:auto; padding:20px; text-align:center"><img src="${url}" alt="LINE 摘要圖" style="width:min(540px, 100%); box-shadow:0 2px 12px rgba(0,0,0,.12)"></div>`;
   KD.appendChild(ov);
   ov.querySelector('#k-ov-close').onclick = ckClosePreview;
-  ov.querySelector('#k-ln-dl').onclick = ()=>{ const a = document.createElement('a'); a.href = url; a.download = ckLineFilename(); a.click(); };
+  // 先把圖轉好，按下去當下就叫出分享選單（手機與平板存到相簿；電腦下載 PNG）
+  let lnBlob = null; cv.toBlob(b=>{ lnBlob = b; }, 'image/png');
+  ov.querySelector('#k-ln-dl').onclick = ()=>{
+    if(lnBlob) saveImages([{blob: lnBlob, name: ckLineFilename()}]);
+    else { const a = document.createElement('a'); a.href = url; a.download = ckLineFilename(); a.click(); }
+  };
   const cp = ov.querySelector('#k-ln-copy');
   cp.onclick = ()=> cv.toBlob(async b=>{
     try{ await navigator.clipboard.write([new ClipboardItem({'image/png': b})]); cp.textContent = '已複製，可直接貼到 LINE'; }

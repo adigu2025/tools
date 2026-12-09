@@ -4,6 +4,8 @@
 <style>
 :host{display:block;}
 .c-body:focus{outline:none;}
+/* 手機與平板（觸控螢幕）沒有接印表機，不顯示列印按鈕；存圖改用系統分享選單存到相簿（kit/touch.js） */
+@media (pointer:coarse){ [data-print-img], #summary-print{display:none !important;} }
 /* ==========================================================
    Design tokens
    ========================================================== */

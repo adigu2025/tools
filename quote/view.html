@@ -932,6 +932,14 @@
 
 /* ─── 響應式 ─────────────────────────────────────────────────────── */
 @media screen and (max-width: 1240px) { :host { --panel-w: 322px; } }
+/* 手機與平板（觸控螢幕）沒有接印表機，不顯示列印按鈕；存圖改用系統分享選單存到相簿（kit/touch.js） */
+/* 長按卡片＝右鍵，不跳出系統的選字與圖片選單 */
+.doc-btn.touch-only { display: none; }
+@media (pointer: coarse) {
+  #docPrintBtn, #btnPrint, .nav-hint { display: none; }
+  .doc-btn.touch-only { display: inline-flex; }
+  .item-card, .cart-item, #docCanvas img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
 @media screen and (max-width: 1040px) { :host { --panel-w: 290px; } .nav-hint { display: none; } }
 
 /* 平板直式／窄視窗：清單改為下方區塊，避免左右擠壓 */
@@ -1399,6 +1407,7 @@
               <button class="doc-btn" id="docZoomIn" title="放大（按 + 鍵）">＋</button>
               <button class="doc-btn" id="docFitBtn" title="整頁顯示（按 0 鍵）">整頁</button>
               <button class="doc-btn" id="docMaxBtn" title="最大化（按 F 鍵）">最大化</button>
+              <button class="doc-btn touch-only" id="docSaveBtn" title="存到相簿">存到相簿</button>
               <button class="doc-btn doc-btn-print" id="docPrintBtn" title="列印（也可在圖片上按右鍵選擇頁數）">
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M7 9V3.5h10V9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>

@@ -66,6 +66,8 @@ textarea{resize:none; line-height:1.75; min-height:120px; overflow:hidden;}
 .k-btn.sm{font-size:13px; padding:3px 12px; min-height:30px; white-space:nowrap; flex-shrink:0;}
 .k-draft{position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; padding:10px 18px; background:var(--k-gold-pale); border-bottom:1px solid #E4CFA4; font-size:15px;}
 @media print{.k-draft{display:none;}}
+/* 手機與平板（觸控螢幕）沒有接印表機，不顯示列印按鈕；存圖改用系統分享選單存到相簿（kit/touch.js） */
+@media (pointer:coarse){ #k-print{display:none;} }
 .k-f > span.k-fh{display:flex; align-items:center; justify-content:space-between; gap:8px;}
 
 /* 上傳 */

@@ -396,6 +396,9 @@ body.q-max .hub-main{height:100dvh;}
 .edu-ctrl .grp .nav{padding:4px 12px; font-size:18px;}
 .edu-ctrl .zoom-val{min-width:84px; font-size:13.5px;}
 .edu-ctrl .tbtn{padding:6px 12px; font-size:14px;}
+/* 手機與平板（觸控螢幕）沒有接印表機，不顯示列印按鈕；存圖改用系統分享選單存到相簿（kit/touch.js） */
+.tbtn.touch-only{display:none;}
+@media (pointer:coarse){ #edu-print, #form-print{display:none;} .tbtn.touch-only{display:inline-block;} }
 
 /* 最大化：與減重系統相同，用頁面內最大化，不呼叫瀏覽器全螢幕（那會跳出無法關閉的系統提示）。
    要連瀏覽器網址列都隱藏，再按 F11。 */
@@ -606,6 +609,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
           <button id="zoom-width" title="圖片寬度填滿畫面（W 鍵）" aria-pressed="false">寬度</button>
         </div>
         <button class="tbtn" id="edu-max" title="最大化（F 鍵，ESC 結束）"><span>最大化</span></button>
+        <button class="tbtn pri touch-only" id="edu-save">存到相簿</button>
         <button class="tbtn pri" id="edu-print">列印</button>
         </div>
       </div>
@@ -682,6 +686,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   <div class="qr-modal"><img id="qr-big" alt="木子澄安診所 LINE 官方帳號 QR Code"><p>掃描加入木子澄安診所 LINE</p></div>
 </div>
 
+<script src="kit/touch.js"></script>
 <script src="revision.js"></script>
 <script src="mount.js"></script>
 <script src="forms/forms.js"></script>

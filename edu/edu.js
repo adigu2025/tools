@@ -591,6 +591,11 @@ document.getElementById('zoom-out').addEventListener('click', ()=> zoomStep(-1))
 document.getElementById('zoom-fit').addEventListener('click', ()=> setZoom('fit'));
 document.getElementById('zoom-width').addEventListener('click', ()=> setZoom('width'));
 document.getElementById('edu-max').addEventListener('click', toggleMax);
+// 手機與平板：整份衛教（多頁一起）叫出分享選單，選「儲存影像」存進相簿，也可以直接傳 LINE
+document.getElementById('edu-save').addEventListener('click', ()=>{
+  const p = EDU[eduIdx], n = p.pages.length;
+  saveImages(Promise.all(p.pages.map((pg, i)=> imageFromUrl(pg.src, p.label + (n > 1 ? '_第' + (i + 1) + '頁' : '')))));
+});
 document.getElementById('edu-print').addEventListener('click', async ()=>{
   const p = EDU[eduIdx];
   if(await duplexWarn(ITEMS[cur])) printImages(p.pages, p.label);
