@@ -107,4 +107,11 @@ function medsFormNote(form) {
   for (const [re, t] of MEDS_FORM_NOTE) if (re.test(f)) return f + '：' + t + '。食藥署的外觀資料以口服錠劑、膠囊為主，這類劑型大多沒有外觀照。';
   return '';
 }
-if (typeof module !== 'undefined') module.exports = { MEDS_FIELDS, medsClean, medsIngKey, medsSubOf, medsSubs, medsNorm, medsIndex, medsMatch, medsFormNote };
+// 這台電腦存的「更新資料」和內建快照（或 clinical.js）比日期：存檔不比較舊才用存檔，否則快照重建後查不到新藥。
+// updated 是「yyyy-MM-dd HH:mm」或「yyyy-MM-dd」，字串比較即可。
+function medsUseSaved(savedUpdated, snapUpdated) {
+  const a = String(savedUpdated || ''), b = String(snapUpdated || '');
+  if (!a) return false;
+  return !b || a >= b;
+}
+if (typeof module !== 'undefined') module.exports = { medsUseSaved, MEDS_FIELDS, medsClean, medsIngKey, medsSubOf, medsSubs, medsNorm, medsIndex, medsMatch, medsFormNote };

@@ -131,5 +131,18 @@ if (typeof F.medsIndex === 'function') {
     .forEach(([a, b]) => { const g = genericOf(a); ok(g === b, '學名改寫：' + a + ' → ' + g); });
   ok(shortMaker('美時化學製藥股份有限公司南投廠') === '美時', '製造廠簡稱：去掉公司字樣與廠區');
 }
+// 6. 這台電腦存的「更新資料」比內建快照舊時改用快照（2026-12-09）：新增 MUA0 後重建了快照，
+//    但先前按過「更新資料」的電腦一直讀舊的存檔，查不到新藥。
+{
+  const { medsUseSaved } = require(path.join(ROOT, 'meds/fields.js'));
+  ok(typeof medsUseSaved === 'function', 'fields.js 有 medsUseSaved');
+  if (typeof medsUseSaved === 'function') {
+    ok(medsUseSaved('2026-12-09 21:20', '2026-12-09 20:24') === true, '存檔比快照新：用存檔');
+    ok(medsUseSaved('2026-12-08 10:00', '2026-12-09 20:24') === false, '存檔比快照舊：用快照');
+    ok(medsUseSaved('2026-12-09 20:24', '2026-12-09 20:24') === true, '同一份：用存檔');
+    ok(medsUseSaved('', '2026-12-09 20:24') === false, '存檔沒有日期：用快照');
+    ok(medsUseSaved('2026-12-08 10:00', '') === true, '快照沒有日期：用存檔');
+  }
+}
 console.log(fail ? '用藥查詢檢查：' + fail + ' 項失敗' : '用藥查詢檢查：全部通過');
 process.exit(fail ? 1 : 0);

@@ -1,6 +1,6 @@
 /* 用藥查詢（工作台第 3 個分頁，Alt+3）。畫面在 meds/view.html，由 hub.js 的 mountMeds 裝進 shadow root；
    MD 是 shadow root、MB 是 .m-body。資料來源依序：
-   1. 這台電腦上次按「更新資料」存下的（localStorage meds_data_v1）
+   1. 這台電腦上次按「更新資料」存下的（localStorage meds_data_v1），但比快照舊就不用（fields.js 的 medsUseSaved）
    2. data.js 的快照（MEDS_SNAPSHOT，push 時一起更新）
    外觀資料在 fda.js（MEDS_FDA），用健保碼對許可證字號（健保署資料），健保碼沒有的才用英文商品名；白名單與清理在 fields.js（medsClean）。
    第一階段：搜尋、同成分與同類互查、外觀照與外觀反查、點藥碼複製、更新資料。
@@ -36,7 +36,7 @@
   function loadData(){
     var saved = null;
     try{ saved = JSON.parse(localStorage.getItem(STORE)); }catch(err){}
-    if(saved && saved.data){
+    if(saved && saved.data && medsUseSaved(saved.data.updated, MEDS_SNAPSHOT.updated)){
       try{ data = medsClean(saved.data); src = '雲端'; return; }catch(err){}
     }
     data = medsClean(MEDS_SNAPSHOT); src = '內建快照';
@@ -44,7 +44,7 @@
   function loadClin(){
     var saved = null;
     try{ saved = JSON.parse(localStorage.getItem(STORE_CLIN)); }catch(err){}
-    if(saved && saved.clin && saved.clin.ing){ CLIN = saved.clin; CLIN.updated = saved.updated || ''; clinSrc = '試算表'; }
+    if(saved && saved.clin && saved.clin.ing && medsUseSaved(saved.updated, CLIN && CLIN.updated)){ CLIN = saved.clin; CLIN.updated = saved.updated || ''; clinSrc = '試算表'; }
   }
   function fdaOf(r){
     var lic = (MEDS_FDA.nhi || {})[r.nhi] || (MEDS_FDA.b || {})[normBrand(r.brand)];
