@@ -8,6 +8,7 @@
   // 「複製結果」在 COPY 那一行（數值摘要，「已完成的評估」也用這一行）下面，再附上判讀、建議、
   // 符合的條件與用藥建議（2026-11-17 YT 要求）。每項一行，貼進病歷就是完整的評估
   var COPY_MORE = {};
+  var CARD = {};   // 複製圖片用的資料，格式見 card-image.js
   // 結果卡片的文字有些帶 HTML（<b>、&lt;），複製時轉成純文字
   function plain(h){ var d = document.createElement('div'); d.innerHTML = String(h || ''); return d.textContent.replace(/[ \t]+\n/g, '\n').trim(); }
   // 自我評估模組的分頁與面板由資料產生，必須早於下方所有事件綁定，
@@ -241,7 +242,8 @@
     if (res) res.style.display = hasResult ? 'block' : 'none';
     var btn = CD.querySelector('[data-copy="' + tool + '"]');
     if (btn) { btn.disabled = !hasResult; btn.classList.remove('done'); btn.textContent = btn.dataset.label || '複製結果'; }
-    if (!hasResult) { COPY[tool] = ''; COPY_MORE[tool] = ''; }
+    if (!hasResult) { COPY[tool] = ''; COPY_MORE[tool] = ''; CARD[tool] = null; }
+    imgState(tool);
     renderSummary();
     saveState();
   }
@@ -287,7 +289,7 @@
     meld: ['meld-date', '檢驗日期'], gbs: ['gbs-date', '檢驗日期'], lipidrx: ['lx-date', '檢驗日期'], hbvrx: ['hb-date1', '檢驗日期']
   };
   function copyDate(tool){
-    var d = COPY_DATE[tool], el = d && $(d[0]);
+    var d = COPY_DATE && COPY_DATE[tool], el = d && $(d[0]);   // 評估工具在 COPY_DATE 定義前就會 show()
     if (!d) return '';
     var v = el ? el.value : '';
     if (!v && d[1] === '評估日期') v = today();
@@ -306,6 +308,42 @@
     });
   }
   evalDatesToday();
+
+  // 複製圖片（傳 LINE 給病人）：畫圖在 card-image.js。抽血類沒填檢驗日期不能按，旁邊寫「請填檢驗日期」
+  function imgOk(tool){   // 'ok'、'need-date'（抽血類沒填檢驗日期）、'none'（沒結果或這個工具沒有圖片）
+    if (!COPY[tool] || !CARD[tool]) return 'none';
+    var d = COPY_DATE && COPY_DATE[tool], el = d && $(d[0]);   // 評估工具在 COPY_DATE 定義前就會 show()
+    return d && d[1] === '檢驗日期' && !(el && el.value) ? 'need-date' : 'ok';
+  }
+  function imgState(tool){
+    var btn = CD.querySelector('[data-copy-img="' + tool + '"]');
+    if (!btn) return;
+    var need = CD.querySelector('[data-img-need="' + tool + '"]'), s = imgOk(tool);
+    btn.disabled = s !== 'ok';
+    if (need) need.hidden = s !== 'need-date';
+  }
+  Object.keys(COPY_DATE).forEach(function(t){
+    var el = $(COPY_DATE[t][0]);
+    if (!el) return;
+    el.addEventListener('input', function(){ imgState(t); });
+    el.addEventListener('change', function(){ imgState(t); });
+  });
+  CD.querySelectorAll('[data-copy-img]').forEach(function(btn){
+    btn.dataset.label = btn.textContent;
+    var say = function(txt){
+      btn.textContent = txt;
+      setTimeout(function(){ btn.textContent = btn.dataset.label; imgState(btn.dataset.copyImg); }, 1800);
+    };
+    btn.addEventListener('click', function(){
+      var tool = btn.dataset.copyImg;
+      if (!CARD[tool] || !window.calcCard) return;
+      var d = COPY_DATE[tool], v = $(d[0]).value || (d[1] === '評估日期' ? today() : '');
+      btn.disabled = true; btn.textContent = '產生中…';
+      calcCard.copy(tool, Object.assign({ date: v, dateLabel: d[1] }, CARD[tool])).then(function(r){
+        say(r === 'clip' ? '已複製圖片' : r === 'file' ? '已下載圖片' : r === 'share' ? '已分享' : btn.dataset.label);
+      }, function(){ say('無法產生圖片'); });
+    });
+  });
 
   CD.querySelectorAll('[data-copy]').forEach(function(btn){
     btn.dataset.label = btn.dataset.label || btn.textContent;
@@ -709,6 +747,8 @@
                 '、AST ' + ast + '、ALT ' + alt + '、PLT ' + plt + ' ×10⁹/L' +
                 (senior ? '｜採 ≥65 歲調整下限 2.0' : '');
     COPY_MORE.fib4 = '判讀：' + interp.replace(/\n建議/, '\n建議：').replace(/：：/, '：');
+    CARD.fib4 = { value: fib4.toFixed(2), grade: band, x: fib4, cuts: [loCut, hiCut],
+      inputs: [['年齡', age + ' 歲'], ['血小板', +(plt / 10).toFixed(1) + ' 萬/μL'], ['AST', ast + ' U/L'], ['ALT', alt + ' U/L']] };
     show('fib4', true);
   }
 
@@ -2705,6 +2745,8 @@
     };
     CALC_TEST.ocrApply = function(tool, v, date){ return OCR_APPLY[tool]([{ date: date || '', v: v }]); };
     CALC_TEST.copyLine = copyLine;
+    CALC_TEST.imgOk = imgOk;
+    CALC_TEST.card = function(tool){ return CARD[tool] || null; };
     CALC_TEST.copy = function(tool){ return COPY[tool] || ''; };
     CALC_TEST.copyMore = function(tool){ return COPY_MORE[tool] || ''; };
     CALC_TEST.meldScore = meldScore;

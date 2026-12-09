@@ -75,6 +75,14 @@ doc.set({'bmi-date': '2026-11-30'});
 t.has('BMI 評估日期可改', T.copyLine('bmi'), '（評估日期 2026-11-30）');
 [['rfactor', 'rf-date'], ['childpugh', 'cp-date'], ['meld', 'meld-date'], ['gbs', 'gbs-date'], ['lipidrx', 'lx-date'], ['hbvrx', 'hb-date1'], ['tdee', 'tdee-date'], ['bristol', 'bristol-date']]
   .forEach(([tool, id])=> t.eq(tool + ' 有日期欄位 ' + id, !!doc.getElementById(id), true));
+// 複製圖片：有結果、有檢驗日期才能按；圖片資料不含處置建議
+run({'fib-age': 50, 'fib-ast': 40, 'fib-alt': 40, 'fib-plt': 200, 'fib-date': ''}, 'fib-plt');
+t.eq('FIB-4 沒填檢驗日期，圖片不能按', T.imgOk('fib4'), 'need-date');
+doc.set({'fib-date': '2026-12-01'});
+t.eq('FIB-4 填了檢驗日期，圖片可以按', T.imgOk('fib4'), 'ok');
+t.eq('FIB-4 圖片資料', JSON.stringify(T.card('fib4')), JSON.stringify({value: '1.58', grade: 'mid', x: 1.5811388300841895, cuts: [1.3, 2.67],
+  inputs: [['年齡', '50 歲'], ['血小板', '20 萬/μL'], ['AST', '40 U/L'], ['ALT', '40 U/L']]}));
+t.eq('BMI 還沒做圖片', T.imgOk('bmi'), 'none');
 T.ocrApply('fib4', {age: 61, ast: 30, alt: 30, plt: 200}, '2026-11-20');
 t.eq('截圖辨識帶入 FIB-4 檢驗日期', doc.getElementById('fib-date').value, '2026-11-20');
 T.ocrApply('rfactor', {alt: 80, alp: 100}, '2026-11-21');

@@ -50,6 +50,7 @@
 :host([data-theme="dark"]) .panel-title{color:var(--teal);}
 :host([data-theme="dark"]) .panel-title small{color:var(--faint);}
 :host([data-theme="dark"]) .date-field{color:var(--text);}
+:host([data-theme="dark"]) .img-need{color:var(--red);}
 :host([data-theme="dark"]) .act{border:1.5px solid var(--line); background:var(--surface); color:var(--muted); border-radius:999px;}
 :host([data-theme="dark"]) .act:hover:not(:disabled){border-color:var(--teal); color:var(--teal); background:var(--teal-soft);}
 :host([data-theme="dark"]) .act.done{border-color:var(--green); color:var(--green); background:var(--green-soft);}

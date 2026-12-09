@@ -212,6 +212,7 @@ h1,h2,h3{font-weight:700;line-height:1.35;}
 .panel-actions{display:flex;gap:8px;}
 .date-field{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:14px;font-weight:600;color:var(--text);}
 .date-field input{width:auto;min-width:170px;}
+.img-need{align-self:center;font-size:13px;font-weight:600;color:var(--red);}
 .act{
   border:1.5px solid var(--line);background:var(--surface);
   color:var(--muted);border-radius:999px;
@@ -1253,6 +1254,8 @@ a.act{text-decoration:none;}
           <button class="act primary" type="button" data-ocr-pick="fib-ocrFile">上傳檢驗截圖</button>
           <button class="act" type="button" data-reset="fib4">重設</button>
           <button class="act" type="button" data-copy="fib4" disabled>複製文字</button>
+          <button class="act" type="button" data-copy-img="fib4" disabled>複製圖片</button>
+          <span class="img-need" data-img-need="fib4" hidden>請填檢驗日期</span>
         </div>
       </div>
 
