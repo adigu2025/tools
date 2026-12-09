@@ -2492,8 +2492,9 @@ const DOC_SETS = [
       { label:'腸胃鏡費用（新）', pages:['img/doc-endoscopy-fee-new.webp'] },
       { label:'腸胃鏡費用（舊）', pages:['img/doc-endoscopy-fee.webp'] },
       { label:'檢測幽門桿菌',   pages:['img/doc-hp-test.jpg'] },
-      { label:'營養點滴成分', pages:['img/doc-iv-nutrition.jpg'] },
-      { label:'健檢方案比較', pages:['img/doc-health-check.jpg?v=20261028'] }
+      { label:'營養點滴成分', pages:['img/doc-iv-nutrition.webp'] },
+      { label:'點滴配方表（醫療人員）', pages:['img/doc-iv-formula.webp'] },
+      { label:'健檢方案比較', pages:['img/doc-health-check.webp'] }
     ]
   }
 ];
