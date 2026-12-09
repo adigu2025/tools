@@ -478,6 +478,8 @@
     COPY.bmi = bmiBase;
     bmiMore = '評估：' + plain(s.note) + '\n建議：' + extra;
     COPY_MORE.bmi = bmiMore;
+    CARD.bmi = { value: bmi.toFixed(1), grade: ['under', 'normal', 'over', 'ob1', 'ob2', 'ob3'][BMI_STATUS.indexOf(s)], x: bmi, cuts: [18.5, 24, 27, 30, 35],
+      inputs: [['身高', h + ' cm'], ['體重', w + ' kg'], ['標準體重範圍', lo + ' 至 ' + hi + ' kg']] };
     show('bmi', true);
     calcTarget();
   }
@@ -684,6 +686,9 @@
       '減重時程預估（每日減少 ' + deficit + ' kcal）：' + labels.map(function(l, i){ return l + ' −' + loss[i] + ' kg'; }).join('、') +
       '\n建議：每日攝取 ' + fmtInt(Math.round(target)) + ' kcal（蛋白質 30%、碳水 40%、脂肪 30%）；' + $('tdee-water').textContent + '。' +
       (floorNote ? '\n注意：' + floorNote : '');
+    CARD.tdee = { value: fmtInt(Math.round(tdee)), pill: actName, say: '您一天大約消耗 ' + fmtInt(Math.round(tdee)) + ' 大卡。',
+      parts: [['基礎代謝', bmr, fmtInt(Math.round(bmr))], ['活動消耗', tdee - bmr, '+' + fmtInt(Math.round(tdee - bmr))]],
+      inputs: [['性別', sex === 'male' ? '男' : '女'], ['年齡', age + ' 歲'], ['身高', ht + ' cm'], ['體重', wt + ' kg']] };
     show('tdee', true);
   }
 
@@ -805,6 +810,8 @@
     COPY.rfactor = 'R factor = ' + r.toFixed(2) + '（' + label + '）｜ALT ' + alt + '／ULN ' + altULN +
                    '、ALP ' + alp + '／ULN ' + alpULN;
     COPY_MORE.rfactor = '判讀：' + interp + '\n' + detail;
+    CARD.rfactor = { value: r.toFixed(2), grade: band, x: r, cuts: [2, 5],
+      inputs: [['ALT', alt + ' U/L'], ['ALT 正常上限', altULN + ' U/L'], ['ALP', alp + ' U/L'], ['ALP 正常上限', alpULN + ' U/L']] };
     show('rfactor', true);
   }
 
@@ -860,6 +867,8 @@
 
     COPY.childpugh = 'Child-Pugh ' + grade + '（' + total + ' 分）｜' + parts.join('、');
     COPY_MORE.childpugh = '判讀：' + interp;
+    CARD.childpugh = { value: String(total), grade: band, x: total, cuts: [6.5, 9.5],
+      inputs: CP_FIELDS.map(function(f, i){ return [f.label, vals[i] + ' 分']; }) };
     show('childpugh', true);
   }
 
@@ -908,6 +917,8 @@
     markRow('meld-table', band);
     COPY.meld = 'MELD-Na ' + v + '（' + label + '）｜' + detail.replace(/^MELD [^｜]*｜/, 'MELD ' + s.meld + '｜');
     COPY_MORE.meld = '判讀：' + interp;
+    CARD.meld = { value: String(v), grade: { m9: 'low', m19: 'mid', m29: 'high', m39: 'vhigh', m40: 'vhigh' }[band], x: v, cuts: [9.5, 19.5, 29.5],
+      inputs: [['肌酸酐', dia ? '透析' : cr + ' mg/dL'], ['膽紅素', bili + ' mg/dL'], ['INR', String(inr)], ['鈉', na + ' mEq/L']] };
     show('meld', true);
   }
   bind(['meld-cr', 'meld-bili', 'meld-inr', 'meld-na'], calcMELD);
@@ -2088,6 +2099,11 @@
 
       COPY.bristol = 'Bristol Type ' + type + '（' + d.label + '）：' + d.interp;
       COPY_MORE.bristol = d.detail ? '說明：' + plain(d.detail) : '';
+      var row = BRISTOL_ROW[type];
+      CARD.bristol = { value: String(type), grade: row[2], x: +type, cuts: [2.5, 4.5, 5.5],
+        art: stoolArt(+type, { cls: 'card-stool', color: +type <= 2 ? '#553319' : (+type >= 6 ? '#80562F' : '#6B4423'), seed: +type + 2 })
+          .replace('<svg ', '<svg style="height:52px;width:127px;display:block;" '),
+        inputs: [['型態', row[0]], ['特徵', row[1]]] };
       show('bristol', true);
     });
   });

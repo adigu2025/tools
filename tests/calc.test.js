@@ -82,7 +82,13 @@ doc.set({'fib-date': '2026-12-01'});
 t.eq('FIB-4 填了檢驗日期，圖片可以按', T.imgOk('fib4'), 'ok');
 t.eq('FIB-4 圖片資料', JSON.stringify(T.card('fib4')), JSON.stringify({value: '1.58', grade: 'mid', x: 1.5811388300841895, cuts: [1.3, 2.67],
   inputs: [['年齡', '50 歲'], ['血小板', '20 萬/μL'], ['AST', '40 U/L'], ['ALT', '40 U/L']]}));
-t.eq('BMI 還沒做圖片', T.imgOk('bmi'), 'none');
+run({height: 170, weight: 70}, 'weight');
+t.eq('BMI 評估日期預設當日，圖片可以按', T.imgOk('bmi'), 'ok');
+t.eq('BMI 24.2 圖片分級是過重', T.card('bmi').grade, 'over');
+run({'meld-cr': 2, 'meld-bili': 3, 'meld-inr': 1.5, 'meld-na': 130, 'meld-date': ''}, 'meld-na');
+t.eq('MELD 沒填檢驗日期，圖片不能按', T.imgOk('meld'), 'need-date');
+t.eq('MELD-Na 26 圖片分級是高風險', T.card('meld').grade, 'high');
+t.eq('GBS 只做文字不做圖片', T.imgOk('gbs'), 'none');
 T.ocrApply('fib4', {age: 61, ast: 30, alt: 30, plt: 200}, '2026-11-20');
 t.eq('截圖辨識帶入 FIB-4 檢驗日期', doc.getElementById('fib-date').value, '2026-11-20');
 T.ocrApply('rfactor', {alt: 80, alp: 100}, '2026-11-21');
