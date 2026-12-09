@@ -1,6 +1,6 @@
 /* 臨床計算的自我評估題組（資料）：胃酸逆流、糞便、瘜肉、大腸癌、腸胃鏡、腰圍、代謝症候群、糖尿病風險等。
    從 calc/app.js 拆出來（2026-11-18），改題目、選項、計分或建議文字只改這一份。
-   app.js 用 calcAssessSpecs() 取得題組並產生分頁與面板，所以這份要在 app.js 之前載入（index.html、calc/index.html、sw.js、tests/load.js）。 */
+   app.js 用 calcAssessSpecs() 取得題組並產生分頁與面板，所以這份要在 app.js 之前載入（index.html、sw.js、tests/load.js）。 */
 function calcAssessSpecs(){
   return [
     /* ---------- 腸胃與消化 ---------- */

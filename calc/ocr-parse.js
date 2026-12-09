@@ -1,6 +1,6 @@
 /* 臨床計算「檢驗截圖自動帶入」的文字解析：把辨識出的文字整理成數值（膽固醇、肝指數、血小板、年齡、性別、B 肝抗原、檢驗日期等）。
    從 calc/app.js 拆出來（2026-11-19）：這一段只處理文字，不碰畫面，改辨識規則只改這一份；測試在 tests/calc.test.js。
-   app.js 用 calcOcrParse() 取得解析函式，所以這份要在 app.js 之前載入（index.html、calc/index.html、hub.js、sw.js、tests/load.js）。 */
+   app.js 用 calcOcrParse() 取得解析函式，所以這份要在 app.js 之前載入（index.html、hub.js、sw.js、tests/load.js）。 */
 function calcOcrParse(){
   "use strict";
   // 等寬字型的報告（例如優品）小數點後面有空隙，「0.90」會被認成「0.」「90」兩個字，

@@ -4,7 +4,7 @@
 /* 報價、減重報告與臨床計算都直接放在工作台裡，不再用 iframe：
    各自的畫面檔（quote/view.html、weight/view.html、calc/view.html）由 mount.js 裝進 #quote-host、#weight-host、#calc-host 的 shadow root，
    樣式與 id 關在裡面，和工作台互不影響。程式以 QD／QB（報價）、WD／WB（減重）、CD／CB（臨床計算）、MD／MB（用藥查詢）操作自己的畫面與捲動區。
-   舊網址 tools/weight/、tools/quote/、clinic-planner 轉到這裡；tools/calc/ 是病人版，與工作台共用同一份畫面與程式。
+   舊網址 tools/weight/、tools/quote/、tools/calc/、clinic-planner、muzi-calc 都轉到這裡（tools/calc/ 的病人版 2026-12-09 拿掉）。
    以 file:// 開啟時改讀線上版，只剩分頁切換與保留結果。 */
 const IS_FILE = location.protocol === 'file:';
 const BASE = IS_FILE ? 'https://adigu2025.github.io/tools/' : './';

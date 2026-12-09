@@ -123,19 +123,6 @@
     $('group-calc').focus();
   });
 
-  /* ======================================================
-     QR code 放大
-     ====================================================== */
-  (function(){
-    var overlay = $('qr-overlay'), openBtn = $('qr-open'), closeBtn = $('qr-close');
-    if (!overlay || !openBtn || !closeBtn) return;
-    function openQr(){ overlay.hidden = false; closeBtn.focus(); }
-    function closeQr(){ overlay.hidden = true; openBtn.focus(); }
-    openBtn.addEventListener('click', openQr);
-    closeBtn.addEventListener('click', closeQr);
-    overlay.addEventListener('click', function(e){ if (e.target === overlay) closeQr(); });
-    CD.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !overlay.hidden) { e.preventDefault(); closeQr(); } });
-  })();
   var TOOLS = tabs.map(function(t){ return t.dataset.tool; });
 
   function switchTool(tool, opts){
@@ -2710,15 +2697,6 @@
     });
     renderSummary();
   }
-
-  /* ======================================================
-     最後改版日期（顯示於主畫面左下角），日期集中在 revision.js
-     ====================================================== */
-  var APP_REVISION = REVISION.calc;  // 日期集中在 revision.js
-  (function renderAppRevision(){
-    var el = $('app-revision');
-    if (el) el.textContent = '最後改版：' + APP_REVISION;
-  })();
 
   /* ======================================================
      Init

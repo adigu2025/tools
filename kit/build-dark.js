@@ -11,7 +11,7 @@
       很淡的粉彩底降低彩度，不會變成濃濁的深色塊；中性灰帶一點暖色，和工作台外殼一致。
    2. 陰影（box-shadow、text-shadow、名稱含 shadow 的變數）：一律改成黑色、透明度加倍，深底上才看得出層次。
    3. 只處理螢幕顯示：@media print 的規則略過，輸出整份包在 @media screen 裡，列印與另存 PDF 不受影響。
-   4. 病人版臨床計算（calc/index.html）與單獨開啟的工具不載入 dark.css，不受影響。
+   4. 單獨開啟的工具（altitude.html 等）不載入 dark.css，不受影響。
    改了某個工具的顏色之後重新執行一次，再把產生的 dark.css 一起 commit。 */
 const fs = require('fs');
 const path = require('path');

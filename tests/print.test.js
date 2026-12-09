@@ -17,12 +17,12 @@ const ROOT = path.resolve(__dirname, '..');
 const read = f=> fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // 有列印功能的檔案（原始檔資料夾 *-src 是輸出圖片用，不列印，不在範圍）
-const FILES = ['index.html', 'hub.js', 'calc/view.html', 'calc/app.js', 'calc/index.html', 'quote/view.html', 'quote/app.js',
+const FILES = ['index.html', 'hub.js', 'calc/view.html', 'calc/app.js', 'quote/view.html', 'quote/app.js',
   'weight/view.html', 'weight/app.js', 'weight/report.js', 'checkup/view.html', 'checkup/app.js', 'checkup/report.js',
   'kit/report-kit.js', 'forms/view.js', 'forms/forms.js', 'edu/edu.js'];
 // 列印路徑實際套用的 @page 在哪個檔案：[呼叫 print() 的檔案, 該行要包含的文字, @page 所在檔案, 原因]
 const PRINT_PAGE = [
-  ['calc/app.js', 'CALC_PRINT || window.print', ['hub.js', 'calc/view.html'], '工作台用 CALC_PRINT（hub.js），病人版直接列印 calc/view.html'],
+  ['calc/app.js', 'CALC_PRINT || window.print', ['hub.js', 'calc/view.html'], '工作台用 CALC_PRINT（hub.js）；沒有 CALC_PRINT 時（測試載入）才直接列印 calc/view.html'],
   ['quote/app.js', 'QUOTE_PRINT || window.print', ['hub.js', 'quote/view.html'], '工作台用 QUOTE_PRINT（hub.js）'],
   ['checkup/report.js', 'win.print()', ['kit/report-kit.js'], '健檢報告的 iframe 樣式來自 report-kit.js 的 REPORT_CSS'],
 ];

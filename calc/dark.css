@@ -6,19 +6,7 @@
 :host([data-theme="dark"]) .c-body{background:var(--bg); background-image:radial-gradient(1200px 420px at 50% -140px, #1b1f20 0%, rgba(27,31,32,0) 70%); background-repeat:no-repeat; color:var(--text);}
 :host([data-theme="dark"]) :focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
 :host([data-theme="dark"]) .card{background:var(--surface); box-shadow:var(--shadow);}
-:host([data-theme="dark"]) .header{background:linear-gradient(135deg,var(--navy) 0%,var(--teal-dark) 45%,var(--teal) 100%);}
-:host([data-theme="dark"]) .header::after{background:linear-gradient(90deg,var(--gold) 0%, #bc7b23 50%, var(--gold) 100%);}
-:host([data-theme="dark"]) .clinic-name{color:#292724;}
-:host([data-theme="dark"]) .clinic-sub{color:rgba(41,39,36,0.72);}
-:host([data-theme="dark"]) .clinic-tool{color:#292724; background:rgba(41,39,36,0.13); border:1px solid rgba(54,52,48,0.2); border-radius:999px;}
-:host([data-theme="dark"]) .qr-btn{background:#292724; border:0; box-shadow:0 3px 12px rgba(0,0,0,0.44);}
-:host([data-theme="dark"]) .qr-btn:hover,
-:host([data-theme="dark"]) .qr-btn:focus-visible{box-shadow:0 5px 16px rgba(0,0,0,0.6);}
-:host([data-theme="dark"]) .qr-label{color:rgba(41,39,36,0.82);}
 :host([data-theme="dark"]) .qr-overlay{background:rgba(220,233,240,0.74);}
-:host([data-theme="dark"]) .qr-overlay .qr-modal{background:#292724; box-shadow:var(--shadow);}
-:host([data-theme="dark"]) .qr-overlay .qr-modal p{color:var(--navy);}
-:host([data-theme="dark"]) .qr-overlay .qr-modal-close{border:2px solid #363430; background:var(--teal); color:#292724; box-shadow:0 3px 10px rgba(0,0,0,0.58);}
 :host([data-theme="dark"]) .rule-overlay .rule-modal{background:#292724; box-shadow:var(--shadow);}
 :host([data-theme="dark"]) .rule-head{border-bottom:1px solid var(--line);}
 :host([data-theme="dark"]) .rule-head h3{color:var(--navy);}
@@ -265,7 +253,6 @@
 :host([data-theme="dark"]) .footer strong{color:var(--teal);}
 :host([data-theme="dark"]) .footer .addr{color:var(--faint);}
 :host([data-theme="dark"]) .privacy-note{color:var(--faint);}
-:host([data-theme="dark"]) .app-revision{color:var(--muted);}
 :host([data-theme="dark"]) .sr-only{border:0;}
 @media (max-width:600px){
   :host([data-theme="dark"]) .c-body{background-image:none;}

@@ -159,5 +159,17 @@ Object.entries(RX.RX_RULES).forEach(([k, r])=> {
   t.eq(k + ' 最後查核 ' + r.checked + '（' + ago + ' 天前）要在 ' + RX.RX_STALE_DAYS + ' 天內：超過就請 aria 查健保署新公告，確認後改 calc/rules.js 的 checked', ago <= RX.RX_STALE_DAYS, true);
 });
 
+// 病人版已拿掉（2026-12-09）：臨床計算只在工作台用，calc/index.html 只留轉址頁，
+// 保留是因為已封存的 muzi-calc 與舊連結都指向 tools/calc/。?tool= 要帶過去，工作台照樣跳到該工具。
+const fs = require('fs'), path = require('path');
+const readT = f=> fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const entry = readT('calc/index.html');
+t.eq('calc/index.html 是轉址頁：設定 hub-view 為 calc', /sessionStorage\.setItem\('hub-view', 'calc'\)/.test(entry), true);
+t.eq('calc/index.html 轉址時帶上 ?tool=', /location\.replace\('\.\.\/' \+ location\.search\)/.test(entry), true);
+t.eq('calc/index.html 不再載入畫面', /mountView\(|<script src=/.test(entry), false);
+const view = readT('calc/view.html');
+t.eq('view.html 不再有病人版頁首與 QR 彈窗', /id="qr-overlay"|id="qr-open"|class="header"/.test(view), false);
+t.eq('app.js 不再綁 QR 彈窗', /qr-overlay|qr-open/.test(readT('calc/app.js')), false);
+
 if(t.done()) process.exit(1);
 console.log('全部通過');
