@@ -316,10 +316,10 @@
     return d && d[1] === '檢驗日期' && !(el && el.value) ? 'need-date' : 'ok';
   }
   function imgState(tool){
-    var btn = CD.querySelector('[data-copy-img="' + tool + '"]');
-    if (!btn) return;
+    var btns = CD.querySelectorAll('[data-copy-img="' + tool + '"], [data-print-img="' + tool + '"]');
+    if (!btns.length) return;
     var need = CD.querySelector('[data-img-need="' + tool + '"]'), s = imgOk(tool);
-    btn.disabled = s !== 'ok';
+    btns.forEach(function(b){ b.disabled = s !== 'ok'; });
     if (need) need.hidden = s !== 'need-date';
   }
   Object.keys(COPY_DATE).forEach(function(t){
@@ -327,6 +327,18 @@
     if (!el) return;
     el.addEventListener('input', function(){ imgState(t); });
     el.addEventListener('change', function(){ imgState(t); });
+  });
+  function cardData(tool){
+    var d = COPY_DATE[tool], v = $(d[0]).value || (d[1] === '評估日期' ? today() : '');
+    return Object.assign({ date: v, dateLabel: d[1] }, CARD[tool]);
+  }
+  // 列印：A5 版面印在 A4 上半頁（紙匣放 A5 紙、長邊先進紙）
+  CD.querySelectorAll('[data-print-img]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var tool = btn.dataset.printImg;
+      if (!CARD[tool] || !window.calcCard || imgOk(tool) !== 'ok') return;
+      calcCard.print(tool, cardData(tool));
+    });
   });
   CD.querySelectorAll('[data-copy-img]').forEach(function(btn){
     btn.dataset.label = btn.textContent;
@@ -337,9 +349,8 @@
     btn.addEventListener('click', function(){
       var tool = btn.dataset.copyImg;
       if (!CARD[tool] || !window.calcCard) return;
-      var d = COPY_DATE[tool], v = $(d[0]).value || (d[1] === '評估日期' ? today() : '');
       btn.disabled = true; btn.textContent = '產生中…';
-      calcCard.copy(tool, Object.assign({ date: v, dateLabel: d[1] }, CARD[tool])).then(function(r){
+      calcCard.copy(tool, cardData(tool)).then(function(r){
         say(r === 'clip' ? '已複製圖片' : r === 'file' ? '已下載圖片' : r === 'share' ? '已分享' : btn.dataset.label);
       }, function(){ say('無法產生圖片'); });
     });
