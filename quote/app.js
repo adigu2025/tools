@@ -2489,7 +2489,8 @@ const DOC_ICONS = {
 const DOC_SETS = [
   { id:'docs', label:'說明文件', desc:'診間說明與費用明細',
     items:[
-      { label:'腸胃鏡費用明細', pages:['img/doc-endoscopy-fee.webp'] },
+      { label:'腸胃鏡費用說明（新）', pages:['img/doc-endoscopy-fee-new.webp'] },
+      { label:'腸胃鏡費用說明（舊）', pages:['img/doc-endoscopy-fee.webp'] },
       { label:'檢測幽門桿菌',   pages:['img/doc-hp-test.jpg'] },
       { label:'營養點滴成分', pages:['img/doc-iv-nutrition.jpg'] },
       { label:'健檢方案比較', pages:['img/doc-health-check.jpg?v=20261028'] }
