@@ -122,5 +122,14 @@ if (typeof F.medsIndex === 'function') {
   ok(F.medsMatch(F.medsIndex([nex.code, nex.brand, nex.zh, nex.generic]), 'omeprazle') === 1, 'Esomeprazole 也算模糊符合 omeprazle');
 }
 
+// 5. /新藥 的學名改寫（meds/fill-new.js）：健保署「成分」欄 → 試算表寫法
+{
+  const { genericOf, shortMaker } = require(path.join(ROOT, 'meds/fill-new.js'));
+  [['TRAMADOL HCL 100 MG', 'Tramadol 100mg'],
+   ['CHLORZOXAZONE 250 MG+ACETAMINOPHEN (=PARACETAMOL) 300 MG', 'Chlorzoxazone 250mg + Acetaminophen 300mg'],
+   ['ACETAMINOPHEN (=PARACETAMOL) 250 MG+CHLORZOXAZONE 150 MG+CAFFEINE ANHYDROUS 20 MG+THIAMINE DISULFIDE 7.7 MG', 'Acetaminophen 250mg + Chlorzoxazone 150mg + Caffeine 20mg + Thiamine disulfide 7.7mg']]
+    .forEach(([a, b]) => { const g = genericOf(a); ok(g === b, '學名改寫：' + a + ' → ' + g); });
+  ok(shortMaker('美時化學製藥股份有限公司南投廠') === '美時', '製造廠簡稱：去掉公司字樣與廠區');
+}
 console.log(fail ? '用藥查詢檢查：' + fail + ' 項失敗' : '用藥查詢檢查：全部通過');
 process.exit(fail ? 1 : 0);
