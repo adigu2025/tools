@@ -210,6 +210,8 @@ h1,h2,h3{font-weight:700;line-height:1.35;}
 .panel-title{font-size:17px;font-weight:700;color:var(--teal);}
 .panel-title small{display:block;font-size:12px;font-weight:500;color:var(--faint);letter-spacing:.3px;margin-top:2px;}
 .panel-actions{display:flex;gap:8px;}
+.date-field{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:14px;font-weight:600;color:var(--text);}
+.date-field input{width:auto;min-width:170px;}
 .act{
   border:1.5px solid var(--line);background:var(--surface);
   color:var(--muted);border-radius:999px;
@@ -998,9 +1000,11 @@ a.act{text-decoration:none;}
         <div class="panel-title">BMI 身體質量指數<small>Body Mass Index（依國民健康署成人標準）</small></div>
         <div class="panel-actions">
           <button class="act" type="button" data-reset="bmi">重設</button>
-          <button class="act" type="button" data-copy="bmi" disabled>複製結果</button>
+          <button class="act" type="button" data-copy="bmi" disabled>複製文字</button>
         </div>
       </div>
+
+      <div class="date-field"><label for="bmi-date">評估日期</label><input type="date" id="bmi-date" autocomplete="off"></div>
 
       <div class="grid-2">
         <div class="field">
@@ -1094,9 +1098,11 @@ a.act{text-decoration:none;}
         <div class="panel-title">BMR / TDEE 熱量需求<small>Mifflin-St Jeor 公式</small></div>
         <div class="panel-actions">
           <button class="act" type="button" data-reset="tdee">重設</button>
-          <button class="act" type="button" data-copy="tdee" data-label="複製文字" disabled>複製文字</button>
+          <button class="act" type="button" data-copy="tdee" disabled>複製文字</button>
         </div>
       </div>
+
+      <div class="date-field"><label for="tdee-date">評估日期</label><input type="date" id="tdee-date" autocomplete="off"></div>
 
       <div class="formula">
         <strong>Mifflin-St Jeor 公式：</strong><br>
@@ -1246,11 +1252,13 @@ a.act{text-decoration:none;}
           <input type="file" id="fib-ocrFile" accept="image/*" multiple hidden>
           <button class="act primary" type="button" data-ocr-pick="fib-ocrFile">上傳檢驗截圖</button>
           <button class="act" type="button" data-reset="fib4">重設</button>
-          <button class="act" type="button" data-copy="fib4" disabled>複製結果</button>
+          <button class="act" type="button" data-copy="fib4" disabled>複製文字</button>
         </div>
       </div>
 
       <p class="rx-ocr" data-ocr="fib4"><span class="rx-ocr-msg"></span></p>
+
+      <div class="date-field"><label for="fib-date">檢驗日期</label><input type="date" id="fib-date" autocomplete="off"></div>
 
       <div class="formula">
         <strong>FIB-4 計算公式：</strong><br>
@@ -1326,11 +1334,13 @@ a.act{text-decoration:none;}
           <input type="file" id="rf-ocrFile" accept="image/*" multiple hidden>
           <button class="act primary" type="button" data-ocr-pick="rf-ocrFile">上傳檢驗截圖</button>
           <button class="act" type="button" data-reset="rfactor">重設</button>
-          <button class="act" type="button" data-copy="rfactor" disabled>複製結果</button>
+          <button class="act" type="button" data-copy="rfactor" disabled>複製文字</button>
         </div>
       </div>
 
       <p class="rx-ocr" data-ocr="rfactor"><span class="rx-ocr-msg"></span></p>
+
+      <div class="date-field"><label for="rf-date">檢驗日期</label><input type="date" id="rf-date" autocomplete="off"></div>
 
       <div class="formula">
         <strong>R Factor 公式：</strong><br>
@@ -1411,11 +1421,13 @@ a.act{text-decoration:none;}
           <input type="file" id="cp-ocrFile" accept="image/*" multiple hidden>
           <button class="act primary" type="button" data-ocr-pick="cp-ocrFile">上傳檢驗截圖</button>
           <button class="act" type="button" data-reset="childpugh">重設</button>
-          <button class="act" type="button" data-copy="childpugh" disabled>複製結果</button>
+          <button class="act" type="button" data-copy="childpugh" disabled>複製文字</button>
         </div>
       </div>
 
       <p class="rx-ocr" data-ocr="childpugh"><span class="rx-ocr-msg"></span></p>
+
+      <div class="date-field"><label for="cp-date">檢驗日期</label><input type="date" id="cp-date" autocomplete="off"></div>
 
       <div class="formula">
         <strong>五項評估指標：</strong>腹水、肝性腦病變、總膽紅素、白蛋白、凝血時間（PT 延長秒數或 INR）<br>
@@ -1521,9 +1533,11 @@ a.act{text-decoration:none;}
         <div class="panel-title">MELD-Na 末期肝病分數<small>Model for End-Stage Liver Disease（UNOS 2016）</small></div>
         <div class="panel-actions">
           <button class="act" type="button" data-reset="meld">重設</button>
-          <button class="act" type="button" data-copy="meld" disabled>複製結果</button>
+          <button class="act" type="button" data-copy="meld" disabled>複製文字</button>
         </div>
       </div>
+
+      <div class="date-field"><label for="meld-date">檢驗日期</label><input type="date" id="meld-date" autocomplete="off"></div>
 
       <div class="formula">
         <strong>MELD 公式：</strong>10 ×（0.957 × ln 肌酸酐 ＋ 0.378 × ln 膽紅素 ＋ 1.120 × ln INR ＋ 0.643）<br>
@@ -1606,9 +1620,11 @@ a.act{text-decoration:none;}
         <div class="panel-title">Glasgow-Blatchford 上消化道出血評分<small>Glasgow-Blatchford Bleeding Score</small></div>
         <div class="panel-actions">
           <button class="act" type="button" data-reset="gbs">重設</button>
-          <button class="act" type="button" data-copy="gbs" disabled>複製結果</button>
+          <button class="act" type="button" data-copy="gbs" disabled>複製文字</button>
         </div>
       </div>
+
+      <div class="date-field"><label for="gbs-date">檢驗日期</label><input type="date" id="gbs-date" autocomplete="off"></div>
 
       <div class="formula">
         <strong>評估項目：</strong>BUN、血色素（依性別）、收縮壓、心跳、黑便、暈厥、肝臟疾病、心臟衰竭<br>
@@ -1704,7 +1720,7 @@ a.act{text-decoration:none;}
           <button class="act primary" type="button" data-ocr-pick="lx-ocrFile">上傳檢驗截圖</button>
           <button class="act" type="button" data-rule="lipidrx">給付規定</button>
           <button class="act" type="button" data-reset="lipidrx">重設</button>
-          <button class="act" type="button" data-copy="lipidrx" disabled>複製結果</button>
+          <button class="act" type="button" data-copy="lipidrx" disabled>複製文字</button>
         </div>
       </div>
 
@@ -1853,7 +1869,7 @@ a.act{text-decoration:none;}
           <button class="act primary" type="button" data-ocr-pick="hb-ocrFile">上傳檢驗截圖</button>
           <button class="act" type="button" data-rule="hbvrx">給付規定</button>
           <button class="act" type="button" data-reset="hbvrx">重設</button>
-          <button class="act" type="button" data-copy="hbvrx" disabled>複製結果</button>
+          <button class="act" type="button" data-copy="hbvrx" disabled>複製文字</button>
         </div>
       </div>
 
@@ -1992,9 +2008,11 @@ a.act{text-decoration:none;}
         <div class="panel-title">Bristol Stool Scale 糞便型態量表<small>布里斯托糞便分類法</small></div>
         <div class="panel-actions">
           <button class="act" type="button" data-reset="bristol">重設</button>
-          <button class="act" type="button" data-copy="bristol" disabled>複製結果</button>
+          <button class="act" type="button" data-copy="bristol" disabled>複製文字</button>
         </div>
       </div>
+
+      <div class="date-field"><label for="bristol-date">評估日期</label><input type="date" id="bristol-date" autocomplete="off"></div>
 
       <p class="bristol-intro">點選最接近目前排便外觀的型態，右側會顯示說明與建議。型態依 Lewis 與 Heaton 原始量表的描述繪製。</p>
 

@@ -279,12 +279,40 @@
   /* ======================================================
      Copy result
      ====================================================== */
+  // 複製文字貼病歷用，一行摘要加日期（YT 2026-12-09 定案）：單純評估寫評估日期（預設當日、可改），
+  // 抽血類寫檢驗日期（截圖辨識帶入、可手改，沒填寫「檢驗日期未填」）。其餘自我評估照舊附當日與建議。
+  var COPY_DATE = {
+    bmi: ['bmi-date', '評估日期'], tdee: ['tdee-date', '評估日期'], bristol: ['bristol-date', '評估日期'],
+    fib4: ['fib-date', '檢驗日期'], rfactor: ['rf-date', '檢驗日期'], childpugh: ['cp-date', '檢驗日期'],
+    meld: ['meld-date', '檢驗日期'], gbs: ['gbs-date', '檢驗日期'], lipidrx: ['lx-date', '檢驗日期'], hbvrx: ['hb-date1', '檢驗日期']
+  };
+  function copyDate(tool){
+    var d = COPY_DATE[tool], el = d && $(d[0]);
+    if (!d) return '';
+    var v = el ? el.value : '';
+    if (!v && d[1] === '評估日期') v = today();
+    return v ? d[1] + ' ' + v : d[1] + '未填';
+  }
+  function copyLine(tool){
+    if (!COPY[tool]) return '';
+    if (COPY_DATE[tool]) return COPY[tool] + '（' + copyDate(tool) + '）';
+    return COPY[tool] + '（' + today() + '）' + (COPY_MORE[tool] ? '\n' + COPY_MORE[tool] : '');
+  }
+  // 評估日期預設當日；重設後也回到當日
+  function evalDatesToday(){
+    Object.keys(COPY_DATE).forEach(function(t){
+      var el = $(COPY_DATE[t][0]);
+      if (el && COPY_DATE[t][1] === '評估日期' && !el.value) el.value = today();
+    });
+  }
+  evalDatesToday();
+
   CD.querySelectorAll('[data-copy]').forEach(function(btn){
+    btn.dataset.label = btn.dataset.label || btn.textContent;
     btn.addEventListener('click', function(){
       var tool = btn.dataset.copy;
       if (!COPY[tool]) return;
-      // 附上日期，貼進病歷或帶去門診時才看得出是哪一天做的
-      copyText(COPY[tool] + '（' + today() + '）' + (COPY_MORE[tool] ? '\n' + COPY_MORE[tool] : ''), function(){
+      copyText(copyLine(tool), function(){
         btn.classList.add('done');
         btn.textContent = '已複製';
         setTimeout(function(){ btn.classList.remove('done'); btn.textContent = btn.dataset.label || '複製結果'; }, 1800);
@@ -346,6 +374,8 @@
       if (first) first.focus();
     });
   });
+  // 排在上面的重設之後：欄位清空後再把評估日期填回當日
+  CD.querySelectorAll('[data-reset]').forEach(function(btn){ btn.addEventListener('click', evalDatesToday); });
 
   /* ======================================================
      BMI
@@ -1106,9 +1136,9 @@
     var hasResult = isNum(ldl);
     if (hasResult) {
       COPY.lipidrx = '降血脂給付判定：' + lvName + (sexWarn ? '（' + (!s ? '性別' : '') + (!s && !isNum(age) ? '、' : '') + (!isNum(age) ? '年齡' : '') + '未填，年齡與 HDL-C 風險因子未計入）' : '') +
-        '｜LDL-C ' + rxFmt(ldl) + ($('lx-date').value ? '（' + $('lx-date').value + '）' : '') + '（目標 ' + goal + '）' +
+        '｜LDL-C ' + rxFmt(ldl) + '（目標 ' + goal + '）' +
         (isNum(ldl0) ? '｜前次 LDL-C ' + rxFmt(ldl0) + ($('lx-date0').value ? '（' + $('lx-date0').value + '）' : '') + (gapTxt ? '，' + gapTxt : '') : '') +
-        '｜表一 ' + RX_LABEL[t1] + '、表二 ' + RX_LABEL[t2] + '｜TG 藥物 ' + RX_LABEL[tgs];
+        '｜表一 ' + RX_LABEL[t1] + '、表二 ' + RX_LABEL[t2] + '、Ezetimibe ' + RX_LABEL[eze] + '、PCSK9 ' + RX_LABEL[pc] + '｜TG 藥物 ' + RX_LABEL[tgs];
       var drugNames = function(list){ return list.map(function(d){ return d[0] + ' ' + d[1]; }).join('；'); };
       COPY_MORE.lipidrx = [
         '起始 LDL-C ≥ ' + start + ' mg/dL，目標 LDL-C ' + goal + '，' + (needLS ? '給藥前需 3 至 6 個月生活型態改變' : '與藥物治療並行') + '。',
@@ -1272,10 +1302,12 @@
 
     if (hbsag) {
       COPY.hbvrx = 'B 肝用藥給付判定：' + head + '｜HBeAg ' + (e === 'P' ? '陽性' : e === 'N' ? '陰性' : '未選') +
-        (isNum(a1) ? '｜ALT ' + rxFmt(a1) + ($('hb-date1').value ? '（' + $('hb-date1').value + '）' : '') +
+        (isNum(a1) ? '｜ALT ' + rxFmt(a1) +
           (isNum(a2) ? '、前次 ' + rxFmt(a2) + ($('hb-date2').value ? '（' + $('hb-date2').value + '）' : '') : '') +
           (isNum(gapM) ? '，間隔 ' + gapM.toFixed(1) + ' 個月' : '') : '') +
-        '｜HBV DNA ' + (und ? '測不到' : (isNum(dnaRaw) ? rxFmt(dnaRaw) + ' IU/mL' : '－')) + '｜纖維化 ' + fLabel;
+        '｜HBV DNA ' + (und ? '測不到' : (isNum(dnaRaw) ? rxFmt(dnaRaw) + ' IU/mL' : '－')) + '｜纖維化 ' + fLabel +
+        '｜符合條件：' + (items.filter(function(i){ return i.st === 'yes' || i.st === 'part'; })
+          .map(function(i){ return i.title + (i.st === 'part' ? '（品項受限）' : ''); }).join('、') || '無');
       COPY_MORE.hbvrx =
         (items.length ? '逐條比對：\n' + items.map(function(i){
           return '・［' + (i.st === 'part' ? '受限' : RX_LABEL[i.st]) + '］' + i.title + '：' + plain(i.detail);
@@ -1387,7 +1419,7 @@
   function ocrSet(id, v){
     var el = $(id);
     if (!el || el.dataset.manual) return false;
-    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = String(v);
     el.classList.add('ocr-filled');
     var flag = el.closest('.flag'); if (flag) flag.classList.add('ocr-filled');
     el.dispatchEvent(new Event(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', { bubbles: true }));
@@ -1502,6 +1534,7 @@
     // 單次計算的工具：各項取最近一次有的數值，不是同一天的會標出日期
     fib4: function(groups){
       var r = ocrResult();
+      if (groups[0].date) r.put('fib-date', groups[0].date, '檢驗日期 ' + groups[0].date);
       [['age', 'fib-age', '年齡'], ['ast', 'fib-ast', 'AST'], ['alt', 'fib-alt', 'ALT'], ['plt', 'fib-plt', '血小板']].forEach(function(f){
         var x = ocrFirst(groups, f[0]);
         if (x) r.put(f[1], Math.round(x.val), f[2] + ' ' + Math.round(x.val) + ocrFrom(x, groups));
@@ -1511,6 +1544,7 @@
     },
     rfactor: function(groups){
       var r = ocrResult();
+      if (groups[0].date) r.put('rf-date', groups[0].date, '檢驗日期 ' + groups[0].date);
       [['alt', 'rf-alt', 'ALT'], ['alp', 'rf-alp', 'ALP'], ['altU', 'rf-alt-uln', 'ALT 正常上限'], ['alpU', 'rf-alp-uln', 'ALP 正常上限']].forEach(function(f){
         var x = ocrFirst(groups, f[0]);
         if (x) r.put(f[1], Math.round(x.val), f[2] + ' ' + Math.round(x.val) + ocrFrom(x, groups));
@@ -1520,6 +1554,7 @@
     },
     childpugh: function(groups){
       var r = ocrResult();
+      if (groups[0].date) r.put('cp-date', groups[0].date, '檢驗日期 ' + groups[0].date);
       [['bil', 'cp-bili', '總膽紅素', 'mg/dL', function(v){ return v < 2 ? 1 : v <= 3 ? 2 : 3; }],
        ['alb', 'cp-alb', '白蛋白', 'g/dL', function(v){ return v > 3.5 ? 1 : v >= 2.8 ? 2 : 3; }],
        ['inr', 'cp-pt', 'INR', '', function(v){ return v < 1.7 ? 1 : v <= 2.3 ? 2 : 3; }]].forEach(function(f){
@@ -2668,7 +2703,8 @@
       var lines = text.split(/\n+/).map(function(l){ return l.trim(); }).filter(Boolean);
       return ocrClean(OCR_READ[tool](text, lines));
     };
-    CALC_TEST.ocrApply = function(tool, v){ return OCR_APPLY[tool]([{ date: '', v: v }]); };
+    CALC_TEST.ocrApply = function(tool, v, date){ return OCR_APPLY[tool]([{ date: date || '', v: v }]); };
+    CALC_TEST.copyLine = copyLine;
     CALC_TEST.copy = function(tool){ return COPY[tool] || ''; };
     CALC_TEST.copyMore = function(tool){ return COPY_MORE[tool] || ''; };
     CALC_TEST.meldScore = meldScore;

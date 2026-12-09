@@ -63,6 +63,24 @@ t.has('GBS 畫面結果', T.copy('gbs'), 'Glasgow-Blatchford 10 分');
 run({'meld-cr': 2, 'meld-bili': 3, 'meld-inr': 1.5, 'meld-na': 130}, 'meld-na');
 t.has('MELD-Na 畫面結果', T.copy('meld'), 'MELD-Na 26');
 
+// 複製文字（2026-12-09 YT 定案）：一行摘要，結尾單純評估寫評估日期（預設當日），抽血類寫檢驗日期（沒填寫「未填」）
+const ymd = d=> d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+run({'fib-age': 50, 'fib-ast': 40, 'fib-alt': 40, 'fib-plt': 200, 'fib-date': ''}, 'fib-plt');
+t.eq('FIB-4 檢驗日期未填', T.copyLine('fib4'), 'FIB-4 = 1.58（不確定區間）｜年齡 50、AST 40、ALT 40、PLT 200 ×10⁹/L（檢驗日期未填）');
+doc.set({'fib-date': '2026-12-01'});
+t.eq('FIB-4 一行加檢驗日期', T.copyLine('fib4'), 'FIB-4 = 1.58（不確定區間）｜年齡 50、AST 40、ALT 40、PLT 200 ×10⁹/L（檢驗日期 2026-12-01）');
+run({height: 170, weight: 70}, 'weight');
+t.eq('BMI 評估日期預設當日、只有一行', T.copyLine('bmi'), 'BMI 24.2（體重過重）｜身高 170 cm、體重 70 kg｜標準體重範圍 53.5 至 69.4 kg（評估日期 ' + ymd(new Date()) + '）');
+doc.set({'bmi-date': '2026-11-30'});
+t.has('BMI 評估日期可改', T.copyLine('bmi'), '（評估日期 2026-11-30）');
+[['rfactor', 'rf-date'], ['childpugh', 'cp-date'], ['meld', 'meld-date'], ['gbs', 'gbs-date'], ['lipidrx', 'lx-date'], ['hbvrx', 'hb-date1'], ['tdee', 'tdee-date'], ['bristol', 'bristol-date']]
+  .forEach(([tool, id])=> t.eq(tool + ' 有日期欄位 ' + id, !!doc.getElementById(id), true));
+T.ocrApply('fib4', {age: 61, ast: 30, alt: 30, plt: 200}, '2026-11-20');
+t.eq('截圖辨識帶入 FIB-4 檢驗日期', doc.getElementById('fib-date').value, '2026-11-20');
+T.ocrApply('rfactor', {alt: 80, alp: 100}, '2026-11-21');
+t.eq('截圖辨識帶入 R factor 檢驗日期', doc.getElementById('rf-date').value, '2026-11-21');
+T.ocrApply('childpugh', {bil: 1, alb: 4, inr: 1}, '2026-11-22');
+t.eq('截圖辨識帶入 Child-Pugh 檢驗日期', doc.getElementById('cp-date').value, '2026-11-22');
 // 數值換算成分數：膽紅素 <2、2 至 3、>3；白蛋白 >3.5、2.8 至 3.5、<2.8；INR <1.7、1.7 至 2.3、>2.3
 const pts = v=> { ['cp-bili', 'cp-alb', 'cp-pt'].forEach(id=> { const e = doc.getElementById(id); e.value = ''; delete e.dataset.manual; }); T.ocrApply('childpugh', v); return ['cp-bili', 'cp-alb', 'cp-pt'].map(id=> doc.getElementById(id).value).join(''); };
 t.eq('分數：正常', pts({bil: 1.2, alb: 4.1, inr: 1.02}), '111');
@@ -90,6 +108,16 @@ const lx6w = lxHtml({'lx-dm': true, 'lx-ldl': 105, 'lx-statin': '6w'});
 t.has('statin 6 至 8 週：仍列 Zoliton 需滿 3 個月', lx6w, 'Zoliton');
 t.eq('statin 6 至 8 週：Zovastin、Livazebe 不再列需滿 3 個月', /Zovastin|Livazebe/.test(lx6w), false);
 t.has('PCSK9 符合時列出 inclisiran', lxHtml({'lx-dm': true, 'lx-ldl': 120, 'lx-event1y': true, 'lx-pcskPre': true}), 'inclisiran');
+
+// 血脂、B 肝的複製文字：一行、日期只在結尾
+const lxLine = (()=> { lx({'lx-dm': true, 'lx-ldl': 105}); doc.set({'lx-date': '2026-12-02'}); return T.copyLine('lipidrx'); })();
+t.eq('血脂一行、日期只在結尾', [lxLine.includes('\n'), lxLine.split('2026-12-02').length - 1, lxLine.endsWith('（檢驗日期 2026-12-02）')].join(), 'false,1,true');
+t.has('血脂列出 Ezetimibe 與 PCSK9 是否符合', lxLine, 'Ezetimibe ');
+run({'hb-hbsag': true, 'hb-eag': 'N', 'hb-alt1': 90, 'hb-uln': 40, 'hb-dna': 30000, 'hb-date1': '2026-12-03'}, 'hb-alt1');
+const hbLine = T.copyLine('hbvrx');
+t.eq('B 肝一行、日期只在結尾', [hbLine.includes('\n'), hbLine.split('2026-12-03').length - 1, hbLine.endsWith('（檢驗日期 2026-12-03）')].join(), 'false,1,true');
+t.has('B 肝列出符合的條件', hbLine, '符合條件：');
+
 
 // lab/lab.js：FIB-4 與 PREVENT
 const L = loadGlobals(['lab/lab.js'], ['ckFib4', 'ckPrevent']);
