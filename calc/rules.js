@@ -65,7 +65,7 @@ const RX_RULES = {
     title: 'B 型肝炎抗病毒藥物給付規定',
     code: '藥品給付規定 第 10 節 10.7.3',
     effective: '114 年 6 月 1 日（2025-06-01）',
-    checked: '2026-11-04',
+    checked: '2026-12-10',
     change: '114 年 6 月 1 日修訂 tenofovir alafenamide（Vemlidy）相關條文；本工具的品項限制（部分 entecavir、TDF 列名品項）依此版。',
     source: null,
     sections: [
