@@ -170,6 +170,7 @@ t.eq('calc/index.html 不再載入畫面', /mountView\(|<script src=/.test(entry
 const view = readT('calc/view.html');
 t.eq('view.html 不再有病人版頁首與 QR 彈窗', /id="qr-overlay"|id="qr-open"|class="header"/.test(view), false);
 t.eq('app.js 不再綁 QR 彈窗', /qr-overlay|qr-open/.test(readT('calc/app.js')), false);
+t.eq('app.js 不再有病人版分支（HUB）', /\bHUB\b/.test(readT('calc/app.js')), false);
 
 if(t.done()) process.exit(1);
 console.log('全部通過');

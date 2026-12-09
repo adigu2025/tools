@@ -20,8 +20,6 @@
     amber:{ color:'#B45A00', bg:'#FFF5E6' },
     red:{ color:'#C0392B', bg:'#FBEBE9' }
   };
-  // 工作台（載入 hub.css，會設 --calc-hub）：自我評估改成左邊作答、右邊即時結果；病人版維持一題一頁、作答完才出結果
-  var HUB = getComputedStyle(CD.host || CB).getPropertyValue('--calc-hub').trim() === '1';
   TONE.none = { color:'#8A867C', bg:'#FAF9F5' };
   var ASSESS = calcAssessSpecs();   // 題組資料在 calc/assess.js
   buildAssessments();
@@ -681,7 +679,7 @@
 
   bind(['tdee-sex','tdee-age','tdee-height','tdee-weight','tdee-activity'], calcTDEE);
 
-  // 衛教重點的標題可收合（工作台預設收合，病人版一律展開）
+  // 衛教重點的標題可收合（預設收合）
   CD.querySelectorAll('.edu-head').forEach(function(h){
     h.addEventListener('click', function(){
       h.parentElement.classList.toggle('open');
@@ -2127,7 +2125,7 @@
       panel.tabIndex = 0;
       panel.hidden = true;
       panel.dataset.summary = '1';
-      if (HUB && (spec.kind === 'quiz' || spec.kind === 'check')) panel.classList.add('as-split');
+      if (spec.kind === 'quiz' || spec.kind === 'check') panel.classList.add('as-split');
       panel.innerHTML =
         '<div class="panel-head">' +
           '<div class="panel-title">' + esc(spec.title) + '<small>' + esc(spec.sub) + '</small></div>' +
@@ -2144,8 +2142,8 @@
       main.insertBefore(panel, $('summary-zone'));
 
       RESETTERS[spec.id] = function(){ startModule(spec); };
-      // 工作台：點右側作答紀錄的某一題，左邊跳回那一題修改
-      if (HUB && spec.kind === 'quiz') {
+      // 點右側作答紀錄的某一題，左邊跳回那一題修改
+      if (spec.kind === 'quiz') {
         panel.querySelector('.assess-result').addEventListener('click', function(e){
           var row = e.target.closest('[data-q]');
           if (!row) return;
@@ -2264,7 +2262,7 @@
     var body = $(spec.id + '-body');
     body.innerHTML =
       '<div class="progress-track"><div class="progress-fill" style="width:' +
-        (HUB ? st.picked.filter(function(v){ return v !== undefined; }).length : st.idx) / spec.qs.length * 100 + '%"></div></div>' +
+        st.picked.filter(function(v){ return v !== undefined; }).length / spec.qs.length * 100 + '%"></div></div>' +
       '<div class="quiz-step">問題 ' + (st.idx + 1) + ' / ' + spec.qs.length + '</div>' +
       (q.tag ? '<div class="quiz-tag ' + (q.tagCls || '') + '">' + esc(q.tag) + '</div>' : '') +
       '<div class="quiz-q">' + esc(q.q) + '</div>' +
@@ -2274,7 +2272,7 @@
       }).join('') + '</div>' +
       '<div class="quiz-nav">' +
         (st.idx > 0 ? '<button type="button" class="btn-ghost" data-prev>上一題</button>' : '') +
-        (HUB && last ? '' : '<button type="button" class="btn-main" data-next' +
+        (last ? '' : '<button type="button" class="btn-main" data-next' +
           (st.picked[st.idx] === undefined ? ' disabled' : '') + '>' +
           (last ? '查看評估結果' : '下一題') + '</button>') +
       '</div>';
@@ -2289,40 +2287,19 @@
         var nx = body.querySelector('[data-next]');
         if (nx) nx.disabled = false;
         saveState();
-        // 工作台：右邊結果即時更新，選完自動跳下一題
-        if (HUB) {
-          liveQuiz(spec);
-          if (!last) setTimeout(function(){ if (st.idx === parseInt(body.dataset.idx, 10)) { st.idx++; renderQuiz(spec); liveQuiz(spec); saveState(); } }, 200);
-        }
+        // 右邊結果即時更新，選完自動跳下一題
+        liveQuiz(spec);
+        if (!last) setTimeout(function(){ if (st.idx === parseInt(body.dataset.idx, 10)) { st.idx++; renderQuiz(spec); liveQuiz(spec); saveState(); } }, 200);
       });
     });
     body.dataset.idx = st.idx;
     var prev = body.querySelector('[data-prev]');
-    if (prev) prev.addEventListener('click', function(){ st.idx--; renderQuiz(spec); if (HUB) liveQuiz(spec); });
+    if (prev) prev.addEventListener('click', function(){ st.idx--; renderQuiz(spec); liveQuiz(spec); });
     var next = body.querySelector('[data-next]');
     if (next) next.addEventListener('click', function(){
       if (st.picked[st.idx] === undefined) return;
-      if (st.idx < spec.qs.length - 1) { st.idx++; renderQuiz(spec); if (HUB) liveQuiz(spec); saveState(); return; }
-      finishQuiz(spec);
+      if (st.idx < spec.qs.length - 1) { st.idx++; renderQuiz(spec); liveQuiz(spec); saveState(); }
     });
-  }
-
-  function finishQuiz(spec){
-    if (HUB) { liveQuiz(spec); return; }
-    var st = QSTATE[spec.id];
-    var total = st.scores.reduce(function(a, b){ return a + b; }, 0);
-    var g = spec.grade(total, st.scores);
-    $(spec.id + '-result').innerHTML = resultCard(
-      spec,
-      total + ' <span class="of">/ ' + spec.max + '</span>',
-      g.level, g.tone, esc(g.advice), g.extra
-    );
-    $(spec.id + '-body').hidden = true;
-
-    COPY[spec.id] = spec.title + '：' + total + ' / ' + spec.max + '（' + g.level + '）';
-    COPY_MORE[spec.id] = g.advice ? '建議：' + plain(g.advice) : '';
-
-    show(spec.id, true);
   }
 
   /* ---------- 勾選式 ---------- */
@@ -2351,11 +2328,9 @@
         btn.setAttribute('aria-pressed', at >= 0 ? 'false' : 'true');
         if (spec.requireOne) submit.disabled = st.chosen.length === 0;
         saveState();
-        // 工作台：勾選後右邊即時更新（內視鏡疑慮全部取消時清空）
-        if (HUB) {
-          if (spec.id === 'scope') { if (st.chosen.length) finishScope(spec); else { $(spec.id + '-result').innerHTML = ''; show(spec.id, false); } }
-          else finishMetsyn(spec);
-        }
+        // 勾選後右邊即時更新（內視鏡疑慮全部取消時清空）
+        if (spec.id === 'scope') { if (st.chosen.length) finishScope(spec); else { $(spec.id + '-result').innerHTML = ''; show(spec.id, false); } }
+        else finishMetsyn(spec);
       });
     });
     submit.addEventListener('click', function(){
@@ -2378,7 +2353,6 @@
         }).join('') + '</div>' +
         '<div class="notes" style="margin-top:8px;">' + esc(spec.note) + '</div>' +
       '</div>';
-    if (!HUB) $(spec.id + '-body').hidden = true;
 
     COPY[spec.id] = '內視鏡檢查疑慮：' + picked.map(function(g){ return g.tag + ' ' + g.label; }).join('、');
     COPY_MORE[spec.id] = '建議：\n' + picked.map(function(g){ return '・' + g.label + '：' + plain(g.solution); }).join('\n');
@@ -2420,21 +2394,17 @@
         '<strong>定期追蹤：</strong>每年抽血檢查血糖、血脂並量測腰圍</div></div>';
     }
 
-    var more = null;
-    if (HUB) {
-      var on = {};
-      st.chosen.forEach(function(i){ on[i] = 1; });
-      more = {
-        label: '符合的異常指標',
-        gauge: gaugeHtml(0, 6, count + .5, [{ to:1, tone:'green', name:'正常' }, { to:3, tone:'amber', name:'1 至 2 項：警訊' }, { to:6, tone:'red', name:'3 項以上：代謝症候群' }], [0, 1, 3, 5]),
-        after: '<div class="rc-chips">' + spec.items.map(function(it, i){
-          return '<span class="' + (on[i] ? 'on' : '') + '" title="' + esc(it.label) + '">' + ['腰圍', '血壓', '空腹血糖', '三酸甘油酯', 'HDL'][i] + '</span>'; }).join('') + '</div>'
-      };
-    }
+    var on = {};
+    st.chosen.forEach(function(i){ on[i] = 1; });
+    var more = {
+      label: '符合的異常指標',
+      gauge: gaugeHtml(0, 6, count + .5, [{ to:1, tone:'green', name:'正常' }, { to:3, tone:'amber', name:'1 至 2 項：警訊' }, { to:6, tone:'red', name:'3 項以上：代謝症候群' }], [0, 1, 3, 5]),
+      after: '<div class="rc-chips">' + spec.items.map(function(it, i){
+        return '<span class="' + (on[i] ? 'on' : '') + '" title="' + esc(it.label) + '">' + ['腰圍', '血壓', '空腹血糖', '三酸甘油酯', 'HDL'][i] + '</span>'; }).join('') + '</div>'
+    };
     $(spec.id + '-result').innerHTML = resultCard(
       spec, count + ' <span class="of">/ 5 項</span>', level, tone, esc(advice), extra, more
     );
-    if (!HUB) $(spec.id + '-body').hidden = true;
 
     COPY[spec.id] = '代謝症候群評估：' + count + ' / 5 項異常（' + level + '）' + (names ? '｜' + names : '');
     COPY_MORE[spec.id] = (advice ? '建議：' + plain(advice) : '') + (count >= 1 ?
@@ -2510,13 +2480,12 @@
           '<p class="field-err" hidden></p>' +
         '</div>' +
       '</div>' +
-      (HUB ? '<details class="side-info waist-how"><summary class="si-title">怎麼量腰圍（國民健康署）</summary><ol class="si-list">'
-           : '<div class="side-info waist-how"><div class="si-title">怎麼量腰圍（國民健康署）</div><ol class="si-list">') +
+      '<details class="side-info waist-how"><summary class="si-title">怎麼量腰圍（國民健康署）</summary><ol class="si-list">' +
         '<li>脫掉腰部衣物，自然站立，雙腳與肩同寬，雙手自然下垂</li>' +
         '<li>皮尺繞過腰部，高度在左右兩側<b>腸骨上緣與肋骨下緣的中間點</b></li>' +
         '<li>皮尺與地面保持水平，緊貼皮膚但不擠壓</li>' +
         '<li>維持正常呼吸，在<b>吐氣結束時</b>讀取數值</li>' +
-      '</ol>' + (HUB ? '</details>' : '</div>');
+      '</ol></details>';
     // 代謝症候群五項判定標準，放在結果旁邊（寬螢幕在右欄）
     var ref = document.createElement('div');
     ref.className = 'side-info waist-ref';
@@ -2546,10 +2515,10 @@
       $(spec.id + '-result').innerHTML = resultCard(
         spec, val + ' <span class="of">cm</span>',
         over ? '超標' : '正常範圍', tone, advice, '',
-        HUB ? {
+        {
           sub: (sex === 'male' ? '男性' : '女性') + '標準 &lt; ' + limit + ' cm，' + (over ? '超過 ' + gap + ' cm' : '還有 ' + gap + ' cm 的空間'),
           gauge: gaugeHtml(50, 130, val, [{ to:limit, tone:'green', name:'正常' }, { to:130, tone:'red', name:'腹部肥胖' }], [50, limit, 130])
-        } : null
+        }
       );
       COPY[spec.id] = '腰圍 ' + val + ' cm（' + (over ? '超標' : '正常範圍') +
                       '，' + (sex === 'male' ? '男性標準 < 90' : '女性標準 < 80') + ' cm）';
@@ -2624,7 +2593,7 @@
       setTimeout(function(){ btn.classList.remove('done'); btn.textContent = '複製全部'; }, 1800);
     });
   });
-  // 在工作台裡由工作台負責列印（只印臨床計算這一區）；病人版直接列印整頁
+  // 由工作台負責列印（只印臨床計算這一區）；沒有 CALC_PRINT 時（測試載入）才直接列印
   $('summary-print').addEventListener('click', function(){ (window.CALC_PRINT || window.print)(); });
 
   /* ======================================================
@@ -2679,8 +2648,7 @@
         QSTATE[spec.id] = st;
         if (st.idx >= spec.qs.length) { st.idx = spec.qs.length - 1; }
         renderQuiz(spec);
-        if (HUB) liveQuiz(spec);
-        else if ((data.copy || {})[spec.id]) finishQuiz(spec);
+        liveQuiz(spec);
       }
       if (spec.kind === 'check' && st.chosen && st.chosen.length) {
         QSTATE[spec.id] = st;
@@ -2692,7 +2660,7 @@
         });
         var submit = body.querySelector('[data-submit]');
         if (submit) submit.disabled = false;
-        if (HUB) { if (spec.id === 'scope') finishScope(spec); else finishMetsyn(spec); }
+        if (spec.id === 'scope') finishScope(spec); else finishMetsyn(spec);
       }
     });
     renderSummary();

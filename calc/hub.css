@@ -1,7 +1,7 @@
 /* 工作台載入臨床計算時才加上（見 ../index.html 的 mountCalc）：拿掉頁首頁尾、換成工作台色票與寬螢幕排版。
-   病人版（calc/index.html）不套用。 */
+   view.html 只在工作台裡用（病人版 2026-12-09 拿掉），這份一定會套用。 */
 /* 工作台裡由 .c-body 負責捲動，host 撐滿分頁；列印「已完成的評估」時改回一般排版，內容才不會被截斷 */
-:host{height:100%; position:relative; --calc-hub:1;}   /* app.js 依 --calc-hub 判斷是工作台，自我評估改用左右兩欄 */
+:host{height:100%; position:relative;}
 .c-body{position:absolute; inset:0; overflow:auto;}
 @media print{ :host{height:auto;} .c-body{position:static; overflow:visible;} }
 /* 配色：史萊哲林綠（主色）＋銀灰（輔色）的莫蘭迪色調，與工作台「臨床計算」分頁一致 */
@@ -373,7 +373,7 @@
 }
 @media (min-width:1100px){
   /* 左側目錄壓縮：目錄比工具內容高時，會拉低所有工具共用的倍率（字變小），所以列距收緊；
-     醫療人員提示在工作台內不需要（工作台只在診間使用），病人版照常顯示 */
+     醫療人員提示在工作台內不需要（工作台只在診間使用） */
   .tabs-wrap{padding:16px 12px 12px !important;}
   .tabs-wrap::before{padding-bottom:12px !important;}
   .group-btn{padding:7px 10px !important; margin-top:4px !important;}
@@ -712,7 +712,7 @@
    工作台只在診間使用：標題上方的副標、空白狀態的操作提示都不顯示，只留判讀說明與文獻附註 */
 .panel-title small{display:none !important;}
 .empty-hint p, #target-empty{display:none !important;}
-/* 2026-11-19：題組開頭的操作說明也不顯示（病人版不受影響） */
+/* 2026-11-19：題組開頭的操作說明也不顯示 */
 .tool-panel:not(#panel-metsyn):not(#panel-waist) .quiz-intro, .bristol-intro{display:none !important;}
 @media (min-width:1100px){
   /* 降血脂與 B 肝用藥：勾選題固定三欄，結果卡收緊，一個畫面放得下 */
