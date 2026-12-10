@@ -108,6 +108,7 @@ let CD = null, CB = null, calcReady = false;
 async function mountCalc(){
   const host = document.getElementById('calc-host');
   try{
+    await sharedReady;   // 心血管風險用 lab/lab.js 的 ckPrevent、ckTwcccc，還原狀態時就會算
     await mountView(host, BASE + 'calc/view.html', {
       css: [BASE + 'calc/hub.css', BASE + 'calc/dark.css'],
       onRoot: root=>{ CD = root; CB = root.getElementById('c-body'); },

@@ -271,7 +271,7 @@
   var COPY_DATE = {
     bmi: ['bmi-date', '評估日期'], tdee: ['tdee-date', '評估日期'], bristol: ['bristol-date', '評估日期'],
     fib4: ['fib-date', '檢驗日期'], rfactor: ['rf-date', '檢驗日期'], childpugh: ['cp-date', '檢驗日期'],
-    meld: ['meld-date', '檢驗日期'], gbs: ['gbs-date', '檢驗日期'], lipidrx: ['lx-date', '檢驗日期'], hbvrx: ['hb-date1', '檢驗日期']
+    meld: ['meld-date', '檢驗日期'], gbs: ['gbs-date', '檢驗日期'], lipidrx: ['lx-date', '檢驗日期'], cvrisk: ['cv-date', '檢驗日期'], hbvrx: ['hb-date1', '檢驗日期']
   };
   function copyDate(tool){
     var d = COPY_DATE && COPY_DATE[tool], el = d && $(d[0]);   // 評估工具在 COPY_DATE 定義前就會 show()
@@ -972,6 +972,78 @@
   };
 
   /* ======================================================
+     十年心血管風險：PREVENT 與 TwCCCC，算法在 ../lab/lab.js（ckPrevent、ckTwcccc），和健檢報告共用
+     ====================================================== */
+  var CV_NUMS = ['cv-age', 'cv-height', 'cv-weight', 'cv-sbp', 'cv-tc', 'cv-hdl', 'cv-ldl', 'cv-egfr', 'cv-a1c'];
+  var CV_FLAGS = ['cv-dm', 'cv-bptx', 'cv-statin', 'cv-cvd'];
+  var CV_CUT = 7.5;   // 2025 ACC/AHA 高血壓指引：PREVENT 10 年總心血管 ≥ 7.5% 為第 1 期高血壓開藥門檻（YT 2026-12-10 定案）
+  function cvPct(v){ return (Math.round(v * 1000) / 10).toFixed(1); }
+  function cvScale(v, c){ drawScale('cv-scale', [CV_CUT], [CV_CUT + '%'], v, c); }
+  function calcCV(){
+    var v = {}, bad = false;
+    CV_NUMS.forEach(function(id){ var x = num(id); if (x !== x) bad = true; v[id] = isNum(x) ? x : null; });
+    var sex = $('cv-sex').value, smoke = $('cv-smoke').value, msg = $('cv-msg');
+    var h = v['cv-height'], w = v['cv-weight'];
+    var I = { sexOk: !!sex, male: sex === 'M', age: v['cv-age'], tc: v['cv-tc'], hdl: v['cv-hdl'], ldl: v['cv-ldl'], sbp: v['cv-sbp'],
+      egfr: v['cv-egfr'], a1c: v['cv-a1c'], bmi: h && w ? w / Math.pow(h / 100, 2) : null,
+      smoke: smoke === 'Y', smokeSet: !!smoke, dm: $('cv-dm').checked, bptx: $('cv-bptx').checked, statin: $('cv-statin').checked, cvd: $('cv-cvd').checked };
+    var pv = bad ? {} : ckPrevent(I);
+    var none = function(text){ msg.textContent = text; msg.hidden = !text; show('cvrisk', false); cvScale(null); };
+    if (bad) return none('');
+    if (pv.na) return none(pv.na + '。');
+    if (pv.miss) {
+      var started = sex || smoke || CV_NUMS.some(function(id){ return v[id] != null; });
+      return none(started ? 'PREVENT 還缺：' + pv.miss.join('、') : '');
+    }
+    if (pv.range) return none('超出 PREVENT 適用範圍：' + pv.range.join('；'));
+    msg.hidden = true; msg.textContent = '';
+
+    var tw = ckTwcccc(I);
+    var cvd = +cvPct(pv.cvd10), high = cvd >= CV_CUT;
+    var color = high ? '#B45A00' : '#2E7D4F', bg = high ? '#FFF5E6' : '#E9F5EE', label = high ? '7.5% 以上' : '低於 7.5%';
+    paint('cvrisk', color, bg);
+    $('cv-score').textContent = cvPct(pv.cvd10) + '%';
+    $('cv-score').style.color = color;
+    var badge = $('cv-badge');
+    badge.textContent = label;
+    badge.style.background = bg; badge.style.color = color; badge.style.border = '1.5px solid ' + color;
+    $('cv-interp').textContent = '10 年 ASCVD（心肌梗塞與中風）' + cvPct(pv.ascvd10) + '%' +
+      (pv.hf10 != null ? '；心衰竭 ' + cvPct(pv.hf10) + '%' : '') + '。' +
+      (pv.cvd30 != null ? '\n30 年總心血管 ' + cvPct(pv.cvd30) + '%、ASCVD ' + cvPct(pv.ascvd30) + '%。' : '');
+    $('cv-detail').textContent = '模型：PREVENT ' + pv.model + '版' + (pv.model === '基本' ? '（填 HbA1c 改用加強版）' : '') + (pv.hfNa ? '；心衰竭未計算：' + pv.hfNa : '');
+    var twText, twShort;
+    if (tw.na) { twText = 'TwCCCC：' + tw.na.replace('TwCCCC ', '') + '。'; twShort = /35/.test(tw.na) ? 'TwCCCC 不適用（35 歲以上）' : 'TwCCCC 不適用'; }
+    else if (tw.miss) { twText = 'TwCCCC 還缺：' + tw.miss.join('、'); twShort = 'TwCCCC 缺 ' + tw.miss.join('、'); }
+    else { twShort = 'TwCCCC 10 年冠心病 ' + cvPct(tw.risk) + '%（' + tw.pts + ' 分）'; twText = twShort + '。'; }
+    $('cv-tw').textContent = twText;
+    cvScale(cvd, color);
+
+    var inputs = [(sex === 'M' ? '男' : '女') + ' ' + I.age, 'TC ' + I.tc, 'HDL ' + I.hdl];
+    if (I.ldl != null) inputs.push('LDL ' + I.ldl);
+    inputs.push('SBP ' + I.sbp + (I.bptx ? '（服降壓藥）' : ''));
+    if (I.dm) inputs.push('DM');
+    if (I.statin) inputs.push('服降血脂藥');
+    inputs.push(I.smoke ? '吸菸' : '不吸菸', 'eGFR ' + I.egfr);
+    if (I.a1c != null) inputs.push('HbA1c ' + I.a1c);
+    if (I.bmi != null) inputs.push('BMI ' + I.bmi.toFixed(1));
+    COPY.cvrisk = 'PREVENT 10 年總心血管 ' + cvPct(pv.cvd10) + '%、ASCVD ' + cvPct(pv.ascvd10) + '%；' + twShort + '｜' + inputs.join('、');
+    COPY_MORE.cvrisk = '';
+    CARD.cvrisk = { value: cvPct(pv.cvd10), grade: high ? 'high' : 'low', x: cvd, cuts: [CV_CUT],
+      second: '10 年 ASCVD（心肌梗塞與中風）' + cvPct(pv.ascvd10) + '%\n' + twShort,
+      inputs: [['性別年齡', (sex === 'M' ? '男' : '女') + ' ' + I.age + ' 歲'], ['收縮壓', I.sbp + ''], ['總膽固醇', I.tc + ''], ['HDL', I.hdl + ''], ['eGFR', I.egfr + '']] };
+    show('cvrisk', true);
+  }
+  bind(['cv-sex', 'cv-smoke'].concat(CV_NUMS), calcCV);
+  CV_FLAGS.forEach(function(id){ $(id).addEventListener('change', calcCV); });
+  RESETTERS.cvrisk = function(){
+    CV_NUMS.forEach(function(id){ fieldError(id, ''); $(id).value = ''; });
+    $('cv-sex').selectedIndex = 0; $('cv-smoke').selectedIndex = 0;
+    CV_FLAGS.forEach(function(id){ $(id).checked = false; });
+    calcCV();
+    $('cv-sex').focus();
+  };
+
+  /* ======================================================
      用藥給付判定：共用小工具
      ====================================================== */
   function ck(id){ var e = $(id); return !!(e && e.checked); }
@@ -1578,6 +1650,20 @@
       if (bil) r.put('hb-bil', bil.val, '總膽紅素 ' + bil.val + from(bil));
       var fs = ocrFirst(groups, 'fs');
       if (fs) r.put('hb-fs', fs.val, 'Fibroscan ' + fs.val + from(fs));
+      return r;
+    },
+    cvrisk: function(groups){
+      var r = ocrResult();
+      if (groups[0].date) r.put('cv-date', groups[0].date, '檢驗日期 ' + groups[0].date);
+      var sex = ocrFirst(groups, 'sex'), age = ocrFirst(groups, 'age');
+      if (sex) r.put('cv-sex', sex.val, '性別 ' + (sex.val === 'M' ? '男' : '女'));
+      if (age) r.put('cv-age', age.val, '年齡 ' + age.val);
+      [['tc', 'cv-tc', '總膽固醇', 0], ['hdl', 'cv-hdl', 'HDL', 0], ['ldl', 'cv-ldl', 'LDL', 0], ['egfr', 'cv-egfr', 'eGFR', 0], ['a1c', 'cv-a1c', 'HbA1c', 1]].forEach(function(f){
+        var x = ocrFirst(groups, f[0]);
+        if (!x) { if (f[0] !== 'a1c') r.miss.push(f[2]); return; }
+        var val = f[3] ? Math.round(x.val * 10) / 10 : Math.round(x.val);
+        r.put(f[1], val, f[2] + ' ' + val + ocrFrom(x, groups));
+      });
       return r;
     },
     // 單次計算的工具：各項取最近一次有的數值，不是同一天的會標出日期

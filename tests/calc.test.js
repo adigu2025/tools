@@ -132,6 +132,27 @@ const hbLine = T.copyLine('hbvrx');
 t.eq('B 肝一行、日期只在結尾', [hbLine.includes('\n'), hbLine.split('2026-12-03').length - 1, hbLine.endsWith('（檢驗日期 2026-12-03）')].join(), 'false,1,true');
 t.has('B 肝列出符合的條件', hbLine, '符合條件：');
 
+// 十年心血管風險（PREVENT 與 TwCCCC，算法在 lab/lab.js，不另寫）：preventr 範例病人，BMI 35 用 160 cm、89.6 kg
+// TwCCCC 手算：年齡 50 → 3、女 0、BMI 35 → 2、SBP 160 → 4、LDL 120 → 1、HDL 45 → 3、不吸菸 0，共 13 分 → 1.9%
+const cvBase = {'cv-sex': 'F', 'cv-age': 50, 'cv-tc': 200, 'cv-hdl': 45, 'cv-ldl': 120, 'cv-sbp': 160, 'cv-egfr': 90, 'cv-smoke': 'N',
+  'cv-height': 160, 'cv-weight': 89.6, 'cv-a1c': '', 'cv-bptx': true, 'cv-dm': true, 'cv-statin': false, 'cv-cvd': false, 'cv-date': ''};
+const cv = v=> { run(Object.assign({}, cvBase, v), 'cv-sbp'); return T.copyLine('cvrisk'); };
+t.eq('心血管風險一行（檢驗日期未填）', cv({}),
+  'PREVENT 10 年總心血管 14.7%、ASCVD 9.2%；TwCCCC 10 年冠心病 1.9%（13 分）｜女 50、TC 200、HDL 45、LDL 120、SBP 160（服降壓藥）、DM、不吸菸、eGFR 90、BMI 35.0（檢驗日期未填）');
+t.has('心血管風險檢驗日期', cv({'cv-date': '2026-12-01'}), '（檢驗日期 2026-12-01）');
+t.eq('心血管風險沒填檢驗日期，圖片不能按', (cv({}), T.imgOk('cvrisk')), 'need-date');
+t.eq('心血管風險填了檢驗日期，圖片可以按', (cv({'cv-date': '2026-12-01'}), T.imgOk('cvrisk')), 'ok');
+t.eq('心血管風險圖片主數值是 PREVENT 10 年總心血管', (cv({'cv-date': '2026-12-01'}), T.card('cvrisk').value), '14.7');
+t.has('心血管風險圖片第二行是 TwCCCC', T.card('cvrisk').second, 'TwCCCC');
+t.has('已有心血管疾病：次級預防不適用', (cv({'cv-cvd': true}), doc.getElementById('cv-msg').textContent), '次級預防');
+t.eq('已有心血管疾病：不能複製', T.copyLine('cvrisk'), '');
+t.has('30 歲：TwCCCC 不適用，PREVENT 照算', cv({'cv-age': 30}), 'TwCCCC 不適用（35 歲以上）');
+t.has('缺 LDL：PREVENT 照算、TwCCCC 寫缺值', cv({'cv-ldl': ''}), 'TwCCCC 缺 LDL');
+t.has('吸菸', cv({'cv-smoke': 'Y'}), '、吸菸、');
+T.ocrApply('cvrisk', {tc: 210, hdl: 50, ldl: 130, egfr: 85, a1c: 6.1}, '2026-11-23');
+t.eq('截圖辨識帶入心血管風險', ['cv-tc', 'cv-hdl', 'cv-ldl', 'cv-egfr', 'cv-a1c', 'cv-date'].map(id=> doc.getElementById(id).value).join(','), '210,50,130,85,6.1,2026-11-23');
+const cvOcr = T.ocrRead('cvrisk', 'Cholesterol 200 mg/dL\nHDL-C 45\nLDL-C 120\neGFR 90 mL/min/1.73m2\nHbA1c 6.1 %');
+t.eq('截圖文字讀出 eGFR 與 HbA1c', [cvOcr.egfr, cvOcr.a1c].join(','), '90,6.1');
 
 // lab/lab.js：FIB-4 與 PREVENT
 const L = loadGlobals(['lab/lab.js'], ['ckFib4', 'ckPrevent']);

@@ -575,6 +575,7 @@ a.act{text-decoration:none;}
   padding:15px 17px;margin-bottom:14px;
 }
 .rx-section-title{font-size:13.5px;font-weight:700;color:var(--teal-dark);margin-bottom:9px;letter-spacing:.2px;}
+.cv-msg{font-size:14px;color:var(--text);line-height:1.7;margin-top:8px;}
 .rx-hint{font-size:12px;color:var(--faint);margin-bottom:8px;line-height:1.7;}
 .flags{display:grid;grid-template-columns:1fr;gap:1px;margin-bottom:10px;}
 @media (min-width:760px){
@@ -883,6 +884,9 @@ a.act{text-decoration:none;}
       </button>
       <button class="tab" role="tab" id="tab-gbs" aria-controls="panel-gbs" aria-selected="false" tabindex="-1" data-tool="gbs">
         Glasgow-Blatchford<span class="tab-en">上消化道出血</span>
+      </button>
+      <button class="tab" role="tab" id="tab-cvrisk" aria-controls="panel-cvrisk" aria-selected="false" tabindex="-1" data-tool="cvrisk">
+        心血管風險<span class="tab-en">PREVENT／TwCCCC</span>
       </button>
       <button class="tab" role="tab" id="tab-lipidrx" aria-controls="panel-lipidrx" aria-selected="false" tabindex="-1" data-tool="lipidrx">
         降血脂給付<span class="tab-en">LDL／TG 健保判定</span>
@@ -1637,6 +1641,127 @@ a.act{text-decoration:none;}
       <div class="notes" style="margin-top:10px;">
         ※ BUN 原始切點為尿素 mmol/L（6.5、8、10、25），此處換算成台灣常用的 BUN mg/dL<br>
         ※ 參考：Blatchford O et al. Lancet 2000；Gralnek IM et al. ESGE Guideline, Endoscopy 2021（GBS 0 至 1 可門診處理）
+      </div>
+    </section>
+
+    <!-- ===================== 十年心血管風險（PREVENT／TwCCCC） ===================== -->
+    <section class="tool-panel" id="panel-cvrisk" role="tabpanel" aria-labelledby="tab-cvrisk" tabindex="0" hidden>
+      <div class="panel-head">
+        <div class="panel-title">十年心血管風險<small>AHA PREVENT／台灣 TwCCCC</small></div>
+        <div class="panel-actions">
+          <input type="file" id="cv-ocrFile" accept="image/*" multiple hidden>
+          <button class="act primary" type="button" data-ocr-pick="cv-ocrFile">上傳檢驗截圖</button>
+          <button class="act" type="button" data-reset="cvrisk">重設</button>
+          <button class="act" type="button" data-copy="cvrisk" disabled>複製文字</button>
+          <button class="act" type="button" data-copy-img="cvrisk" disabled>複製圖片</button>
+          <button class="act" type="button" data-print-img="cvrisk" disabled>列印</button>
+          <span class="img-need" data-img-need="cvrisk" hidden>請填檢驗日期</span>
+        </div>
+      </div>
+
+      <p class="rx-ocr" data-ocr="cvrisk"><span class="rx-ocr-msg"></span></p>
+
+      <div class="date-field"><label for="cv-date">檢驗日期</label><input type="date" id="cv-date" autocomplete="off"></div>
+
+      <div class="formula">
+        <strong>兩種算法：</strong>PREVENT（美國心臟學會 2023，30 至 79 歲，含腎功能與血糖）與 TwCCCC（台灣社區世代，35 歲以上，冠心病）<br>
+        <span class="unitline">只適用於還沒有心血管疾病的人；已有冠心病或中風屬次級預防，不用這兩種預測</span>
+      </div>
+
+      <div class="grid-4">
+        <div class="field">
+          <div class="field-head"><label for="cv-sex">性別</label></div>
+          <select id="cv-sex">
+            <option value="">未選擇</option>
+            <option value="M">男性</option>
+            <option value="F">女性</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="cv-age">年齡</label><span class="field-unit">歲</span></div>
+          <input type="number" id="cv-age" min="18" max="120" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="cv-height">身高</label><span class="field-unit">cm</span></div>
+          <input type="number" id="cv-height" min="100" max="230" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="cv-weight">體重</label><span class="field-unit">kg</span></div>
+          <input type="number" id="cv-weight" min="20" max="300" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="cv-sbp">收縮壓</label><span class="field-unit">mmHg</span></div>
+          <input type="number" id="cv-sbp" min="60" max="260" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="cv-smoke">吸菸</label></div>
+          <select id="cv-smoke">
+            <option value="">未選擇</option>
+            <option value="N">不吸菸</option>
+            <option value="Y">目前吸菸</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="cv-tc">總膽固醇</label><span class="field-unit">mg/dL</span></div>
+          <input type="number" id="cv-tc" min="50" max="600" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="cv-hdl">HDL</label><span class="field-unit">mg/dL</span></div>
+          <input type="number" id="cv-hdl" min="5" max="200" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="cv-ldl">LDL</label><span class="field-unit">mg/dL</span></div>
+          <input type="number" id="cv-ldl" min="10" max="500" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="cv-egfr">eGFR</label><span class="field-unit">mL/min/1.73m²</span></div>
+          <input type="number" id="cv-egfr" min="1" max="200" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="cv-a1c">HbA1c（選填）</label><span class="field-unit">%</span></div>
+          <input type="number" id="cv-a1c" min="3" max="20" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+      </div>
+      <div class="flags">
+        <label class="flag"><input type="checkbox" id="cv-dm">糖尿病</label>
+        <label class="flag"><input type="checkbox" id="cv-bptx">服用降血壓藥</label>
+        <label class="flag"><input type="checkbox" id="cv-statin">服用降血脂藥（statin）</label>
+        <label class="flag"><input type="checkbox" id="cv-cvd">已有冠心病、中風或周邊動脈疾病</label>
+      </div>
+
+      <div class="empty-hint" id="cvrisk-hint">
+        <p>填入性別、年齡、血壓與抽血數值後即時顯示結果</p>
+        <div class="cv-msg" id="cv-msg" hidden></div>
+      </div>
+
+      <div class="result" id="cvrisk-result" aria-live="polite">
+        <div style="display:flex;align-items:flex-start;gap:26px;flex-wrap:wrap;">
+          <div>
+            <div class="score-label">PREVENT 10 年總心血管風險</div>
+            <div class="score" id="cv-score">—</div>
+          </div>
+          <div style="flex:1;min-width:200px;">
+            <span class="badge" id="cv-badge" style="margin-bottom:7px;">—</span>
+            <div class="interp" id="cv-interp"></div>
+          </div>
+        </div>
+        <div class="detail-line" id="cv-detail"></div>
+        <div class="scale" id="cv-scale" data-min="0" data-max="30" data-tones="g,a" data-lo="0%" data-hi="≥ 30%" aria-hidden="true"></div>
+        <div class="detail-line" id="cv-tw"></div>
+      </div>
+
+      <div class="notes" style="margin-top:10px;">
+        ※ PREVENT：Khan SS et al. Circulation 2024；總心血管含冠心病、中風與心衰竭，ASCVD 不含心衰竭；有 HbA1c 時用加強版公式<br>
+        ※ TwCCCC：Chien KL et al. Int J Cardiol 2012；分數表依台灣心臟學會 2024 一級預防指引 Table 4，預測 10 年冠心病
       </div>
     </section>
 

@@ -111,7 +111,9 @@ function calcOcrParse(){
     bil: { re: /T[-.\s]?BIL\w*|Total\s*Bil\w*|Bilirubin\s*[,(]?\s*total|總膽紅素/ig, lo: 0.1, hi: 40 },
     alp: { re: /\bALP\b|\bAlk(?:aline)?[-.\s]*P(?:hos\w*)?\b|鹼性磷酸\S*/ig, lo: 5, hi: 5000 },
     alb: { re: /\bAlb(?:umin)?\b|白蛋白/ig, lo: 1, hi: 70, alb: true },
-    inr: { re: /\bINR\b/ig, lo: 0.5, hi: 15 }
+    inr: { re: /\bINR\b/ig, lo: 0.5, hi: 15 },
+    egfr: { re: /\be?GFR\b|估計?腎絲球\S*/ig, lo: 1, hi: 200 },
+    a1c: { re: /\bHb\s*A1c\b|\bA1c\b|糖化血色素/ig, lo: 3, hi: 20 }
   };
 
   // 同一行裡每個項目名稱後面那一段文字（到下一個項目名稱為止）
@@ -316,6 +318,11 @@ function calcOcrParse(){
     },
     childpugh: function(text, lines){
       return ocrPick(lines, ['bil', 'alb', 'inr']);
+    },
+    cvrisk: function(text, lines){
+      var v = ocrPick(lines, ['tc', 'hdl', 'ldl', 'egfr', 'a1c']);
+      v.sex = ocrSex(text); v.age = ocrAge(text);
+      return v;
     }
   };
 

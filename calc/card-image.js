@@ -88,6 +88,16 @@
         C: { label: 'C 級', tone: 'r', say: '肝臟功能明顯受損。' }
       }
     },
+    cvrisk: {
+      title: '十年心血管風險', en: 'PREVENT', kind: '檢驗結果說明', min: 0, max: 30, unit: '%',
+      kicker: '10 年總心血管風險',
+      what: '用年齡、膽固醇、血壓、血糖、腎功能、吸菸與用藥，估計未來 10 年發生心肌梗塞、中風或心衰竭的機會。',
+      ticks: [[7.5, '7.5%']],
+      grades: {
+        low:  { label: '低於 7.5%', tone: 'g', say: '心血管疾病機會低於 7.5%。' },
+        high: { label: '7.5% 以上', tone: 'a', say: '心血管疾病機會在 7.5% 以上。' }
+      }
+    },
     meld: {
       title: '末期肝病指數', en: 'MELD-Na', kind: '檢驗結果說明', min: 6, max: 40, equal: true, unit: '分',
       what: '用肌酸酐、膽紅素、INR 與鈉推算肝病的嚴重程度。',
@@ -176,7 +186,8 @@
         '</div>' +
         '<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;">' +
           '<div><p style="margin:0;font-family:' + SERIF + ';font-weight:900;font-size:25px;line-height:1.4;color:' + INK + ';">' + esc(d.say || g.say) + '</p>' +
-          '<p style="margin:8px 0 0;font-size:15px;color:' + SUB + ';">' + esc(spec.what) + '</p></div>' +
+          '<p style="margin:8px 0 0;font-size:15px;color:' + SUB + ';">' + esc(spec.what) + '</p>' +
+          (d.second ? '<p style="margin:10px 0 0;font-size:17px;font-weight:700;line-height:1.6;color:' + INK + ';">' + d.second.split('\n').map(esc).join('<br>') + '</p>' : '') + '</div>' +
           '<div>' + (spec.bar ? barHtml(d.parts) : scaleHtml(spec, d)) + '</div>' +
           '<div style="display:flex;gap:16px;">' + stats + '</div>' +
         '</div>' +
