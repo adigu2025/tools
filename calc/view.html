@@ -166,8 +166,14 @@ h1,h2,h3{font-weight:700;line-height:1.35;}
 .panel-title{font-size:17px;font-weight:700;color:var(--teal);}
 .panel-title small{display:block;font-size:12px;font-weight:500;color:var(--faint);letter-spacing:.3px;margin-top:2px;}
 .panel-actions{display:flex;gap:8px;}
-.date-field{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:14px;font-weight:600;color:var(--text);}
-.date-field input{width:auto;min-width:170px;}
+.date-field{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:14.5px;font-weight:600;color:var(--text);}
+/* 日期欄位不在 .field 裡，要自己套欄位外框與字級，否則是瀏覽器預設 13.3px，比旁邊的欄位小一號 */
+.date-field input{width:auto;min-width:190px;padding:9px 12px;
+  border:1.5px solid #D9E3E9;border-radius:var(--radius-sm);
+  font:inherit;font-size:16px;font-weight:400;color:var(--text);
+  background:var(--surface);outline:none;font-variant-numeric:tabular-nums;
+  transition:border-color .18s var(--ease),box-shadow .18s var(--ease);}
+.date-field input:focus{border-color:var(--teal);box-shadow:var(--ring);}
 .img-need{align-self:center;font-size:13px;font-weight:600;color:var(--red);}
 .act{
   border:1.5px solid var(--line);background:var(--surface);

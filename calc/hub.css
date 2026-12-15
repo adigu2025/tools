@@ -114,6 +114,9 @@
 }
 /* 原本偏小的字（欄位名稱、單位、英文副標）放大一級 */
 .field-head label{font-size:14.5px !important;}
+/* 日期欄位與工作台其他欄位同字級（數字欄 18px）；標籤與欄位標題同 14.5px */
+.date-field{font-size:14.5px !important;}
+.date-field input{font-size:17px !important; min-height:44px;}
 .field-unit{font-size:12.5px !important;}
 .field-err{font-size:13px !important;}
 .panel-title small{font-size:12.5px !important;}

@@ -143,7 +143,15 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
 .cv-arr{grid-area:arr; font-size:20px; color:var(--line-strong); text-align:right; transition:color .15s;}
 .cv-row:hover .cv-key, .cv-row:hover .cv-arr, .cv-row:focus-visible .cv-key{color:var(--dot-ink);}
 @media (max-width:1100px){
+  /* 1024 寬時「全部清除」超出右邊 8px，每一頁都多出橫向捲軸（2026-12-15）：頂端列間距與左右留白收窄 */
+  .hub-bar{gap:12px; padding:0 14px;}
   .hub-cover{grid-template-columns:1fr;}
+}
+/* 1010 寬以下（到 860 換兩列之前）英文字標放不下，900 寬時超出 100px：拿掉字標，左邊仍有 QR code */
+@media (max-width:1010px) and (min-width:861px){
+  .hub-brand{display:none;}
+}
+@media (max-width:1100px){
   .cv-keys{margin-top:8px;}
   .cv-row{grid-template-columns:2.6em minmax(0,1fr) 2em; grid-template-areas:"key title arr" "key desc arr" "key secs arr";}
 }
