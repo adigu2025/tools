@@ -123,7 +123,7 @@ const CATEGORIES = [
       { id:'lb06', name:'減重前評估', desc:'血糖、胰島素阻抗、肝腎功能、血脂、甲狀腺\n代碼 MAS', price:1200 },
       { id:'lb07', name:'糖尿病風險評估（含胰島素阻抗）', desc:'血糖、胰島素阻抗、腎功能、尿液白蛋白\n代碼 MAD', price:800 },
       { id:'lb08', name:'定量蛋白尿', desc:'尿液白蛋白與肌酸酐比值\n代碼 UAC', price:350 },
-      { id:'lb09', name:'缺鐵性貧血', desc:'血液常規、血清鐵、總鐵結合能力\n代碼 H16', price:800 },
+      { id:'lb09', name:'缺鐵性貧血', desc:'血液常規、血清鐵、總鐵結合能力\n代碼 H16', price:550 },
       { id:'lb10', name:'心血管健康', desc:'血糖、血脂、hs-CRP、同半胱胺酸、NT-proBNP\n代碼 MAC', price:2200 },
       { id:'lb11', name:'甲狀腺機能', desc:'T3、free T4、TSH\n代碼 15U', price:700 },
       { id:'lb12', name:'女性荷爾蒙', desc:'FSH、LH、E2、TSH、泌乳素、黃體素\n代碼 MAG', price:1500 },
