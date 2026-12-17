@@ -1602,7 +1602,8 @@
       if (prev) {
         if (prev.date) r.put('lx-date0', prev.date, '前次日期 ' + prev.date);
         LX_OCR.forEach(function(f){
-          if (f[0] in prev.v) r.put(f[1] + '0', prev.v[f[0]], '前次 ' + f[2] + ' ' + prev.v[f[0]]);
+          // 兩次辨識對不上時會刻意不帶入，前次缺的也要列出來，免得沒注意到空格
+          if (f[0] in prev.v) r.put(f[1] + '0', prev.v[f[0]], '前次 ' + f[2] + ' ' + prev.v[f[0]]); else r.miss.push('前次 ' + f[2]);
         });
       }
       return r;

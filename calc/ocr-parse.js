@@ -19,7 +19,10 @@ function calcOcrParse(){
       .replace(/[x×X*]\s*10\s*(?:[\^"'`‘’“”*°]\s*|7\s*)?([39])\s*\/\s*([uµ]?L)\b/g, ' x10^$1/$2')
       .replace(/(?<![\d.xX×*])10\s*["'`‘’“”*°]\s*([39])\s*\/\s*([uµ]?L)\b/g, 'x10^$1/$2')
       .replace(/non[-\s]?HDL[-\s]?(?:C(?:holesterol)?)?/ig, ' NONHDL ')
-      .replace(/(?:T[-.\s]?CHO\w*|Chol\w*|TC)\s*\/\s*HDL\w*/ig, ' RATIO ')
+      // 「非高密度膽固醇」（non-HDL）含「高密度」三個字，2026-12-17 被當成 HDL，把 HDL 61 讀成 177
+      .replace(/非\s*高\s*密\s*度\S*/g, ' NONHDL ')
+      // 優品寫「Cho/HDL」（少一個 l），沒合併時 HDL 會讀到比值
+      .replace(/(?:T[-.\s]?CHO\w*|Cho\w*|TC)\s*\/\s*HDL\w*/ig, ' RATIO ')
       .replace(/LDL\s*\/\s*HDL\w*/ig, ' RATIO ')
       .replace(/\b(HDL|LDL)[-\s]*C(?:hol(?:esterol)?)?\b/ig, ' $1 ')
       .replace(/\bALT\s*[\/(]\s*S?GPT\s*\)?|\bS?GPT\s*[\/(]\s*ALT\s*\)?/ig, ' ALT ')
@@ -102,7 +105,9 @@ function calcOcrParse(){
   var OCR_KEYS = {
     tc:  { re: /\bTC\b|T[-.\s]?CHO(?:L)?\b|Total\s*Chol\w*|\bCholesterol\b|\bCHOL\b|總膽固醇/ig, lo: 50, hi: 800 },
     tg:  { re: /\bT\.?G\b|Triglycerides?|三酸甘油酯?/ig, lo: 10, hi: 5000 },
-    hdl: { re: /\bHDL\b|高密度/ig, lo: 5, hi: 200 },
+    hdl: { re: /\bHDL\b|(?<!非)高密度/ig, lo: 5, hi: 200 },
+    nonhdl: { re: /\bNONHDL\b/g, lo: 10, hi: 700 },   // 只拿來核對總膽固醇與 HDL，不帶入欄位
+    ratio: { re: /\bRATIO\b/g, lo: 1, hi: 20 },
     ldl: { re: /\bLDL\b|低密度/ig, lo: 5, hi: 500 },
     waist: { re: /腰\s*圍|Waist/ig, lo: 40, hi: 200 },
     alt: { re: /\bALT\b|\bS?GPT\b/ig, lo: 1, hi: 5000 },
@@ -133,6 +138,10 @@ function calcOcrParse(){
   // ↑ 常被認成「1」，夾在結果與參考值中間的單獨「1」當成旗標略過
   var OCR_UNIT = /I?U\s*\/\s*L\b|\bI?UL\b|\bIU\b|m?g\s*\/\s*[dm]?L\b|mmol\s*\/\s*L\b|10\s*\^?\s*[39]\s*\/\s*[uµ]?L|\/\s*[uµ]L\b/i;
   function ocrRow(seg){
+    // 參考值後面的括號說明（「<200 (DM;CVD<160)」「(見報告說明)」）裡的數字不是參考值。
+    // 2026-12-17 優品的總膽固醇 258 因此讀成 200（160 被當成參考值，200 被當成結果）。
+    // 只拿掉含文字的括號，「(<200)」這種只有數字的參考值括號保留
+    seg = seg.replace(/\([^()]*[A-Za-z一-鿿][^()]*\)/g, ' ');
     var u = seg.search(OCR_UNIT);
     if (u < 0) return null;
     var toks = seg.slice(0, u).match(/\d+(?:\.\d+)?(?:\s*[-–~～]\s*\d+(?:\.\d+)?)?/g);
@@ -168,8 +177,54 @@ function calcOcrParse(){
     return NaN;
   }
 
+  // a 是不是 b 少認幾位數的結果（17 之於 171、9 之於 95）：a 的數字依序都在 b 裡，且位數較少
+  function ocrDropped(a, b){
+    var x = String(a).replace('.', ''), y = String(b).replace('.', ''), j = 0;
+    if (x.length >= y.length) return false;
+    for (var i = 0; i < y.length && j < x.length; i++) if (y[i] === x[j]) j++;
+    return j === x.length;
+  }
+  // 同一項讀到不同數字時怎麼選：同一張截圖辨識兩次，數字常不一樣。
+  // 1. 有「結果、參考值、單位」排完整的列就只看這些列，否則看全部
+  // 2. 少認一位數的（17、9）換成同一項讀到的完整數字（171、95）；辨識常漏字，很少多出字
+  // 3. 剩一個數字就用；多個取出現最多次的；平手就不帶（寧可不帶，不可帶錯，2026-12-17 LDL 171 帶成 17）
+  function ocrVote(sure, loose){
+    var all = sure.concat(loose), pool = sure.length ? sure : loose;
+    if (!pool.length) return undefined;
+    pool = pool.map(function(v){
+      var longer = all.filter(function(w){ return ocrDropped(v, w); });
+      var top = longer.filter(function(w){ return !longer.some(function(z){ return ocrDropped(w, z); }); });
+      return top.length && top.every(function(w){ return w === top[0]; }) ? top[0] : v;
+    });
+    var n = {}, best = null, tie = false;
+    pool.forEach(function(v){ n[v] = (n[v] || 0) + 1; });
+    Object.keys(n).forEach(function(k){
+      if (best === null || n[k] > n[best]) { best = k; tie = false; }
+      else if (n[k] === n[best]) tie = true;
+    });
+    return tie ? undefined : parseFloat(best);
+  }
+  // 總膽固醇與 HDL 用報告上的 non-HDL（＝TC－HDL）或 TC/HDL 比值核對。
+  // 核對得上就用核對得上的那一組；報告有這兩項卻怎麼配都對不上，表示其中有讀錯的，兩項都不帶
+  function ocrLipidCheck(out, cand){
+    var nc = cand.nonhdl || [], rc = cand.ratio || [], tcs = cand.tc || [], hdls = cand.hdl || [];
+    if (!nc.length && !rc.length) return;
+    function ok(tc, hdl){
+      return nc.some(function(n){ return Math.abs(tc - hdl - n) <= 1; }) ||
+             rc.some(function(r){ return Math.abs(tc / hdl - r) <= 0.011; });
+    }
+    if ('tc' in out && 'hdl' in out && ok(out.tc, out.hdl)) return;
+    var good = [];
+    tcs.forEach(function(tc){ hdls.forEach(function(h){ if (ok(tc, h)) good.push([tc, h]); }); });
+    function only(i){ var u = good.map(function(p){ return p[i]; }); return u.every(function(x){ return x === u[0]; }) ? u[0] : undefined; }
+    if (good.length && only(0) !== undefined && only(1) !== undefined) { out.tc = only(0); out.hdl = only(1); return; }
+    if ('tc' in out && 'hdl' in out) { delete out.tc; delete out.hdl; }
+  }
+
   function ocrPick(lines, keys){
-    var out = {}, sure = {};
+    var check = keys.indexOf('tc') >= 0 && keys.indexOf('hdl') >= 0;
+    if (check) keys = keys.concat(['nonhdl', 'ratio']);
+    var out = {}, sure = {}, loose = {};
     function fix(k, v){
       var spec = OCR_KEYS[k];
       if (spec.plt && v > 2000) v = v / 1000;   // 以 /µL 表示的血小板換算成 ×10³/µL
@@ -177,22 +232,12 @@ function calcOcrParse(){
       if (spec.alb && (v < 1 || v > 7)) return NaN;
       return v >= spec.lo && v <= spec.hi ? v : NaN;
     }
-    function accept(k, v){
-      v = fix(k, v);
-      if (!isNaN(v) && !(k in out)) out[k] = v;
-    }
-    // 先找「結果、參考值、單位」排得完整的列；兩次辨識結果不同時取出現較多次的
+    function add(map, k, v){ v = fix(k, v); if (!isNaN(v)) (map[k] = map[k] || []).push(v); }
+    // 「結果、參考值、單位」排得完整的列
     lines.forEach(function(line){
-      ocrSegs(line, keys).forEach(function(s){
-        var row = ocrRow(s.seg), v = row ? fix(s.k, row.v) : NaN;
-        if (!isNaN(v)) (sure[s.k] = sure[s.k] || []).push(v);
-      });
+      ocrSegs(line, keys).forEach(function(s){ var row = ocrRow(s.seg); if (row) add(sure, s.k, row.v); });
     });
-    Object.keys(sure).forEach(function(k){
-      var n = {};
-      sure[k].forEach(function(v){ n[v] = (n[v] || 0) + 1; });
-      out[k] = sure[k].reduce(function(a, b){ return n[b] > n[a] ? b : a; });
-    });
+    // 每個項目名稱後面的第一個數字
     lines.forEach(function(line, li){
       var hits = [];
       keys.forEach(function(k){
@@ -206,14 +251,21 @@ function calcOcrParse(){
       hits.forEach(function(h, i){
         var seg = line.slice(h.e, i + 1 < hits.length ? hits[i + 1].s : undefined);
         var m = seg.match(OCR_NUM);
-        if (m) { accept(h.k, ocrVal(m[1])); got++; }
+        if (m) { add(loose, h.k, ocrVal(m[1])); got++; }
       });
       // 表格把名稱排成一列、數值在下一列：依順序對應
       if (!got && hits.length >= 2) {
         var next = (lines[li + 1] || '').match(/\d+(?:\.\d+)?/g) || [];
-        if (next.length >= hits.length) hits.forEach(function(h, i){ accept(h.k, parseFloat(next[i])); });
+        if (next.length >= hits.length) hits.forEach(function(h, i){ add(loose, h.k, parseFloat(next[i])); });
       }
     });
+    var cand = {};
+    keys.forEach(function(k){
+      var v = ocrVote(sure[k] || [], loose[k] || []);
+      cand[k] = (sure[k] || []).concat(loose[k] || []).filter(function(x, i, a){ return a.indexOf(x) === i; });
+      if (v !== undefined) out[k] = v;
+    });
+    if (check) { ocrLipidCheck(out, cand); delete out.nonhdl; delete out.ratio; }
     return out;
   }
 

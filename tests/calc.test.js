@@ -37,6 +37,42 @@ t.has('CP 9 分', cp(2, 2, 2, 2, 1), 'B 級'); t.has('CP 10 分', cp(2, 2, 2, 2,
  ['INR(PT) 1.03 11.2', 1.03], ['PT 11.5 9.4-12.5 sec\nPT INR 1.02 0.85-1.15', 1.02]]
   .forEach(([text, want])=> t.eq('INR：' + text.replace('\n', '／'), T.ocrRead('childpugh', text).inr, want));
 t.eq('PT/INR 只有秒數時不帶入', T.ocrRead('childpugh', 'PT/INR 11.5').inr, undefined);
+
+// 優品報告截圖實際辨識出的文字（兩種放大倍率各一次，只留檢驗列，不含病人資料）。2026-12-17 YT 回報血脂讀錯：
+// 第一張 HDL 61 讀成 177（「非高密度膽固醇」被當成 HDL）、LDL 171 讀成 17（其中一次少認一位數）；
+// 第二張總膽固醇 258 讀成 200（參考值「<200 (DM;CVD<160)」括號裡的 160 被當成參考值，200 被當成結果）
+const LX_A = `Cholesterol 總 膽固醇 238 ≦1
+Triglyceride ZE HHA 95 ≦150
+HDL-C 高 密度 膽固醇 61 >50
+LDL-C 低 密 度 膽固醇 171 ≦130
+Cho/HDL 血管 硬化 指數 3.90 ≦5.00
+Non-HDL-C 非 高 密度 膽固醇 177 ≦160
+Cholesterol 總 膽固醇 238 ≦200 mg/dL
+Triglyceride 三 發 甘油 脂 9 mg/dL
+HDL-C 高 密度 膽固醇 61 mg/dl
+LDL-C 低 密度 膽固醇 17 ≦130 mg/dL
+Cho/HDL 血管 硬化 指數 3.90 ≦5.00 Ratio
+Non-HDL-C 非 高 密度 膽固醇 177 ≦160 mg/dL`;
+const LX_B = `Cholesterol 總 膽固醇 258 tT <200 (DM;CVD<160) mg/dL
+Triglyceride 三 和 發 甘油 脂 119  《150 mg/dL
+HDL-C 高 密度 膽固醇 59 tt》50 mg/dl
+LDL-C 低 密度 膽固醇 _176 (了 人 1 《130 ( 見 報 告 說 明 ) mg/dL
+Cho/HDL 血管 硬化 指數 4. 37 <5.00 Ratio
+Non-HDL-C 非 高 密度 膽固醇 199 t <160 ( 見 報 告 說 明 ) mg/dL
+Cholesterol 總 膽固醇 258 ≦200 mg/dL
+Triglyceride 三 人 病 甘 油脂 119 ≦150 mg/dL
+HDL-C 高 密度 膽固醇 59 >50 mg/dl
+LDL-C 低 密度 膽固醇 176 ≦130 mg/dL
+Cho/HDL 血管 硬化 指數 4.37 ≦5.00 Ratio
+Non-HDL-C JE & F EE B&F 199 ≦160 mg/dL`;
+const lxv = text=> { const v = T.ocrRead('lipidrx', text); return ['tc', 'tg', 'hdl', 'ldl'].map(k=> v[k]).join(','); };
+t.eq('優品血脂截圖一（非高密度不是 HDL、少認一位數取完整的）', lxv(LX_A), '238,95,61,171');
+t.eq('優品血脂截圖二（參考值括號裡的數字不是結果）', lxv(LX_B), '258,119,59,176');
+t.eq('只有非高密度膽固醇時不帶 HDL', T.ocrRead('lipidrx', '非高密度膽固醇 177 <160 mg/dL').hdl, undefined);
+// 兩次辨識讀出不同數字、又無法用總膽固醇－HDL＝non-HDL 或 TC/HDL 比值核對時，寧可不帶，不可帶錯
+t.eq('兩次辨識不一致就不帶入', T.ocrRead('lipidrx', 'LDL-C 低密度膽固醇 128 <130 mg/dL\nLDL-C 低密度膽固醇 158 <130 mg/dL').ldl, undefined);
+t.eq('用 non-HDL 核對選出正確的 HDL', T.ocrRead('lipidrx', 'Cholesterol 238 <200 mg/dL\nHDL-C 61 >50 mg/dL\nHDL-C 81 >50 mg/dL\nNon-HDL-C 177 <160 mg/dL').hdl, 61);
+t.eq('總膽固醇與 HDL 對不上 non-HDL 和比值就都不帶', (v=> [v.tc, v.hdl].join(','))(T.ocrRead('lipidrx', 'Cholesterol 288 <200 mg/dL\nHDL-C 61 >50 mg/dL\nCho/HDL 3.90 <5.00 Ratio\nNon-HDL-C 177 <160 mg/dL')), ',');
 // MELD-Na（UNOS 2016）：預期值手算，MELD＝round(10 ×(0.957 ln Cr ＋ 0.378 ln Bil ＋ 1.120 ln INR ＋ 0.643))
 const md = (cr, b, i, na, dia)=> T.meldScore(cr, b, i, na, dia);
 t.eq('MELD 全部正常 → 6', md(1, 1, 1, 140).meldNa, 6);

@@ -261,6 +261,7 @@ const CATEGORIES = [
       { id:'lb_11005', name:'Transferrin 運鐵蛋白', price:400 },
       { id:'lb_11006', name:'Ferritin 鐵蛋白', price:400 },
       { id:'lb_11007', name:'Hb-EP 血紅素電泳', price:500 },
+      { id:'lb_11008', name:'Reticulocyte count 網狀紅血球計數', price:100 },
       { id:'lb_s11', type:'section', name:'電解質、重金屬檢查' },
       { id:'lb_12001', name:'Na 鈉', price:70 },
       { id:'lb_12002', name:'K 鉀', price:70 },
