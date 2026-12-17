@@ -67,20 +67,22 @@ function decode(m){const n=m.length,ver=(n-17)/4;let fb=0;
  const mode=parseInt(s.slice(0,4),2),len=parseInt(s.slice(4,12),2);const out=[];for(let i=0;i<len;i++)out.push(parseInt(s.slice(12+i*8,20+i*8),2));
  return {ec,mask:mk,fmtDist:best.d,ver,mode,len,text:Buffer.from(out).toString('utf8'),ecOk};}
 
-/* SVG：留白 2 格，三個定位角畫成圓角框（中心用品牌 Teal），其餘模組是圓角小方塊，顏色用品牌 Navy */
-const NAVY = '#152831', TEAL = '#3E6A7C', QUIET = 2;
+/* SVG：留白 2 格，三個定位角畫成圓角框，其餘模組填滿整格，全部用品牌 Navy。
+   2026-12-17 YT 覺得定位角中心的 Teal 怪：中心改 Navy（淺色中心掃描器認不出定位角，不可用淺灰）；
+   模組原本是 0.92 格的圓角小點，看起來顆粒粗，改成 1.02 格方塊互相疊一點，連成一片不留細縫。 */
+const NAVY = '#152831', QUIET = 2;
 function qrSvg(text, ec){
   const q = encode(text, ec), n = q.n, W = n + QUIET * 2, out = [];
   const inFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
   for(let r = 0; r < n; r++) for(let c = 0; c < n; c++) if(q.m[r][c] && !inFinder(r, c))
-    out.push(`<rect x="${c + QUIET + .04}" y="${r + QUIET + .04}" width=".92" height=".92" rx=".3"/>`);
+    out.push(`<rect x="${c + QUIET}" y="${r + QUIET}" width="1.02" height="1.02"/>`);
   const eye = (r, c) => { const x = c + QUIET, y = r + QUIET;
     return `<path fill="${NAVY}" fill-rule="evenodd" d="M${x+2} ${y}h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM${x+2.2} ${y+1}h2.6a1.2 1.2 0 0 1 1.2 1.2v2.6a1.2 1.2 0 0 1-1.2 1.2h-2.6a1.2 1.2 0 0 1-1.2-1.2v-2.6a1.2 1.2 0 0 1 1.2-1.2z"/>`
-      + `<rect fill="${TEAL}" x="${x+2}" y="${y+2}" width="3" height="3" rx=".9"/>`; };
+      + `<rect fill="${NAVY}" x="${x+2}" y="${y+2}" width="3" height="3" rx=".9"/>`; };
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W}" data-url="${text}" data-ver="${q.ver}" data-ec="${ec}" data-quiet="${QUIET}">`
     + `<rect width="${W}" height="${W}" fill="#fff"/>`
     + eye(0, 0) + eye(0, n - 7) + eye(n - 7, 0)
-    + `<g fill="${NAVY}">${out.join('')}</g></svg>\n`;
+    + `<g fill="${NAVY}" shape-rendering="crispEdges">${out.join('')}</g></svg>\n`;
 }
 /* 把 qrSvg 產生的 SVG 讀回 n×n 格子（定位角依標準位置補上），給檢查程式解碼 */
 function svgGrid(svg){
