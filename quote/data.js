@@ -128,7 +128,7 @@ const CATEGORIES = [
       { id:'lb11', name:'甲狀腺機能', desc:'T3、free T4、TSH\n代碼 15U', price:700 },
       { id:'lb12', name:'女性荷爾蒙', desc:'FSH、LH、E2、TSH、泌乳素、黃體素\n代碼 MAG', price:1500 },
       { id:'lb13', name:'婚前健檢', desc:'愛滋、梅毒、淋病、披衣菌、疱疹\n代碼 KKJ', price:3800 },
-      { id:'lb14', name:'傷口癒合力指標', desc:'白蛋白、鋅、鐵蛋白、維生素 D 等\n代碼 MAK', price:1500 },
+      { id:'lb14', name:'傷口癒合力指標', desc:'白蛋白、鋅、鐵蛋白、維生素 D 等\n代碼 MAK', price:3500 },
       { id:'lb15', name:'基礎腫瘤標記（女）', desc:'女性 7 項腫瘤標記', price:2500 },
       { id:'lb16', name:'完整腫瘤標記（女）', desc:'女性 11 項腫瘤標記', price:4000 },
       { id:'lb17', name:'基礎腫瘤標記（男）', desc:'男性 6 項腫瘤標記', price:2200 },
