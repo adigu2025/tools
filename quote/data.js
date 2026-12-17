@@ -53,6 +53,9 @@ C 型肝炎抗體`,
   lb08:`尿液白蛋白與肌酸酐比值（UACR）`,
   lb09:`血液常規與白血球分類
 血清鐵、總鐵結合能力（TIBC）`,
+  lb09b:`血液常規與白血球分類
+血清鐵、總鐵結合能力（TIBC）、鐵蛋白（Ferritin）
+肝功能 ALT、腎功能 肌酸酐`,
   lb10:`飯前血糖
 總膽固醇、三酸甘油酯、高密度及低密度膽固醇、膽固醇比值
 高敏感度 C 反應蛋白（hs-CRP）、同半胱胺酸
@@ -123,7 +126,8 @@ const CATEGORIES = [
       { id:'lb06', name:'減重前評估', desc:'血糖、胰島素阻抗、肝腎功能、血脂、甲狀腺\n代碼 MAS', price:1200 },
       { id:'lb07', name:'糖尿病風險評估（含胰島素阻抗）', desc:'血糖、胰島素阻抗、腎功能、尿液白蛋白\n代碼 MAD', price:800 },
       { id:'lb08', name:'定量蛋白尿', desc:'尿液白蛋白與肌酸酐比值\n代碼 UAC', price:350 },
-      { id:'lb09', name:'缺鐵性貧血', desc:'血液常規、血清鐵、總鐵結合能力\n代碼 H16', price:550 },
+      { id:'lb09', name:'缺鐵性貧血（基礎）', desc:'血液常規、血清鐵、總鐵結合能力\n代碼 H16', price:550 },
+      { id:'lb09b', name:'缺鐵性貧血（完整）', desc:'基礎版加鐵蛋白、肝腎功能\n代碼 MAF', price:800 },
       { id:'lb10', name:'心血管健康', desc:'血糖、血脂、hs-CRP、同半胱胺酸、NT-proBNP\n代碼 MAC', price:2200 },
       { id:'lb11', name:'甲狀腺機能', desc:'T3、free T4、TSH\n代碼 15U', price:700 },
       { id:'lb12', name:'女性荷爾蒙', desc:'FSH、LH、E2、TSH、泌乳素、黃體素\n代碼 MAG', price:1500 },
@@ -590,6 +594,7 @@ const PANEL_PARTS = {
   lb07:[P.acSugar,P.hba1c,P.insulin,P.bun,P.cr,P.microalb,P.ucr],
   lb08:[P.microalb,P.ucr],
   lb09:[P.cbc,P.dc,P.fe,P.tibc],
+  lb09b:[P.cbc,P.dc,P.fe,P.tibc,P.ferritin,P.alt,P.cr],
   lb10:[P.acSugar,P.tc,P.tg,P.hdl,P.ldl,P.hscrp,P.homocys,P.probnp,P.cpk],
   lb11:[P.t3,P.ft4,P.tsh],
   lb12:[P.fsh,P.lh,P.e2,P.tsh,P.prl,P.p4,P.chlaIgG],
