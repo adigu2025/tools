@@ -331,6 +331,10 @@ t.eq('代謝症候群截圖讀到 TG、HDL、HbA1c、性別', [msOcr.tg, msOcr.h
   t.eq('MASLD：亞洲 BMI 23 切點', [s.masld, s.conds.join('、')].join('|'), 'yes|BMI 23.5');
   s = ms({'ms-fatty': true, 'ms-glu': 90, 'ms-tg': 120, 'ms-hdl': 50, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-waist': 85, 'ms-height': 170, 'ms-weight': 60});
   t.eq('MASLD：五項都沒有，非 MASLD', s.masld, 'no');
+  s = ms({'ms-fatty': true, 'ms-glu': 90, 'ms-tg': 120, 'ms-hdl': 40, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-waist': 85, 'ms-height': 170, 'ms-weight': 60});
+  t.eq('MASLD：男性 HDL 剛好 40 算條件（共識用 ≦），代謝症候群不算（國健署用 <）', [s.masld, s.conds.join('、'), s.bad.indexOf('HDL') >= 0].join('|'), 'yes|HDL 40|false');
+  s = ms({'ms-fatty': true, 'ms-glu': 90, 'ms-tg': 120, 'ms-hdl': 50, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-waist': 85, 'ms-lipidtx': true});
+  t.eq('MASLD：服降血脂藥只列一次', s.conds.join('、'), '服降血脂藥');
   t.eq('MASLD 判定才顯示到 FIB-4 按鈕', (ms({'ms-fatty': true, 'ms-glu': 110}), M.doc.getElementById('ms-gofib').hidden), false);
   t.has('MASLD 沒算 FIB-4 時提示去算', M.doc.text('ms-fib'), '到 FIB-4 頁');
   M.run({'fib-age': 50, 'fib-ast': 40, 'fib-alt': 40, 'fib-plt': 200}, 'fib-plt');

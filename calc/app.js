@@ -1053,7 +1053,7 @@
      代謝症候群：國健署代謝症候群防治計畫（115-11-02 修正）五項，三項以上符合；腰圍未達標而 BMI ≧ 27 也算。
        服藥算該項異常是本院判讀方式（YT 2026-12-20 定案），國健署原文沒有寫用藥條件。
      MASLD：Rinella 2023 多學會共識，脂肪肝加任一項心血管代謝條件；BMI 亞洲切點 23、腰圍亞洲切點 90／80。
-       HDL 共識原文是「≤」或「<」未能核對原圖，暫與國健署同用「<」。
+       HDL 依共識用「≤」（男 ≦ 40、女 ≦ 50，或服降血脂藥），代謝症候群依國健署用「<」，兩者不同。
      ====================================================== */
   var MS_NUMS = ['ms-waist', 'ms-sbp', 'ms-dbp', 'ms-glu', 'ms-tg', 'ms-hdl', 'ms-a1c', 'ms-height', 'ms-weight'];
   var MS_FLAGS = ['ms-bptx', 'ms-dmtx', 'ms-lipidtx', 'ms-fatty'];
@@ -1096,9 +1096,10 @@
         on: I.dmtx || (I.glu != null && I.glu >= 100) || (I.a1c != null && I.a1c >= 5.7) ? true : (I.glu != null || I.a1c != null ? false : null), need: '空腹血糖或 HbA1c' },
       { name: '血壓', on: M[2].bad, need: '血壓' },
       { name: I.lipidtx ? '服降血脂藥' : 'TG ' + I.tg, on: M[3].bad, need: '三酸甘油酯' },
-      { name: 'HDL ' + I.hdl, on: M[4].bad, need: M[4].need }
+      { name: I.lipidtx ? '服降血脂藥' : 'HDL ' + I.hdl, on: I.lipidtx || (I.hdl != null && sexOk && I.hdl <= (male ? 40 : 50)) ? true : (I.hdl != null && sexOk ? false : null), need: M[4].need }
     ];
-    var conds = C.filter(function(c){ return c.on === true; }).map(function(c){ return c.name; });
+    var conds = C.filter(function(c){ return c.on === true; }).map(function(c){ return c.name; })
+      .filter(function(n, i, a){ return a.indexOf(n) === i; });   // 服降血脂藥同時算 TG 與 HDL，只列一次
     var mmiss = [];
     C.forEach(function(c){ if (c.on === null && mmiss.indexOf(c.need) < 0) mmiss.push(c.need); });
     var masld = !I.fatty ? 'off' : (conds.length ? 'yes' : (mmiss.length ? 'miss' : 'no'));

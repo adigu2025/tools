@@ -682,13 +682,16 @@ a.act{text-decoration:none;}
 .ov-list{display:flex;flex-direction:column;gap:8px;}
 .ov-card{
   display:block;width:100%;text-align:left;font:inherit;cursor:pointer;
-  border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:var(--radius-sm);
-  background:var(--surface);padding:10px 13px;transition:background .14s var(--ease);
+  border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--teal-soft);padding:10px 13px;transition:background .14s var(--ease),border-color .14s var(--ease);
 }
-.ov-card:hover{background:var(--surface-alt);}
-.ov-card.near{border-left-color:#B45A00;}
-.ov-card.other{border-left-color:var(--line);padding:8px 13px;}
-.ov-card.hbv{border-left-color:#B45A00;margin-bottom:6px;}
+/* 已判讀：不用左側色條，只用淺色底色（2026-12-20 定案）；其他兩段維持色條 */
+.ov-card:hover{border-color:var(--teal);}
+.ov-card.near,.ov-card.hbv,.ov-card.other{background:var(--surface);border-left:4px solid #B45A00;}
+.ov-card.near:hover,.ov-card.hbv:hover,.ov-card.other:hover{background:var(--surface-alt);border-color:var(--line);border-left-color:#B45A00;}
+.ov-card.other,.ov-card.other:hover{border-left-color:var(--line);}
+.ov-card.other{padding:8px 13px;}
+.ov-card.hbv{margin-bottom:6px;}
 .ov-name{display:block;font-size:14px;font-weight:700;color:var(--text);}
 .ov-text{display:block;font-size:13px;line-height:1.65;color:var(--text);margin-top:3px;}
 .ov-card.near .ov-text,.ov-card.hbv .ov-text{color:#8A4500;font-weight:600;}
@@ -2024,7 +2027,7 @@ a.act{text-decoration:none;}
 
       <div class="notes" style="margin-top:10px;">
         ※ 代謝症候群：國民健康署代謝症候群防治計畫（2026-11 修正）五項指標，有三項以上即符合；腰圍未達標但 BMI ≧ 27 也算腹部肥胖。服藥算異常為本院判讀方式：降血壓藥算血壓、糖尿病或降血糖藥算血糖、降血脂藥算三酸甘油酯<br>
-        ※ MASLD：Rinella ME et al. Hepatology 2023 多學會共識，脂肪肝加上任一項心血管代謝條件；BMI 用亞洲切點 23，腰圍用亞洲切點男 90、女 80 cm<br>
+        ※ MASLD：Rinella ME et al. Hepatology 2023 多學會共識，脂肪肝加上任一項心血管代謝條件；BMI 用亞洲切點 23，腰圍用亞洲切點男 90、女 80 cm；HDL 男 ≦ 40、女 ≦ 50 mg/dL（代謝症候群依國健署是「&lt;」）<br>
         ※ 判定為 MASLD 後依 AASLD 2023 先算 FIB-4 分流；有明顯飲酒時另考慮 MetALD 或酒精性肝病
       </div>
     </section>

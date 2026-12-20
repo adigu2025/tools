@@ -243,11 +243,16 @@
 :host([data-theme="dark"]) .ov-note{color:var(--text); background:var(--teal-soft);}
 :host([data-theme="dark"]) .ov-mode .act[aria-pressed="true"]{background:var(--teal); border-color:var(--teal); color:#292724;}
 :host([data-theme="dark"]) .ov-h{color:var(--teal-dark);}
-:host([data-theme="dark"]) .ov-card{border:1px solid var(--line); border-left:4px solid var(--teal); border-radius:var(--radius-sm); background:var(--surface);}
-:host([data-theme="dark"]) .ov-card:hover{background:var(--surface-alt);}
-:host([data-theme="dark"]) .ov-card.near{border-left-color:#ffa850;}
-:host([data-theme="dark"]) .ov-card.other{border-left-color:var(--line);}
-:host([data-theme="dark"]) .ov-card.hbv{border-left-color:#ffa850;}
+:host([data-theme="dark"]) .ov-card{border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--teal-soft);}
+:host([data-theme="dark"]) .ov-card:hover{border-color:var(--teal);}
+:host([data-theme="dark"]) .ov-card.near,
+:host([data-theme="dark"]) .ov-card.hbv,
+:host([data-theme="dark"]) .ov-card.other{background:var(--surface); border-left:4px solid #ffa850;}
+:host([data-theme="dark"]) .ov-card.near:hover,
+:host([data-theme="dark"]) .ov-card.hbv:hover,
+:host([data-theme="dark"]) .ov-card.other:hover{background:var(--surface-alt); border-color:var(--line); border-left-color:#ffa850;}
+:host([data-theme="dark"]) .ov-card.other,
+:host([data-theme="dark"]) .ov-card.other:hover{border-left-color:var(--line);}
 :host([data-theme="dark"]) .ov-name{color:var(--text);}
 :host([data-theme="dark"]) .ov-text{color:var(--text);}
 :host([data-theme="dark"]) .ov-card.near .ov-text,
