@@ -404,6 +404,8 @@ t.eq('代謝症候群截圖讀到 TG、HDL、HbA1c、性別', [msOcr.tg, msOcr.h
   t.eq('總覽：eGFR ≥ 60 不提示', K.T.overviewState().ckdHint, '');
 }
 
+// 開啟臨床計算預設停在臨床判讀第一項（檢驗總覽），2026-12-20 定案
+t.eq('預設分類是臨床判讀', (readT('calc/app.js').match(/var DEFAULT_GROUP = '(\w+)'/) || [])[1], 'calc');
 const viewHtml = readT('calc/view.html');
 t.eq('檢驗總覽排在臨床計算第一個', /id="tabs-calc"[^>]*>\s*<button[^>]*data-tool="overview"/.test(viewHtml), true);
 t.eq('總覽按鈕寫「複製病歷文字」', /data-ov-copy[^>]*>複製病歷文字</.test(viewHtml), true);

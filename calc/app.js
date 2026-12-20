@@ -34,9 +34,9 @@
     TOOL_GROUP[t.dataset.tool] = t.closest('.tabs').dataset.group;
   });
 
-  // 預設停在基本評估的第一項（BMI）。臨床判讀排在目錄最上方、直接顯示，
+  // 預設停在臨床判讀的第一項（檢驗總覽）。臨床判讀排在目錄最上方、直接顯示，
   // 不再收在「醫療人員工具」後面（2026-12-20 定案）
-  var DEFAULT_GROUP = 'basic';
+  var DEFAULT_GROUP = 'calc';
 
   // 分類旁的數字依實際項目數產生，增減工具不必再手改
   groupBtns.forEach(function(b){
