@@ -47,7 +47,7 @@ function moved(list,a,skip){
   return out;
 }
 function head(){return [].slice.call(document.querySelectorAll('.qr-btn, .hub-brand, .hub-tab')).filter(vis);}
-function calcNav(){return [].slice.call(CD.querySelectorAll('.group-btn, .tabs .tab, .staff-toggle')).filter(vis);}
+function calcNav(){return [].slice.call(CD.querySelectorAll('.group-btn, .tabs .tab')).filter(vis);}
 function zoom(){var c=CD.querySelector('.card');return c?String(c.style.zoom||getComputedStyle(c).zoom):'?';}
 async function ready(){
   for(var i=0;i<200;i++){
@@ -120,8 +120,6 @@ async function run(){
   }
   // 2. 臨床計算每個項目
   setView('calc');await tick(400);
-  var staff=CD.getElementById('staff-toggle');
-  if(staff&&staff.getAttribute('aria-expanded')!=='true'){staff.click();await tick(400);}
   var groups=[].slice.call(CD.querySelectorAll('.group-btn')).filter(vis);
   var z0=null;
   for(var g=0;g<groups.length;g++){

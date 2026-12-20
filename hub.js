@@ -482,24 +482,20 @@ function computeCalcZ(c){
   c.card.style.removeProperty("--fill-h");
   const panels = [...d.querySelectorAll('.tool-panel')];
   const saved = panels.map(p=> [p, p.hidden, p.classList.contains('active')]);
-  const notice = d.getElementById('staff-notice'), summary = d.getElementById('summary-zone');
-  const noticeHidden = notice ? notice.hidden : true, summaryHidden = summary ? summary.hidden : true;
+  const summary = d.getElementById('summary-zone');
+  const summaryHidden = summary ? summary.hidden : true;
   // 各分類的工具分頁列寬度不同，量測時換成該分類實際會出現的那一列
   const tabRows = [...d.querySelectorAll('.tabs[data-group]')];
   const tabRowsHidden = tabRows.map(r=> r.hidden);
-  const staffBtns = ['group-calc', 'group-altitude'].map(id=> d.getElementById(id)).filter(Boolean);
-  const staffBtnsHidden = staffBtns.map(b=> b.hidden);
-  staffBtns.forEach(b=> b.hidden = false);
   let z = Math.min(CALC_MAX_Z, Math.max(1, c.W / 1250));
 
   panels.filter(p=> !CALC_SCROLL_OK.has(p.id)).forEach(p=>{
     panels.forEach(x=>{ x.hidden = true; x.classList.remove('active'); });
     p.hidden = false; p.classList.add('active');
-    // 依工具所屬分類還原提示列；「已完成的評估」欄依面板的 data-summary（自我評估才有）
+    // 「已完成的評估」欄依面板的 data-summary（自我評估才有）
     const tab = d.getElementById('tab-' + p.id.replace('panel-', ''));
     const group = tab && tab.closest('.tabs') ? tab.closest('.tabs').dataset.group : '';
     tabRows.forEach(r=> r.hidden = r.dataset.group !== group);
-    if(notice) notice.hidden = group !== 'calc' && group !== 'altitude';
     if(summary) summary.hidden = !p.dataset.summary;
     // 結果區有的用行內 display:none、有的用 hidden 或 class 隱藏，一律以實際顯示狀態判斷，量完原樣還原
     const forced = [...p.querySelectorAll('.hub-out [id$="-result"]')]
@@ -522,10 +518,8 @@ function computeCalcZ(c){
   });
 
   saved.forEach(([p, h, a])=>{ p.hidden = h; p.classList.toggle('active', a); });
-  if(notice) notice.hidden = noticeHidden;
   if(summary) summary.hidden = summaryHidden;
   tabRows.forEach((r, i)=> r.hidden = tabRowsHidden[i]);
-  staffBtns.forEach((b, i)=> b.hidden = staffBtnsHidden[i]);
   return z;
 }
 

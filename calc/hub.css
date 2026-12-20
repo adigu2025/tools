@@ -38,9 +38,9 @@
     color:#1F1E1D; padding:0 10px 14px; margin:0 0 6px; border-bottom:2px solid #1F1E1D; order:0;}
   /* 分類按鈕與工具列交錯排列：分類 → 該分類的工具 → 下一個分類 */
   .group-bar{display:contents !important;}
-  #group-basic{order:1;} #tabs-basic{order:2;} #group-gi{order:3;} #tabs-gi{order:4;}
-  #group-meta{order:5;} #tabs-meta{order:6;} #staff-notice{order:7;}
-  #group-altitude{order:8;} #tabs-altitude{order:9;} #group-calc{order:10;} #tabs-calc{order:11;}
+  #group-calc{order:1;} #tabs-calc{order:2;} #group-basic{order:3;} #tabs-basic{order:4;}
+  #group-gi{order:5;} #tabs-gi{order:6;} #group-meta{order:7;} #tabs-meta{order:8;}
+  #group-altitude{order:9;} #tabs-altitude{order:10;}
   /* 分組標題比照 report 首頁目錄的組名（.ci-head）：宋體、加大字距、底下一條細線；選取的工具仍用白色小卡 */
   .group-btn{display:flex !important; align-items:center; gap:8px; width:100%; margin:6px 0 0 !important;
     padding:9px 10px !important; border:0 !important; border-bottom:1px solid #E6E3DA !important; border-radius:0 !important; text-align:left;
@@ -64,11 +64,6 @@
   .tab[aria-selected="true"] .tab-en{color:#6F6B63;}
   .tab[aria-selected="true"]::before{content:""; position:absolute; left:6px; top:11px; bottom:11px; width:3px;
     border-radius:2px; background:var(--teal);}
-  .staff-toggle{order:20; margin:12px 0 0 !important; padding:14px 10px 2px !important; border:0 !important;
-    border-top:1px solid #E6E3DA !important; border-radius:0; text-align:left; font-size:13px !important; color:#9C978C !important;}
-  .staff-toggle:hover{color:var(--teal-dark) !important;}
-  .staff-notice{margin:4px 2px 6px !important; padding:9px 11px !important; border:1px solid #F0DDBE !important; border-radius:8px;
-    font-size:12.5px !important; line-height:1.65 !important;}
 }
 /* 工具標題：襯線字、細分隔線，英文副標改成標題上方的小字 */
 .panel-head{border-bottom:1px solid #E6E3DA !important; align-items:center !important;}
@@ -375,16 +370,13 @@
   #stoolcolor-body .swatch-hint{font-size:clamp(12.5px, min(11cqh, 4.5cqw), 15px);}
 }
 @media (min-width:1100px){
-  /* 左側目錄壓縮：目錄比工具內容高時，會拉低所有工具共用的倍率（字變小），所以列距收緊；
-     醫療人員提示在工作台內不需要（工作台只在診間使用） */
+  /* 左側目錄壓縮：目錄比工具內容高時，會拉低所有工具共用的倍率（字變小），所以列距收緊 */
   .tabs-wrap{padding:16px 12px 12px !important;}
   .tabs-wrap::before{padding-bottom:12px !important;}
   .group-btn{padding:7px 10px !important; margin-top:4px !important;}
   .tab{padding:7px 12px 7px 16px !important; line-height:1.25 !important;}
   .tab[aria-selected="true"]::before{top:9px !important; bottom:9px !important;}
   .tabs{padding:0 0 6px !important;}
-  .staff-toggle{margin-top:8px !important; padding-top:10px !important;}
-  #staff-notice{display:none !important;}
 }
 @media (min-width:1100px){
   /* 文獻附註在右欄最下方，說明字級 */

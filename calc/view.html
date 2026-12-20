@@ -553,25 +553,6 @@ a.act{text-decoration:none;}
 .solution-body{font-size:13.5px;color:#53656F;line-height:1.9;}
 
 /* ==========================================================
-   醫療人員工具入口與提示
-   ========================================================== */
-.staff-toggle{
-  margin-left:auto;flex:0 0 auto;
-  font:inherit;font-size:12px;font-weight:600;
-  color:var(--faint);background:none;border:none;
-  padding:6px 2px 8px;cursor:pointer;white-space:nowrap;
-  border-bottom:2.5px solid transparent;
-  transition:color .16s var(--ease);
-}
-.staff-toggle:hover{color:var(--teal);}
-.staff-notice{
-  margin:0;padding:9px 20px 11px;
-  font-size:12px;line-height:1.75;color:var(--amber);
-  background:var(--amber-soft);
-  border-top:1px solid #F0DDBE;
-}
-
-/* ==========================================================
    用藥給付判定（降血脂／B 型肝炎）
    ========================================================== */
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px;}
@@ -791,8 +772,6 @@ a.act{text-decoration:none;}
 
   .group-bar{padding:8px 12px 0;}
   .group-btn{font-size:12.5px;margin-right:12px;}
-  .staff-toggle{font-size:12px;}
-  .staff-notice{padding:8px 14px 10px;font-size:12px;}
   .summary-head{gap:10px;}
   .privacy-note{font-size:12px;}
   .tabs{padding:9px 12px;gap:7px;}
@@ -854,7 +833,7 @@ a.act{text-decoration:none;}
 
   /* 自我評估：只印目前這一項的結果與下方彙整，不印題目、選項與操作按鈕 */
   .opt-list,.quiz-nav,.progress-track,.quiz-step,.quiz-q,.quiz-tag,.quiz-intro,
-  .check-list,.swatch-list,.staff-notice,.privacy-note{display:none!important;}
+  .check-list,.swatch-list,.privacy-note{display:none!important;}
   .result-card,.summary-item{break-inside:avoid;}
   .summary-zone{border-top:2px solid var(--teal);margin-top:18px;break-inside:auto;}
   .summary-empty{display:none!important;}
@@ -882,23 +861,20 @@ a.act{text-decoration:none;}
   <!-- ===================== TABS ===================== -->
   <div class="tabs-wrap">
     <div class="group-bar" role="tablist" aria-label="選擇工具分類" id="grouplist">
+      <button class="group-btn" role="tab" id="group-calc" aria-selected="false" tabindex="-1" data-group="calc">
+        臨床判讀<span class="group-count"></span>
+      </button>
       <button class="group-btn" role="tab" id="group-basic" aria-selected="true" data-group="basic">
-        基本評估<span class="group-count">3</span>
+        基本評估<span class="group-count"></span>
       </button>
       <button class="group-btn" role="tab" id="group-gi" aria-selected="false" tabindex="-1" data-group="gi">
-        腸胃與消化<span class="group-count">6</span>
+        腸胃與消化<span class="group-count"></span>
       </button>
       <button class="group-btn" role="tab" id="group-meta" aria-selected="false" tabindex="-1" data-group="meta">
-        代謝與體態<span class="group-count">3</span>
+        代謝與體態<span class="group-count"></span>
       </button>
-      <button class="group-btn" role="tab" id="group-altitude" aria-selected="false" tabindex="-1" data-group="altitude" hidden>
-        高山醫學<span class="group-count">1</span>
-      </button>
-      <button class="group-btn" role="tab" id="group-calc" aria-selected="false" tabindex="-1" data-group="calc" hidden>
-        臨床判讀<span class="group-count">5</span>
-      </button>
-      <button class="staff-toggle" type="button" id="staff-toggle" aria-expanded="false">
-        醫療人員工具
+      <button class="group-btn" role="tab" id="group-altitude" aria-selected="false" tabindex="-1" data-group="altitude">
+        高山醫學<span class="group-count"></span>
       </button>
     </div>
 
@@ -957,10 +933,6 @@ a.act{text-decoration:none;}
       </button>
     </div>
     <div class="tabs" role="tablist" aria-label="代謝與體態自我評估" id="tabs-meta" data-group="meta" hidden></div>
-
-    <p class="staff-notice" id="staff-notice" hidden>
-      以下為醫療人員判讀用的計算工具，數值需搭配病史與檢查結果由醫師解讀，請勿自行對照結論。
-    </p>
   </div>
 
   <main class="body">

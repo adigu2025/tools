@@ -34,20 +34,16 @@
     TOOL_GROUP[t.dataset.tool] = t.closest('.tabs').dataset.group;
   });
 
-  // 預設停在基本評估的第一項（BMI）。FIB-4、R Factor、Child-Pugh 這類
-  // 需要醫師解釋的判讀工具另外收在「臨床判讀」，避免病人誤讀存活率等數字
+  // 預設停在基本評估的第一項（BMI）。臨床判讀排在目錄最上方、直接顯示，
+  // 不再收在「醫療人員工具」後面（2026-12-20 定案）
   var DEFAULT_GROUP = 'basic';
-  var staffUnlocked = false;
 
-  function unlockStaff(){
-    if (staffUnlocked) return;
-    staffUnlocked = true;
-    $('group-calc').hidden = false;
-    $('group-altitude').hidden = false;
-    var toggle = $('staff-toggle');
-    toggle.hidden = true;
-    toggle.setAttribute('aria-expanded', 'true');
-  }
+  // 分類旁的數字依實際項目數產生，增減工具不必再手改
+  groupBtns.forEach(function(b){
+    var n = CD.querySelectorAll('.tabs[data-group="' + b.dataset.group + '"] .tab').length;
+    var c = b.querySelector('.group-count');
+    if (c) c.textContent = n;
+  });
 
   function switchGroup(group){
     groupBtns.forEach(function(b){
@@ -58,11 +54,7 @@
     CD.querySelectorAll('.tabs').forEach(function(row){
       row.hidden = row.dataset.group !== group;
     });
-    $('staff-notice').hidden = !STAFF_GROUPS[group];
   }
-
-  // 藏在「醫療人員工具」後面的分類
-  var STAFF_GROUPS = { altitude: 1, calc: 1 };
 
   /* 高山醫學：另一位醫師的原檔（calc/altitude.html）以 iframe 原樣嵌入，第一次打開才載入。
      iframe 高度填滿捲動區剩下的空間；卡片在工作台會被 zoom 放大，量到的是放大後的像素，要除回去。 */
@@ -115,19 +107,11 @@
     });
   });
 
-  $('staff-toggle').addEventListener('click', function(){
-    unlockStaff();
-    switchTool(firstToolOf('calc'));
-    $('group-calc').focus();
-  });
-
   var TOOLS = tabs.map(function(t){ return t.dataset.tool; });
 
   function switchTool(tool, opts){
     if (TOOLS.indexOf(tool) === -1) tool = firstToolOf(DEFAULT_GROUP) || TOOLS[0];
     opts = opts || {};
-    // 直接以錨點指向臨床工具時（例如醫師自己的書籤），一併展開該分類
-    if (STAFF_GROUPS[TOOL_GROUP[tool]]) unlockStaff();
     tabs.forEach(function(t){
       var on = t.dataset.tool === tool;
       t.setAttribute('aria-selected', on ? 'true' : 'false');
