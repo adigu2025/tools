@@ -291,6 +291,57 @@ t.eq('截圖辨識帶入 MELD 肌酸酐', doc.getElementById('meld-cr').value, '
   s = O.T.overview('HBsAg 陽性\nHBV DNA 2500 IU/mL');
   t.eq('總覽：報告有 HBsAg 出現 B 肝入口卡', s.hbv, true);
 }
+// 空腹血糖截圖讀取：只認明寫空腹（AC、飯前、空腹、FBS、FPG）的，飯後與尿糖不當成空腹血糖
+[['Glucose AC 112 mg/dL', 112], ['GLU-AC 98 70-99 mg/dL', 98], ['AC Sugar 105', 105], ['Sugar(AC) 126', 126],
+ ['飯前血糖 101 mg/dL', 101], ['空腹血糖 99', 99], ['FBS 130 mg/dL', 130], ['FPG 100', 100], ['Glucose (AC) 95 mg/dL', 95]]
+  .forEach(([text, want])=> t.eq('空腹血糖：' + text, T.ocrRead('mets', text).glu, want));
+[['Glucose PC 180 mg/dL'], ['飯後血糖 160'], ['Urine Glucose 100'], ['尿糖 (-)']]
+  .forEach(([text])=> t.eq('不是空腹血糖：' + text, T.ocrRead('mets', text).glu, undefined));
+const msOcr = T.ocrRead('mets', '性別 女 年齡 52\nGlucose AC 108 mg/dL\nTriglyceride 180 mg/dL\nHDL-C 45 mg/dL\nHbA1c 5.9 %');
+t.eq('代謝症候群截圖讀到 TG、HDL、HbA1c、性別', [msOcr.tg, msOcr.hdl, msOcr.a1c, msOcr.sex].join(','), '180,45,5.9,F');
+
+// 代謝症候群（國健署五項，三項以上）與 MASLD（脂肪肝＋任一項心血管代謝條件）
+{
+  const M = loadCalc();
+  const msBase = {'ms-sex': 'M', 'ms-waist': '', 'ms-sbp': '', 'ms-dbp': '', 'ms-glu': '', 'ms-tg': '', 'ms-hdl': '', 'ms-a1c': '',
+    'ms-height': '', 'ms-weight': '', 'ms-bptx': false, 'ms-dmtx': false, 'ms-lipidtx': false, 'ms-fatty': false};
+  const ms = v=> { M.run(Object.assign({}, msBase, v), 'ms-glu'); return M.T.mets() || {}; };
+  let s = ms({'ms-waist': 95, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-glu': 108, 'ms-tg': 180, 'ms-hdl': 50});
+  t.eq('代謝症候群：腰圍、血糖、TG 三項符合', [s.mets, s.bad.join('、')].join('|'), 'yes|腰圍、空腹血糖、三酸甘油酯');
+  t.has('代謝症候群複製文字', M.T.copy('mets'), '代謝症候群符合（3／5');
+  s = ms({'ms-waist': 85, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-glu': 108, 'ms-tg': 180, 'ms-hdl': 50});
+  t.eq('代謝症候群：兩項未達', s.mets, 'no');
+  s = ms({'ms-waist': 85, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-glu': 95, 'ms-tg': 120, 'ms-hdl': 50, 'ms-bptx': true, 'ms-dmtx': true, 'ms-lipidtx': true});
+  t.eq('代謝症候群：服藥算該項異常', [s.mets, s.bad.join('、')].join('|'), 'yes|空腹血糖、血壓、三酸甘油酯');
+  s = ms({'ms-waist': 85, 'ms-height': 160, 'ms-weight': 70, 'ms-glu': 108, 'ms-tg': 180});
+  t.eq('代謝症候群：腰圍未達但 BMI ≧ 27 算腹部肥胖', s.bad[0], '腰圍');
+  t.eq('BMI 顯示', M.doc.text('ms-bmi'), '27.3');
+  s = ms({'ms-glu': 108, 'ms-tg': 180});
+  t.eq('代謝症候群：兩項異常其他未填，尚無法判定', [s.mets, s.miss.join('、')].join('|'), 'miss|腰圍、血壓、HDL');
+  s = ms({'ms-sex': 'F', 'ms-waist': 82, 'ms-hdl': 48, 'ms-glu': 101});
+  t.eq('女性腰圍 80、HDL 50 的切點', s.bad.join('、'), '腰圍、空腹血糖、HDL');
+  s = ms({'ms-sex': '', 'ms-hdl': 45, 'ms-glu': 90});
+  t.eq('沒選性別：HDL 不判定', s.miss.indexOf('性別') >= 0, true);
+  // MASLD
+  s = ms({'ms-glu': 90, 'ms-tg': 120, 'ms-hdl': 50, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-waist': 85});
+  t.eq('沒勾脂肪肝不判定 MASLD', s.masld, 'off');
+  s = ms({'ms-fatty': true, 'ms-glu': 90, 'ms-tg': 120, 'ms-hdl': 50, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-waist': 85, 'ms-a1c': 5.8});
+  t.eq('MASLD：只有 HbA1c 5.8 也算血糖條件', [s.masld, s.conds.join('、')].join('|'), 'yes|HbA1c 5.8');
+  s = ms({'ms-fatty': true, 'ms-glu': 90, 'ms-tg': 120, 'ms-hdl': 50, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-height': 170, 'ms-weight': 68});
+  t.eq('MASLD：亞洲 BMI 23 切點', [s.masld, s.conds.join('、')].join('|'), 'yes|BMI 23.5');
+  s = ms({'ms-fatty': true, 'ms-glu': 90, 'ms-tg': 120, 'ms-hdl': 50, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-waist': 85, 'ms-height': 170, 'ms-weight': 60});
+  t.eq('MASLD：五項都沒有，非 MASLD', s.masld, 'no');
+  t.eq('MASLD 判定才顯示到 FIB-4 按鈕', (ms({'ms-fatty': true, 'ms-glu': 110}), M.doc.getElementById('ms-gofib').hidden), false);
+  t.has('MASLD 沒算 FIB-4 時提示去算', M.doc.text('ms-fib'), '到 FIB-4 頁');
+  M.run({'fib-age': 50, 'fib-ast': 40, 'fib-alt': 40, 'fib-plt': 200}, 'fib-plt');
+  t.has('MASLD 接上 FIB-4 中間值：安排彈性超音波', M.doc.text('ms-fib'), '彈性超音波');
+  // 總覽：共用欄位與病史推到代謝症候群頁
+  M.run({'ov-sex': 'F', 'ov-waist': 88, 'ov-sbp': 135, 'ov-dbp': 82, 'ov-htn': true, 'ov-lipidtx': true, 'ov-fatty': true}, 'ov-waist');
+  t.eq('總覽：腰圍、血壓推到代謝症候群頁', ['ms-sex', 'ms-waist', 'ms-sbp', 'ms-dbp'].map(id=> M.doc.getElementById(id).value).join(','), 'F,88,135,82');
+  t.eq('總覽：降血壓、降血脂、脂肪肝勾選推過去', ['ms-bptx', 'ms-lipidtx', 'ms-fatty'].map(id=> M.doc.getElementById(id).checked).join(), 'true,true,true');
+  t.eq('總覽：降血脂藥也推到心血管風險', M.doc.getElementById('cv-statin').checked, true);
+}
+
 const viewHtml = readT('calc/view.html');
 t.eq('檢驗總覽排在臨床計算第一個', /id="tabs-calc"[^>]*>\s*<button[^>]*data-tool="overview"/.test(viewHtml), true);
 t.eq('總覽按鈕寫「複製病歷文字」', /data-ov-copy[^>]*>複製病歷文字</.test(viewHtml), true);

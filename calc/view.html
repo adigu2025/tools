@@ -582,6 +582,13 @@ a.act{text-decoration:none;}
 }
 .rx-section-title{font-size:13.5px;font-weight:700;color:var(--teal-dark);margin-bottom:9px;letter-spacing:.2px;}
 .cv-msg{font-size:14px;color:var(--text);line-height:1.7;margin-top:8px;}
+.ms-table{width:100%;margin-top:14px;font-size:13px;}
+.ms-table td.ms-bad{color:#C0392B;font-weight:700;}
+.ms-table td.ms-ok{color:#2E7D4F;}
+.ms-table td.ms-miss{color:var(--text);}
+.ms-masld{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;}
+.ms-masld .badge{margin:4px 0 7px;}
+.ms-masld .interp{color:var(--text);}
 .rx-hint{font-size:12px;color:var(--faint);margin-bottom:8px;line-height:1.7;}
 .flags{display:grid;grid-template-columns:1fr;gap:1px;margin-bottom:10px;}
 @media (min-width:760px){
@@ -929,6 +936,9 @@ a.act{text-decoration:none;}
       <button class="tab" role="tab" id="tab-cvrisk" aria-controls="panel-cvrisk" aria-selected="false" tabindex="-1" data-tool="cvrisk">
         心血管風險<span class="tab-en">PREVENT／TwCCCC</span>
       </button>
+      <button class="tab" role="tab" id="tab-mets" aria-controls="panel-mets" aria-selected="false" tabindex="-1" data-tool="mets">
+        代謝症候群<span class="tab-en">MASLD 判定</span>
+      </button>
       <button class="tab" role="tab" id="tab-lipidrx" aria-controls="panel-lipidrx" aria-selected="false" tabindex="-1" data-tool="lipidrx">
         降血脂給付<span class="tab-en">LDL／TG 健保判定</span>
       </button>
@@ -1272,6 +1282,8 @@ a.act{text-decoration:none;}
         <label class="flag"><input type="checkbox" id="ov-smoke">目前吸菸</label>
         <label class="flag"><input type="checkbox" id="ov-cvd">已有冠心病、中風或周邊動脈疾病</label>
         <label class="flag"><input type="checkbox" id="ov-ckd">慢性腎臟病</label>
+        <label class="flag"><input type="checkbox" id="ov-lipidtx">服用降血脂藥</label>
+        <label class="flag"><input type="checkbox" id="ov-fatty">超音波有脂肪肝</label>
       </div>
       <p class="ov-note" id="ov-cvd-hint" hidden></p>
 
@@ -1896,6 +1908,124 @@ a.act{text-decoration:none;}
       <div class="notes" style="margin-top:10px;">
         ※ PREVENT：Khan SS et al. Circulation 2024；總心血管含冠心病、中風與心衰竭，ASCVD 不含心衰竭；有 HbA1c 時用加強版公式<br>
         ※ TwCCCC：Chien KL et al. Int J Cardiol 2012；分數表依台灣心臟學會 2024 一級預防指引 Table 4，預測 10 年冠心病
+      </div>
+    </section>
+
+    <!-- ===================== 代謝症候群與 MASLD ===================== -->
+    <section class="tool-panel" id="panel-mets" role="tabpanel" aria-labelledby="tab-mets" tabindex="0" hidden>
+      <div class="panel-head">
+        <div class="panel-title">代謝症候群與 MASLD<small>國健署代謝症候群判定／代謝功能障礙相關脂肪性肝病</small></div>
+        <div class="panel-actions">
+          <input type="file" id="ms-ocrFile" accept="image/*" multiple hidden>
+          <button class="act primary" type="button" data-ocr-pick="ms-ocrFile">上傳檢驗截圖</button>
+          <button class="act" type="button" data-reset="mets">重設</button>
+          <button class="act" type="button" data-copy="mets" disabled>複製文字</button>
+        </div>
+      </div>
+
+      <p class="rx-ocr" data-ocr="mets"><span class="rx-ocr-msg"></span></p>
+
+      <div class="date-field"><label for="ms-date">檢驗日期</label><input type="date" id="ms-date" autocomplete="off"></div>
+
+      <div class="grid-4">
+        <div class="field">
+          <div class="field-head"><label for="ms-sex">性別</label></div>
+          <select id="ms-sex">
+            <option value="">未選擇</option>
+            <option value="M">男性</option>
+            <option value="F">女性</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-waist">腰圍</label><span class="field-unit">cm</span></div>
+          <input type="number" id="ms-waist" min="40" max="200" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-sbp">收縮壓</label><span class="field-unit">mmHg</span></div>
+          <input type="number" id="ms-sbp" min="60" max="260" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-dbp">舒張壓</label><span class="field-unit">mmHg</span></div>
+          <input type="number" id="ms-dbp" min="30" max="160" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-glu">空腹血糖</label><span class="field-unit">mg/dL</span></div>
+          <input type="number" id="ms-glu" min="20" max="1000" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-tg">三酸甘油酯</label><span class="field-unit">mg/dL</span></div>
+          <input type="number" id="ms-tg" min="10" max="5000" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-hdl">HDL</label><span class="field-unit">mg/dL</span></div>
+          <input type="number" id="ms-hdl" min="5" max="200" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-a1c">HbA1c（選填）</label><span class="field-unit">%</span></div>
+          <input type="number" id="ms-a1c" min="3" max="20" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-height">身高（選填）</label><span class="field-unit">cm</span></div>
+          <input type="number" id="ms-height" min="100" max="230" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-weight">體重（選填）</label><span class="field-unit">kg</span></div>
+          <input type="number" id="ms-weight" min="20" max="300" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><span class="ov-bmi-label">BMI</span></div>
+          <p class="ov-bmi" id="ms-bmi">—</p>
+        </div>
+      </div>
+      <div class="flags" role="group" aria-label="用藥與超音波">
+        <label class="flag"><input type="checkbox" id="ms-bptx">服用降血壓藥</label>
+        <label class="flag"><input type="checkbox" id="ms-dmtx">糖尿病或服用降血糖藥</label>
+        <label class="flag"><input type="checkbox" id="ms-lipidtx">服用降血脂藥</label>
+        <label class="flag"><input type="checkbox" id="ms-fatty">超音波有脂肪肝</label>
+      </div>
+
+      <div class="empty-hint" id="mets-hint">
+        <p>填入性別、腰圍、血壓與抽血數值後即時顯示結果</p>
+      </div>
+
+      <div class="result" id="mets-result" aria-live="polite">
+        <div style="display:flex;align-items:flex-start;gap:26px;flex-wrap:wrap;">
+          <div>
+            <div class="score-label">代謝症候群（五項有三項以上）</div>
+            <div class="score" id="ms-score">—</div>
+          </div>
+          <div style="flex:1;min-width:200px;">
+            <span class="badge" id="ms-badge" style="margin-bottom:7px;">—</span>
+            <div class="interp" id="ms-interp"></div>
+          </div>
+        </div>
+        <table class="ref-table ms-table" id="ms-table">
+          <caption class="sr-only">代謝症候群五項判定</caption>
+          <thead><tr><th>項目</th><th>判定標準</th><th>本次</th></tr></thead>
+          <tbody id="ms-rows"></tbody>
+        </table>
+        <div class="ms-masld" id="ms-masld">
+          <div class="score-label">MASLD 判定</div>
+          <span class="badge" id="ms-mbadge">—</span>
+          <div class="interp" id="ms-minterp"></div>
+          <div class="interp" id="ms-fib"></div>
+          <button class="act" type="button" id="ms-gofib" hidden>到 FIB-4 計算</button>
+        </div>
+      </div>
+
+      <div class="notes" style="margin-top:10px;">
+        ※ 代謝症候群：國民健康署代謝症候群防治計畫（2026-11 修正）五項指標，有三項以上即符合；腰圍未達標但 BMI ≧ 27 也算腹部肥胖。服藥算異常為本院判讀方式：降血壓藥算血壓、糖尿病或降血糖藥算血糖、降血脂藥算三酸甘油酯<br>
+        ※ MASLD：Rinella ME et al. Hepatology 2023 多學會共識，脂肪肝加上任一項心血管代謝條件；BMI 用亞洲切點 23，腰圍用亞洲切點男 90、女 80 cm<br>
+        ※ 判定為 MASLD 後依 AASLD 2023 先算 FIB-4 分流；有明顯飲酒時另考慮 MetALD 或酒精性肝病
       </div>
     </section>
 

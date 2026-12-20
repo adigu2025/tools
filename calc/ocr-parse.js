@@ -124,7 +124,9 @@ function calcOcrParse(){
     egfr: { re: /\be?GFR\b|估計?腎絲球\S*/ig, lo: 1, hi: 200 },
     cr:  { re: /\bCreat?(?:inine)?\b|\bCREA\b|\bCr\b|肌酸酐/ig, lo: 0.1, hi: 20 },
     na:  { re: /\bNa\b|\bSodium\b|鈉/ig, lo: 100, hi: 180 },
-    a1c: { re: /\bHb\s*A1c\b|\bA1c\b|糖化血色素/ig, lo: 3, hi: 20 }
+    a1c: { re: /\bHb\s*A1c\b|\bA1c\b|糖化血色素/ig, lo: 3, hi: 20 },
+    // 空腹血糖只認明寫空腹的寫法；單寫 Glucose 可能是飯後或尿糖，不帶
+    glu: { re: /(?:Glucose|\bGLU|Sugar)\s*[-(（]?\s*A\.?C\b\.?[)）]?|\bA\.?C\.?\s*(?:Sugar|Glucose|GLU)\b|飯前血糖|空腹血糖|\bFBS\b|\bFPG\b/ig, lo: 20, hi: 1000 }
   };
 
   // 同一行裡每個項目名稱後面那一段文字（到下一個項目名稱為止）
@@ -379,6 +381,12 @@ function calcOcrParse(){
     },
     meld: function(text, lines){
       return ocrPick(lines, ['cr', 'bil', 'inr', 'na']);
+    },
+    // 代謝症候群與 MASLD：空腹血糖、TG、HDL、腰圍、HbA1c
+    mets: function(text, lines){
+      var v = ocrPick(lines, ['glu', 'tg', 'hdl', 'waist', 'a1c']);
+      v.sex = ocrSex(text); v.age = ocrAge(text);
+      return v;
     },
     cvrisk: function(text, lines){
       var v = ocrPick(lines, ['tc', 'hdl', 'ldl', 'egfr', 'a1c']);

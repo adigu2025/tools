@@ -274,7 +274,7 @@
   var COPY_DATE = {
     bmi: ['bmi-date', '評估日期'], tdee: ['tdee-date', '評估日期'], bristol: ['bristol-date', '評估日期'],
     fib4: ['fib-date', '檢驗日期'], rfactor: ['rf-date', '檢驗日期'], childpugh: ['cp-date', '檢驗日期'],
-    meld: ['meld-date', '檢驗日期'], gbs: ['gbs-date', '檢驗日期'], lipidrx: ['lx-date', '檢驗日期'], cvrisk: ['cv-date', '檢驗日期'], hbvrx: ['hb-date1', '檢驗日期']
+    meld: ['meld-date', '檢驗日期'], gbs: ['gbs-date', '檢驗日期'], lipidrx: ['lx-date', '檢驗日期'], cvrisk: ['cv-date', '檢驗日期'], mets: ['ms-date', '檢驗日期'], hbvrx: ['hb-date1', '檢驗日期']
   };
   function copyDate(tool){
     var d = COPY_DATE && COPY_DATE[tool], el = d && $(d[0]);   // 評估工具在 COPY_DATE 定義前就會 show()
@@ -1049,6 +1049,131 @@
   };
 
   /* ======================================================
+     代謝症候群（檢驗版）與 MASLD（2026-12-20）
+     代謝症候群：國健署代謝症候群防治計畫（115-11-02 修正）五項，三項以上符合；腰圍未達標而 BMI ≧ 27 也算。
+       服藥算該項異常是本院判讀方式（YT 2026-12-20 定案），國健署原文沒有寫用藥條件。
+     MASLD：Rinella 2023 多學會共識，脂肪肝加任一項心血管代謝條件；BMI 亞洲切點 23、腰圍亞洲切點 90／80。
+       HDL 共識原文是「≤」或「<」未能核對原圖，暫與國健署同用「<」。
+     ====================================================== */
+  var MS_NUMS = ['ms-waist', 'ms-sbp', 'ms-dbp', 'ms-glu', 'ms-tg', 'ms-hdl', 'ms-a1c', 'ms-height', 'ms-weight'];
+  var MS_FLAGS = ['ms-bptx', 'ms-dmtx', 'ms-lipidtx', 'ms-fatty'];
+  var MS_STATE = null;   // 給檢驗總覽與測試：{ mets: 'yes'|'no'|'miss', bad, miss, masld: 'yes'|'no'|'miss'|'off', conds, mmiss }
+  // 每一項回傳 true（異常）、false（正常）或 null（資料不足）
+  function msJudge(I){
+    var male = I.sex === 'M', sexOk = !!I.sex;
+    var waistBad = I.waist != null && sexOk ? I.waist >= (male ? 90 : 80) : null;
+    var bmiBad27 = I.bmi != null ? I.bmi >= 27 : null;
+    var M = [
+      { k: 'waist', name: '腰圍', rule: '男 ≧ 90、女 ≧ 80 cm，或 BMI ≧ 27',
+        bad: waistBad || bmiBad27 ? true : (waistBad === false ? false : null),
+        need: I.waist == null ? '腰圍' : (!sexOk ? '性別' : ''),
+        val: I.waist != null ? I.waist + ' cm' : (I.bmi != null ? 'BMI ' + I.bmi.toFixed(1) : '') },
+      { k: 'glu', name: '空腹血糖', rule: '≧ 100 mg/dL，或糖尿病、服降血糖藥',
+        bad: I.dmtx ? true : (I.glu != null ? I.glu >= 100 : null), need: '空腹血糖',
+        val: (I.glu != null ? I.glu + ' mg/dL' : '') + (I.dmtx ? (I.glu != null ? '；' : '') + '糖尿病或服降血糖藥' : '') },
+      { k: 'bp', name: '血壓', rule: '收縮壓 ≧ 130 或舒張壓 ≧ 85 mmHg，或服降血壓藥',
+        bad: I.bptx || (I.sbp != null && I.sbp >= 130) || (I.dbp != null && I.dbp >= 85) ? true : (I.sbp != null && I.dbp != null ? false : null),
+        need: I.sbp == null && I.dbp == null ? '血壓' : (I.sbp == null ? '收縮壓' : '舒張壓'),
+        val: (I.sbp != null || I.dbp != null ? (I.sbp != null ? I.sbp : '—') + '/' + (I.dbp != null ? I.dbp : '—') + ' mmHg' : '') + (I.bptx ? (I.sbp != null || I.dbp != null ? '；' : '') + '服降血壓藥' : '') },
+      { k: 'tg', name: '三酸甘油酯', rule: '≧ 150 mg/dL，或服降血脂藥',
+        bad: I.lipidtx ? true : (I.tg != null ? I.tg >= 150 : null), need: '三酸甘油酯',
+        val: (I.tg != null ? I.tg + ' mg/dL' : '') + (I.lipidtx ? (I.tg != null ? '；' : '') + '服降血脂藥' : '') },
+      { k: 'hdl', name: 'HDL', rule: '男 < 40、女 < 50 mg/dL',
+        bad: I.hdl != null && sexOk ? I.hdl < (male ? 40 : 50) : null,
+        need: I.hdl == null ? 'HDL' : '性別', val: I.hdl != null ? I.hdl + ' mg/dL' : '' }
+    ];
+    var bad = M.filter(function(m){ return m.bad === true; }), unk = M.filter(function(m){ return m.bad === null; });
+    var miss = [];
+    unk.forEach(function(m){ if (miss.indexOf(m.need) < 0) miss.push(m.need); });
+    var mets = bad.length >= 3 ? 'yes' : (bad.length + unk.length < 3 ? 'no' : 'miss');
+
+    // MASLD 五項心血管代謝條件
+    var waistA = I.waist != null && sexOk ? I.waist >= (male ? 90 : 80) : null;
+    var C = [
+      { name: I.bmi != null && I.bmi >= 23 ? 'BMI ' + I.bmi.toFixed(1) : '腰圍 ' + I.waist,
+        on: (I.bmi != null && I.bmi >= 23) || waistA ? true : ((I.bmi != null || waistA === false) ? false : null), need: '身高體重或腰圍' },
+      { name: I.dmtx ? '糖尿病或服降血糖藥' : (I.glu != null && I.glu >= 100 ? '空腹血糖 ' + I.glu : 'HbA1c ' + I.a1c),
+        on: I.dmtx || (I.glu != null && I.glu >= 100) || (I.a1c != null && I.a1c >= 5.7) ? true : (I.glu != null || I.a1c != null ? false : null), need: '空腹血糖或 HbA1c' },
+      { name: '血壓', on: M[2].bad, need: '血壓' },
+      { name: I.lipidtx ? '服降血脂藥' : 'TG ' + I.tg, on: M[3].bad, need: '三酸甘油酯' },
+      { name: 'HDL ' + I.hdl, on: M[4].bad, need: M[4].need }
+    ];
+    var conds = C.filter(function(c){ return c.on === true; }).map(function(c){ return c.name; });
+    var mmiss = [];
+    C.forEach(function(c){ if (c.on === null && mmiss.indexOf(c.need) < 0) mmiss.push(c.need); });
+    var masld = !I.fatty ? 'off' : (conds.length ? 'yes' : (mmiss.length ? 'miss' : 'no'));
+    return { items: M, bad: bad.map(function(m){ return m.name; }), miss: miss, mets: mets, masld: masld, conds: conds, mmiss: mmiss };
+  }
+  function msBadge(id, text, color, bg){
+    var b = $(id);
+    b.textContent = text; b.style.background = bg; b.style.color = color; b.style.border = '1.5px solid ' + color;
+  }
+  function calcMets(){
+    var v = {}, bad = false;
+    MS_NUMS.forEach(function(id){ var x = num(id); if (x !== x) bad = true; v[id] = isNum(x) ? x : null; });
+    var h = v['ms-height'], w = v['ms-weight'], bmi = h && w ? w / Math.pow(h / 100, 2) : null;
+    $('ms-bmi').textContent = bmi != null ? bmi.toFixed(1) : '—';
+    var I = { sex: $('ms-sex').value, waist: v['ms-waist'], sbp: v['ms-sbp'], dbp: v['ms-dbp'], glu: v['ms-glu'], tg: v['ms-tg'], hdl: v['ms-hdl'],
+      a1c: v['ms-a1c'], bmi: bmi, bptx: $('ms-bptx').checked, dmtx: $('ms-dmtx').checked, lipidtx: $('ms-lipidtx').checked, fatty: $('ms-fatty').checked };
+    var started = MS_NUMS.some(function(id){ return v[id] != null; }) || I.bptx || I.dmtx || I.lipidtx;
+    if (bad || !started) { MS_STATE = null; show('mets', false); return; }
+    var J = msJudge(I);
+    MS_STATE = J;
+
+    var G = { yes: ['#B45A00', '#FFF5E6', '符合代謝症候群'], no: ['#2E7D4F', '#E9F5EE', '未達代謝症候群'], miss: ['#3E6A7C', '#F2F6F7', '尚無法判定'] }[J.mets];
+    paint('mets', G[0], G[1]);
+    $('ms-score').textContent = J.bad.length + '／5 項';
+    $('ms-score').style.color = G[0];
+    msBadge('ms-badge', G[2], G[0], G[1]);
+    $('ms-interp').textContent = J.mets === 'yes' ? '異常：' + J.bad.join('、') + '。五項有三項以上異常即符合。' :
+      J.mets === 'no' ? (J.bad.length ? '異常：' + J.bad.join('、') + '。' : '五項都在標準內。') + '未達三項。' :
+      (J.bad.length ? '目前異常：' + J.bad.join('、') + '。' : '') + '還缺' + J.miss.join('、') + '，補齊才能判定。';
+    $('ms-rows').innerHTML = J.items.map(function(m){
+      var cls = m.bad === true ? 'ms-bad' : m.bad === false ? 'ms-ok' : 'ms-miss';
+      var txt = m.bad === true ? '異常' : m.bad === false ? '正常' : '缺' + m.need;
+      return '<tr' + (m.bad === true ? ' class="hit"' : '') + '><td>' + esc(m.name) + '</td><td>' + esc(m.rule) + '</td><td class="' + cls + '">' +
+        esc((m.val ? m.val + '，' : '') + txt) + '</td></tr>';
+    }).join('');
+
+    // MASLD 與 FIB-4 分流
+    var fib = CARD.fib4, fibText = '', mt = '';
+    var MG = { yes: ['#B45A00', '#FFF5E6', 'MASLD'], no: ['#3E6A7C', '#F2F6F7', '非 MASLD'], miss: ['#3E6A7C', '#F2F6F7', '尚無法判定'], off: ['#3E6A7C', '#F2F6F7', '未勾脂肪肝'] }[J.masld];
+    msBadge('ms-mbadge', MG[2], MG[0], MG[1]);
+    if (J.masld === 'off') mt = '超音波有脂肪肝時勾選，才判定 MASLD。';
+    else if (J.masld === 'yes') mt = '脂肪肝合併心血管代謝條件：' + J.conds.join('、') + '。\n需先排除其他肝病（B 肝、C 肝、藥物等）；有明顯飲酒時另考慮 MetALD 或酒精性肝病。';
+    else if (J.masld === 'no') mt = '有脂肪肝但五項心血管代謝條件都沒有，不符合 MASLD，請找其他原因。';
+    else mt = '還缺' + J.mmiss.join('、') + '，補齊才能判定。';
+    $('ms-minterp').textContent = mt;
+    if (J.masld === 'yes') {
+      if (fib) fibText = '下一步 FIB-4 ' + fib.value + '：' + (fib.grade === 'low' ? '低風險，1 至 3 年重算 FIB-4。' : '安排肝臟彈性超音波（FibroScan）進一步評估。');
+      else fibText = '下一步：到 FIB-4 頁計算肝纖維化風險（需年齡、AST、ALT、血小板）。';
+    }
+    $('ms-fib').textContent = fibText;
+    $('ms-fib').hidden = !fibText;
+    $('ms-gofib').hidden = J.masld !== 'yes';
+
+    var metsTxt = '代謝症候群' + (J.mets === 'yes' ? '符合' : J.mets === 'no' ? '未達' : '尚無法判定') + '（' + J.bad.length + '／5' +
+      (J.bad.length ? '：' + J.bad.join('、') : '') + (J.mets === 'miss' ? '；缺' + J.miss.join('、') : '') + '）';
+    var masldTxt = J.masld === 'yes' ? 'MASLD（' + J.conds.join('、') + '）' + (fib ? '，FIB-4 ' + fib.value : '') :
+      J.masld === 'no' ? '脂肪肝，非 MASLD' : J.masld === 'miss' ? '脂肪肝，MASLD 缺' + J.mmiss.join('、') : '';
+    COPY.mets = metsTxt + (masldTxt ? '；' + masldTxt : '');
+    COPY_MORE.mets = '';
+    show('mets', true);
+  }
+  bind(['ms-sex'].concat(MS_NUMS), calcMets);
+  MS_FLAGS.forEach(function(id){ $(id).addEventListener('change', calcMets); });
+  // FIB-4 算完會影響 MASLD 的下一步說明
+  bind(['fib-age', 'fib-ast', 'fib-alt', 'fib-plt'], function(){ if (MS_STATE) calcMets(); });
+  $('ms-gofib').addEventListener('click', function(){ switchTool('fib4'); });
+  RESETTERS.mets = function(){
+    MS_NUMS.forEach(function(id){ fieldError(id, ''); $(id).value = ''; });
+    $('ms-sex').selectedIndex = 0;
+    MS_FLAGS.forEach(function(id){ $(id).checked = false; });
+    calcMets();
+    $('ms-sex').focus();
+  };
+
+  /* ======================================================
      用藥給付判定：共用小工具
      ====================================================== */
   function ck(id){ var e = $(id); return !!(e && e.checked); }
@@ -1672,6 +1797,19 @@
       });
       return r;
     },
+    mets: function(groups){
+      var r = ocrResult();
+      if (groups[0].date) r.put('ms-date', groups[0].date, '檢驗日期 ' + groups[0].date);
+      var sex = ocrFirst(groups, 'sex');
+      if (sex) r.put('ms-sex', sex.val, '性別 ' + (sex.val === 'M' ? '男' : '女'));
+      [['glu', 'ms-glu', '空腹血糖', 0], ['tg', 'ms-tg', 'TG', 0], ['hdl', 'ms-hdl', 'HDL', 0], ['waist', 'ms-waist', '腰圍', 1], ['a1c', 'ms-a1c', 'HbA1c', 1]].forEach(function(f){
+        var x = ocrFirst(groups, f[0]);
+        if (!x) { if (f[0] !== 'a1c' && f[0] !== 'waist') r.miss.push(f[2]); return; }
+        var val = f[3] ? Math.round(x.val * 10) / 10 : Math.round(x.val);
+        r.put(f[1], val, f[2] + ' ' + val + ocrFrom(x, groups));
+      });
+      return r;
+    },
     // 單次計算的工具：各項取最近一次有的數值，不是同一天的會標出日期
     fib4: function(groups){
       var r = ocrResult();
@@ -1844,9 +1982,9 @@
      共用欄位與病史推到各工具的欄位（手動改過的不覆蓋）。結果分三段：
      已判讀（工具已算出結果）、還差一點（有抽血數值、缺 1 至 2 項）、其他（收合）。
      ====================================================== */
-  var OV_TOOLS = ['fib4', 'rfactor', 'childpugh', 'meld', 'cvrisk', 'lipidrx', 'gbs'];
+  var OV_TOOLS = ['fib4', 'rfactor', 'childpugh', 'meld', 'cvrisk', 'mets', 'lipidrx', 'gbs'];
   var OV_TITLE = { fib4: 'FIB-4 肝纖維化', rfactor: 'R Factor 肝損傷型態', childpugh: 'Child-Pugh 肝硬化分級',
-    meld: 'MELD-Na 肝硬化短期預後', cvrisk: '心血管風險', lipidrx: '降血脂給付', gbs: 'Glasgow-Blatchford 上消化道出血', hbvrx: 'B 肝判定' };
+    meld: 'MELD-Na 肝硬化短期預後', cvrisk: '心血管風險', mets: '代謝症候群與 MASLD', lipidrx: '降血脂給付', gbs: 'Glasgow-Blatchford 上消化道出血', hbvrx: 'B 肝判定' };
   var OV_REQ = {
     fib4: [['fib-age', '年齡'], ['fib-ast', 'AST'], ['fib-alt', 'ALT'], ['fib-plt', '血小板']],
     rfactor: [['rf-alt', 'ALT'], ['rf-alp', 'ALP'], ['rf-alt-uln', 'ALT 正常上限'], ['rf-alp-uln', 'ALP 正常上限']],
@@ -1856,7 +1994,7 @@
   };
   // 至少有一項抽血數值才算「還差一點」，只填了年齡、性別的不算
   var OV_LAB = { fib4: ['fib-ast', 'fib-alt', 'fib-plt'], rfactor: ['rf-alt', 'rf-alp'], childpugh: ['cp-bili', 'cp-alb', 'cp-pt'],
-    meld: ['meld-cr', 'meld-bili', 'meld-inr', 'meld-na'], cvrisk: ['cv-tc', 'cv-hdl', 'cv-egfr'], lipidrx: ['lx-tc', 'lx-tg', 'lx-hdl'] };
+    meld: ['meld-cr', 'meld-bili', 'meld-inr', 'meld-na'], cvrisk: ['cv-tc', 'cv-hdl', 'cv-egfr'], mets: ['ms-glu', 'ms-tg', 'ms-hdl'], lipidrx: ['lx-tc', 'lx-tg', 'lx-hdl'] };
   var OV_CVD_HINT = '已勾心血管疾病：請到降血脂給付頁補心血管細項（一年內心肌梗塞、多支血管阻塞等），起始值與目標才會正確。';
   var ovHbv = false, ovTouched = {}, ovMode = 'staff';
   ocrRecs.overview = []; ocrGen.overview = 0;
@@ -1913,12 +2051,16 @@
     var age = val('ov-age'), sex = val('ov-sex'), sbp = val('ov-sbp'), dbp = val('ov-dbp');
     if (age) ['fib-age', 'lx-age', 'cv-age', 'hb-age'].forEach(function(id){ ovSet(id, age); });
     if (sex) ['cv-sex', 'lx-sex', 'gbs-sex'].forEach(function(id){ ovSet(id, sex); });
-    if (val('ov-waist')) ovSet('lx-waist', val('ov-waist'));
-    if (sbp) ovSet('cv-sbp', sbp);
-    if (val('ov-height')) ovSet('cv-height', val('ov-height'));
-    if (val('ov-weight')) ovSet('cv-weight', val('ov-weight'));
-    ovSet('cv-dm', on('ov-dm')); ovSet('lx-dm', on('ov-dm'));
-    ovSet('cv-bptx', on('ov-htn')); ovSet('lx-htn', on('ov-htn'));
+    if (sex) ovSet('ms-sex', sex);
+    if (val('ov-waist')) { ovSet('lx-waist', val('ov-waist')); ovSet('ms-waist', val('ov-waist')); }
+    if (sbp) { ovSet('cv-sbp', sbp); ovSet('ms-sbp', sbp); }
+    if (dbp) ovSet('ms-dbp', dbp);
+    if (val('ov-height')) { ovSet('cv-height', val('ov-height')); ovSet('ms-height', val('ov-height')); }
+    if (val('ov-weight')) { ovSet('cv-weight', val('ov-weight')); ovSet('ms-weight', val('ov-weight')); }
+    ovSet('cv-dm', on('ov-dm')); ovSet('lx-dm', on('ov-dm')); ovSet('ms-dmtx', on('ov-dm'));
+    ovSet('cv-bptx', on('ov-htn')); ovSet('lx-htn', on('ov-htn')); ovSet('ms-bptx', on('ov-htn'));
+    ovSet('cv-statin', on('ov-lipidtx')); ovSet('ms-lipidtx', on('ov-lipidtx'));
+    ovSet('ms-fatty', on('ov-fatty'));
     // 病史沒勾視為不吸菸，心血管風險才不會一直缺「吸菸狀態」
     ovSet('cv-smoke', on('ov-smoke') ? 'Y' : 'N'); ovSet('lx-smoke', on('ov-smoke'));
     ovSet('cv-cvd', on('ov-cvd'));
@@ -1939,9 +2081,11 @@
   function ovState(){
     var s = { done: [], near: [], other: [], hbv: ovHbv, cvdHint: $('ov-cvd').checked ? OV_CVD_HINT : '' };
     OV_TOOLS.forEach(function(t){
-      if (COPY[t]) { s.done.push(t); return; }
+      // 代謝症候群還缺項目時不算已判讀（MASLD 已判定的除外）
+      var msOpen = t === 'mets' && MS_STATE && MS_STATE.mets === 'miss' && MS_STATE.masld !== 'yes' && MS_STATE.masld !== 'no';
+      if (COPY[t] && !msOpen) { s.done.push(t); return; }
       if (t === 'gbs') { s.other.push(t); return; }
-      var miss = t === 'cvrisk' ? (CV_MISS || []) :
+      var miss = t === 'cvrisk' ? (CV_MISS || []) : t === 'mets' ? (MS_STATE ? MS_STATE.miss : []) :
         OV_REQ[t].filter(function(f){ return $(f[0]).value === ''; }).map(function(f){ return f[1]; });
       var lab = OV_LAB[t].some(function(id){ return $(id).value !== ''; });
       if (lab && miss.length && miss.length <= 2) s.near.push({ tool: t, text: ovNeed(miss) });
@@ -1963,6 +2107,12 @@
       ({ low: '短期風險低。', mid: '短期風險中等，需要定期追蹤。', high: '短期風險高，建議轉介醫學中心。', vhigh: '短期風險很高，需要醫學中心積極處理。' }[g] || '');
     if (t === 'cvrisk') return '未來 10 年心血管疾病風險約 ' + c.value + '%：' +
       (g === 'high' ? '屬於較高風險，血壓、血脂、血糖都要好好控制。' : '目前風險不高，維持規律運動與均衡飲食。');
+    if (t === 'mets' && MS_STATE) {
+      var J = MS_STATE;
+      return (J.mets === 'yes' ? '代謝症候群五項指標有 ' + J.bad.length + ' 項超標，符合代謝症候群，飲食、運動與體重都要一起調整。' :
+        J.mets === 'no' ? '代謝症候群五項指標有 ' + J.bad.length + ' 項超標，未達代謝症候群。' : '代謝症候群還缺資料，暫時無法判定。') +
+        (J.masld === 'yes' ? '脂肪肝合併代謝問題（MASLD），需要評估肝臟纖維化程度。' : '');
+    }
     if (t === 'lipidrx') {
       // 目標可能帶括號（non-HDL-C），病人版只留 LDL 目標，「< 130」寫成「低於 130」
       var m = /LDL-C ([^（｜]+)（目標 (.+?)）(?:｜|$)/.exec(COPY.lipidrx || '');
@@ -1997,7 +2147,7 @@
     if (btn) btn.disabled = !s.done.length;
   }
 
-  ['ov-age', 'ov-sex', 'ov-waist', 'ov-sbp', 'ov-dbp', 'ov-height', 'ov-weight', 'ov-dm', 'ov-htn', 'ov-smoke', 'ov-cvd', 'ov-ckd'].forEach(function(id){
+  ['ov-age', 'ov-sex', 'ov-waist', 'ov-sbp', 'ov-dbp', 'ov-height', 'ov-weight', 'ov-dm', 'ov-htn', 'ov-smoke', 'ov-cvd', 'ov-ckd', 'ov-lipidtx', 'ov-fatty'].forEach(function(id){
     var el = $(id);
     var run = function(){ ovPush(); ovRender(); };
     el.addEventListener('change', run);
@@ -2033,7 +2183,7 @@
     ['ov-age', 'ov-sex', 'ov-waist', 'ov-sbp', 'ov-dbp', 'ov-height', 'ov-weight', 'ov-text'].forEach(function(id){
       var el = $(id); el.value = ''; delete el.dataset.manual; el.classList.remove('ocr-filled');
     });
-    ['ov-dm', 'ov-htn', 'ov-smoke', 'ov-cvd', 'ov-ckd'].forEach(function(id){ $(id).checked = false; });
+    ['ov-dm', 'ov-htn', 'ov-smoke', 'ov-cvd', 'ov-ckd', 'ov-lipidtx', 'ov-fatty'].forEach(function(id){ $(id).checked = false; });
     ovHbv = false; ovTouched = {};
     $('ov-bmi').textContent = '—';
     $('ov-cvd-hint').hidden = true;
@@ -3037,5 +3187,6 @@
     CALC_TEST.overview = function(rawText){ ovIngest(rawText); return ovState(); };
     CALC_TEST.overviewState = ovState;
     CALC_TEST.overviewCopy = ovCopy;
+    CALC_TEST.mets = function(){ return MS_STATE; };
   }
 })();

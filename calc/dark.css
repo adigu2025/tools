@@ -207,6 +207,11 @@
 :host([data-theme="dark"]) .rx-section{background:var(--surface-alt); border:1px solid var(--line); border-radius:var(--radius-md);}
 :host([data-theme="dark"]) .rx-section-title{color:var(--teal-dark);}
 :host([data-theme="dark"]) .cv-msg{color:var(--text);}
+:host([data-theme="dark"]) .ms-table td.ms-bad{color:#d7584b;}
+:host([data-theme="dark"]) .ms-table td.ms-ok{color:#85d2a5;}
+:host([data-theme="dark"]) .ms-table td.ms-miss{color:var(--text);}
+:host([data-theme="dark"]) .ms-masld{border-top:1px solid var(--line);}
+:host([data-theme="dark"]) .ms-masld .interp{color:var(--text);}
 :host([data-theme="dark"]) .rx-hint{color:var(--faint);}
 :host([data-theme="dark"]) .flag{color:var(--text);}
 :host([data-theme="dark"]) .flag:hover{background:rgba(135,178,195,0.07);}
