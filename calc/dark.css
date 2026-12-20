@@ -231,6 +231,24 @@
 :host([data-theme="dark"]) .rx-ocr-msg b{color:var(--teal-dark);}
 :host([data-theme="dark"]) .tool-panel .field .ocr-filled{border-color:var(--gold); background:var(--gold-soft);}
 :host([data-theme="dark"]) .flag.ocr-filled{background:var(--gold-soft);}
+:host([data-theme="dark"]) .ov-paste textarea{border:1.5px solid #3f464b; border-radius:var(--radius-sm); color:var(--text); background:var(--surface); outline:none;}
+:host([data-theme="dark"]) .ov-paste textarea:focus{border-color:var(--teal); box-shadow:var(--ring);}
+:host([data-theme="dark"]) .ov-bmi-label{color:var(--muted);}
+:host([data-theme="dark"]) .ov-bmi{color:var(--text);}
+:host([data-theme="dark"]) .ov-note{color:var(--text); background:var(--teal-soft);}
+:host([data-theme="dark"]) .ov-mode .act[aria-pressed="true"]{background:var(--teal); border-color:var(--teal); color:#292724;}
+:host([data-theme="dark"]) .ov-h{color:var(--teal-dark);}
+:host([data-theme="dark"]) .ov-card{border:1px solid var(--line); border-left:4px solid var(--teal); border-radius:var(--radius-sm); background:var(--surface);}
+:host([data-theme="dark"]) .ov-card:hover{background:var(--surface-alt);}
+:host([data-theme="dark"]) .ov-card.near{border-left-color:#ffa850;}
+:host([data-theme="dark"]) .ov-card.other{border-left-color:var(--line);}
+:host([data-theme="dark"]) .ov-card.hbv{border-left-color:#ffa850;}
+:host([data-theme="dark"]) .ov-name{color:var(--text);}
+:host([data-theme="dark"]) .ov-text{color:var(--text);}
+:host([data-theme="dark"]) .ov-card.near .ov-text,
+:host([data-theme="dark"]) .ov-card.hbv .ov-text{color:#ffb973;}
+:host([data-theme="dark"]) .ov-empty{color:var(--muted);}
+:host([data-theme="dark"]) .ov-other summary{color:var(--teal-dark);}
 :host([data-theme="dark"]) .rx-card{border:1px solid var(--line); border-radius:var(--radius-md); background:var(--surface); box-shadow:0 1px 2px rgba(0,0,0,0.16);}
 :host([data-theme="dark"]) .rx-card.lead{background:var(--teal-soft); border-color:color-mix(in srgb,var(--teal) 30%,transparent);}
 :host([data-theme="dark"]) .rx-card-head h4{color:var(--teal-dark);}

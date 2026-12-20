@@ -657,6 +657,38 @@ a.act{text-decoration:none;}
 .tool-panel .field .ocr-filled{border-color:var(--gold);background:var(--gold-soft);}
 .flag.ocr-filled{background:var(--gold-soft);}
 
+/* 檢驗總覽：貼上報告的文字框、共用欄位、三段結果卡片（點卡片進該工具） */
+.ov-paste{margin-bottom:18px;}
+.ov-paste textarea{
+  width:100%;padding:10px 13px;border:1.5px solid #D9E3E9;border-radius:var(--radius-sm);
+  font:inherit;font-size:14px;line-height:1.6;color:var(--text);background:var(--surface);resize:vertical;outline:none;
+}
+.ov-paste textarea:focus{border-color:var(--teal);box-shadow:var(--ring);}
+.ov-paste .act{margin-top:8px;}
+.ov-bmi-label{font-size:12.5px;color:var(--muted);font-weight:600;}
+.ov-bmi{padding:11px 0;font-size:16px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
+.ov-note{font-size:13px;line-height:1.7;color:var(--text);background:var(--teal-soft);border-radius:var(--radius-sm);padding:9px 12px;margin:0 0 14px;}
+.ov-mode{display:flex;gap:6px;margin-bottom:14px;}
+.ov-mode .act[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff;}
+.ov-h{font-size:13.5px;font-weight:700;color:var(--teal-dark);margin:14px 0 8px;}
+.ov-h:first-of-type{margin-top:0;}
+.ov-list{display:flex;flex-direction:column;gap:8px;}
+.ov-card{
+  display:block;width:100%;text-align:left;font:inherit;cursor:pointer;
+  border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:var(--radius-sm);
+  background:var(--surface);padding:10px 13px;transition:background .14s var(--ease);
+}
+.ov-card:hover{background:var(--surface-alt);}
+.ov-card.near{border-left-color:#B45A00;}
+.ov-card.other{border-left-color:var(--line);padding:8px 13px;}
+.ov-card.hbv{border-left-color:#B45A00;margin-bottom:6px;}
+.ov-name{display:block;font-size:14px;font-weight:700;color:var(--text);}
+.ov-text{display:block;font-size:13px;line-height:1.65;color:var(--text);margin-top:3px;}
+.ov-card.near .ov-text,.ov-card.hbv .ov-text{color:#8A4500;font-weight:600;}
+.ov-empty{font-size:13px;color:var(--muted);}
+.ov-other{margin-top:14px;}
+.ov-other summary{font-size:13.5px;font-weight:700;color:var(--teal-dark);cursor:pointer;margin-bottom:8px;}
+
 .rx-cards{display:flex;flex-direction:column;gap:11px;}
 .rx-card{
   border:1px solid var(--line);
@@ -876,6 +908,9 @@ a.act{text-decoration:none;}
     </div>
 
     <div class="tabs" role="tablist" aria-label="臨床判讀工具" id="tabs-calc" data-group="calc" hidden>
+      <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="false" tabindex="-1" data-tool="overview">
+        檢驗總覽<span class="tab-en">一次判讀</span>
+      </button>
       <button class="tab" role="tab" id="tab-fib4" aria-controls="panel-fib4" aria-selected="false" tabindex="-1" data-tool="fib4">
         FIB-4<span class="tab-en">肝纖維化</span>
       </button>
@@ -1170,6 +1205,95 @@ a.act{text-decoration:none;}
         </div>
       </div>
       <iframe class="alt-frame" id="alt-frame" title="高山症風險評估" data-src="altitude.html" allow="clipboard-write"></iframe>
+    </section>
+
+    <!-- 檢驗總覽（2026-12-20）：一份抽血報告交給各工具既有的截圖帶入函式，分成已判讀、還差一點、其他三段。
+         共用欄位與病史推到各工具欄位（手動改過的不覆蓋），程式在 app.js「檢驗總覽」一節 -->
+    <section class="tool-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0" hidden>
+      <div class="panel-head">
+        <div class="panel-title">檢驗總覽<small>一份抽血報告，各工具一次判讀</small></div>
+        <div class="panel-actions">
+          <input type="file" id="ov-ocrFile" accept="image/*" multiple hidden>
+          <button class="act primary" type="button" data-ocr-pick="ov-ocrFile">上傳檢驗截圖</button>
+          <button class="act" type="button" data-reset="overview">重設</button>
+          <button class="act" type="button" data-ov-copy disabled>複製病歷文字</button>
+        </div>
+      </div>
+
+      <p class="rx-ocr" data-ocr="overview"><span class="rx-ocr-msg"></span></p>
+
+      <div class="field ov-paste">
+        <div class="field-head"><label for="ov-text">或貼上報告文字</label></div>
+        <textarea id="ov-text" rows="3" autocomplete="off" spellcheck="false"></textarea>
+        <button class="act" type="button" id="ov-read">判讀貼上的文字</button>
+      </div>
+
+      <div class="grid-4">
+        <div class="field">
+          <div class="field-head"><label for="ov-age">年齡</label><span class="field-unit">歲</span></div>
+          <input type="number" id="ov-age" min="18" max="100" step="1" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ov-sex">性別</label></div>
+          <select id="ov-sex">
+            <option value="">未選擇</option>
+            <option value="M">男性</option>
+            <option value="F">女性</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ov-sbp">收縮壓</label><span class="field-unit">mmHg</span></div>
+          <input type="number" id="ov-sbp" min="60" max="260" step="1" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ov-dbp">舒張壓</label><span class="field-unit">mmHg</span></div>
+          <input type="number" id="ov-dbp" min="30" max="160" step="1" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ov-waist">腰圍</label><span class="field-unit">cm</span></div>
+          <input type="number" id="ov-waist" min="40" max="200" step="0.1" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ov-height">身高（選填）</label><span class="field-unit">cm</span></div>
+          <input type="number" id="ov-height" min="100" max="230" step="0.1" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ov-weight">體重（選填）</label><span class="field-unit">kg</span></div>
+          <input type="number" id="ov-weight" min="20" max="300" step="0.1" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="field">
+          <div class="field-head"><span class="ov-bmi-label">BMI</span></div>
+          <p class="ov-bmi" id="ov-bmi">—</p>
+        </div>
+      </div>
+      <div class="flags" role="group" aria-label="病史">
+        <label class="flag"><input type="checkbox" id="ov-dm">糖尿病</label>
+        <label class="flag"><input type="checkbox" id="ov-htn">高血壓（服藥中）</label>
+        <label class="flag"><input type="checkbox" id="ov-smoke">目前吸菸</label>
+        <label class="flag"><input type="checkbox" id="ov-cvd">已有冠心病、中風或周邊動脈疾病</label>
+        <label class="flag"><input type="checkbox" id="ov-ckd">慢性腎臟病</label>
+      </div>
+      <p class="ov-note" id="ov-cvd-hint" hidden></p>
+
+      <div class="empty-hint" id="overview-hint">
+        <p>上傳或貼上抽血報告，各工具的判讀會列在這裡</p>
+      </div>
+
+      <div class="result ov-result" id="overview-result" aria-live="polite" style="display:none">
+        <div class="ov-mode" role="group" aria-label="顯示對象">
+          <button class="act" type="button" data-ov-mode="staff" aria-pressed="true">醫療人員</button>
+          <button class="act" type="button" data-ov-mode="patient" aria-pressed="false">病人</button>
+        </div>
+        <div class="ov-sec" id="ov-hbv" hidden></div>
+        <h3 class="ov-h">已判讀</h3>
+        <div class="ov-list" id="ov-done"></div>
+        <h3 class="ov-h" id="ov-near-h">還差一點</h3>
+        <div class="ov-list" id="ov-near"></div>
+        <details class="ov-other">
+          <summary>其他工具</summary>
+          <div class="ov-list" id="ov-other"></div>
+        </details>
+      </div>
     </section>
 
     <section class="tool-panel" id="panel-fib4" role="tabpanel" aria-labelledby="tab-fib4" tabindex="0" hidden>
@@ -1468,6 +1592,8 @@ a.act{text-decoration:none;}
       <div class="panel-head">
         <div class="panel-title">MELD-Na 末期肝病分數<small>Model for End-Stage Liver Disease（UNOS 2016）</small></div>
         <div class="panel-actions">
+          <input type="file" id="meld-ocrFile" accept="image/*" multiple hidden>
+          <button class="act primary" type="button" data-ocr-pick="meld-ocrFile">上傳檢驗截圖</button>
           <button class="act" type="button" data-reset="meld">重設</button>
           <button class="act" type="button" data-copy="meld" disabled>複製文字</button>
           <button class="act" type="button" data-copy-img="meld" disabled>複製圖片</button>
@@ -1475,6 +1601,8 @@ a.act{text-decoration:none;}
           <span class="img-need" data-img-need="meld" hidden>請填檢驗日期</span>
         </div>
       </div>
+
+      <p class="rx-ocr" data-ocr="meld"><span class="rx-ocr-msg"></span></p>
 
       <div class="date-field"><label for="meld-date">檢驗日期</label><input type="date" id="meld-date" autocomplete="off"></div>
 

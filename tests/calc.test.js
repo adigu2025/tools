@@ -229,5 +229,72 @@ t.eq('view.html 不再有病人版頁首與 QR 彈窗', /id="qr-overlay"|id="qr-
 t.eq('app.js 不再綁 QR 彈窗', /qr-overlay|qr-open/.test(readT('calc/app.js')), false);
 t.eq('app.js 不再有病人版分支（HUB）', /\bHUB\b/.test(readT('calc/app.js')), false);
 
+// MELD-Na 截圖讀取：肌酸酐與鈉（UACR、Alb/Cre ratio、肌酸酐廓清率不能當成肌酸酐）
+const mv = T.ocrRead('meld', 'Creatinine 1.2 mg/dL\nNa 135 mmol/L\nT-Bil 2.1 mg/dL\nINR 1.4');
+t.eq('MELD 讀到肌酸酐', mv.cr, 1.2); t.eq('MELD 讀到鈉', mv.na, 135);
+t.eq('MELD 讀到膽紅素', mv.bil, 2.1); t.eq('MELD 讀到 INR', mv.inr, 1.4);
+t.eq('UACR 不當成肌酸酐', T.ocrRead('meld', 'UACR 25 mg/g\nCreatinine 0.9 mg/dL').cr, 0.9);
+t.eq('Alb/Cre ratio 不當成肌酸酐', T.ocrRead('meld', 'Alb/Cre ratio 25 mg/g').cr, undefined);
+t.eq('肌酸酐廓清率不當成肌酸酐', T.ocrRead('meld', 'Creatinine clearance 85 mL/min').cr, undefined);
+t.eq('中文肌酸酐', T.ocrRead('meld', '肌酸酐 0.85 mg/dL').cr, 0.85);
+T.ocrApply('meld', {cr: 1, bil: 1, inr: 1, na: 140}, '2026-11-23');
+t.eq('截圖辨識帶入 MELD 檢驗日期', doc.getElementById('meld-date').value, '2026-11-23');
+t.eq('截圖辨識帶入 MELD 肌酸酐', doc.getElementById('meld-cr').value, '1');
+
+// 檢驗總覽：同一份報告交給每個工具既有的帶入函式，分成已判讀、還差一點、其他
+{
+  const O = loadCalc();
+  const report = '姓名 王小明 性別 男 年齡 58 歲\nAST 45 U/L\nALT 50 U/L\nPLT 150 x10^3/uL\nALP 100 U/L\nT-Bil 1.2 mg/dL\nAlbumin 4.0 g/dL\nINR 1.1\n' +
+    'Cholesterol 220 mg/dL\nHDL-C 45 mg/dL\nLDL-C 150 mg/dL\neGFR 80\nCreatinine 1.0 mg/dL\nNa 138 mmol/L';
+  let s = O.T.overview(report);
+  const near = tool=> (s.near.find(x=> x.tool === tool) || {}).text || '';
+  t.eq('總覽：FIB-4 已判讀', s.done.includes('fib4'), true);
+  t.eq('總覽：MELD-Na 已判讀', s.done.includes('meld'), true);
+  t.eq('總覽：降血脂已判讀', s.done.includes('lipidrx'), true);
+  t.eq('總覽：Child-Pugh 還差一點', near('childpugh'), '補腹水、肝性腦病變即可判定');
+  t.eq('總覽：R factor 缺正常上限', near('rfactor'), '補 ALT 正常上限、ALP 正常上限即可判定');
+  t.eq('總覽：心血管風險只差血壓（病史沒勾視為不抽菸）', near('cvrisk'), '補收縮壓即可判定');
+  t.eq('總覽：GBS 不讀報告，放其他', s.other.includes('gbs'), true);
+  t.eq('總覽：沒有 B 肝項目就沒有入口卡', s.hbv, false);
+  t.eq('總覽：報告的年齡回填共用欄位', O.doc.getElementById('ov-age').value, '58');
+  t.eq('總覽：報告的性別回填共用欄位', O.doc.getElementById('ov-sex').value, 'M');
+  t.eq('總覽：讀到的數值帶進原工具欄位', O.doc.getElementById('fib-ast').value, '45');
+  t.eq('總覽：肌酸酐帶進 MELD', O.doc.getElementById('meld-cr').value, '1');
+  // 共用欄位補上收縮壓，心血管風險就判定
+  O.run({'ov-sbp': 128}, 'ov-sbp');
+  s = O.T.overviewState();
+  t.eq('總覽：補收縮壓後心血管風險已判讀', s.done.includes('cvrisk'), true);
+  t.eq('總覽：收縮壓推到心血管風險頁', O.doc.getElementById('cv-sbp').value, '128');
+  // 共用病史推到各工具
+  O.run({'ov-dm': true, 'ov-smoke': true}, 'ov-dm');
+  t.eq('總覽：糖尿病推到降血脂', O.doc.getElementById('lx-dm').checked, true);
+  t.eq('總覽：糖尿病推到心血管風險', O.doc.getElementById('cv-dm').checked, true);
+  t.eq('總覽：抽菸推到心血管風險', O.doc.getElementById('cv-smoke').value, 'Y');
+  // 手動改過的欄位不覆蓋
+  const ag = O.doc.getElementById('fib-age'); ag.value = '61'; ag.dataset.manual = '1';
+  O.run({'ov-age': 59}, 'ov-age');
+  t.eq('總覽：不覆蓋手動改過的欄位', ag.value, '61');
+  t.eq('總覽：年齡推到心血管風險', O.doc.getElementById('cv-age').value, '59');
+  // 心血管疾病勾選時提示去降血脂頁補細項
+  O.run({'ov-cvd': true}, 'ov-cvd');
+  t.has('總覽：勾心血管疾病提示補細項', O.T.overviewState().cvdHint, '降血脂給付');
+  // 複製病歷文字：醫療人員版沿用各工具單行格式與日期；病人版白話
+  const staff = O.T.overviewCopy('staff');
+  t.has('醫療人員版含 FIB-4 單行', staff, O.T.copyLine('fib4'));
+  t.has('醫療人員版含 MELD-Na 單行', staff, O.T.copyLine('meld'));
+  t.eq('醫療人員版不含還沒判定的工具', /Child-Pugh/.test(staff), false);
+  const pat = O.T.overviewCopy('patient');
+  t.has('病人版寫白話', pat, '肝臟纖維化');
+  t.eq('病人版 LDL 目標不被括號截斷', /建議控制在低於 \d+ mg\/dL。/.test(pat), true);
+  t.eq('病人版不寫 FIB-4 公式數值格式', /AST 45、ALT 50/.test(pat), false);
+  // B 肝：報告有 HBsAg 或 HBV DNA 才出現入口卡
+  s = O.T.overview('HBsAg 陽性\nHBV DNA 2500 IU/mL');
+  t.eq('總覽：報告有 HBsAg 出現 B 肝入口卡', s.hbv, true);
+}
+const viewHtml = readT('calc/view.html');
+t.eq('檢驗總覽排在臨床計算第一個', /id="tabs-calc"[^>]*>\s*<button[^>]*data-tool="overview"/.test(viewHtml), true);
+t.eq('總覽按鈕寫「複製病歷文字」', /data-ov-copy[^>]*>複製病歷文字</.test(viewHtml), true);
+t.eq('總覽不做匯出至 HIS', /HIS/.test(viewHtml), false);
+
 if(t.done()) process.exit(1);
 console.log('全部通過');

@@ -144,12 +144,15 @@
     switchGroup(TOOL_GROUP[tool] || DEFAULT_GROUP);
     $('summary-zone').hidden = !isSummaryTool(tool);
     if (tool === 'altitude') showAltitude();
+    if (tool === 'overview') ovRender();
     // 切換工具時「不」把工具名稱寫進網址。若寫進去，瀏覽器會記住帶錨點的網址，
     // 下次開啟就會停在上次那一項，而不是預設的 BMI。
   }
 
   tabs.forEach(function(t){
-    t.addEventListener('click', function(){ switchTool(t.dataset.tool); });
+    // 滑鼠點的分頁本來就在畫面上，不捲動側欄（1366x768 側欄放不下全部項目時，點最後一項會讓整列上移）；
+    // 鍵盤切換與檢驗總覽卡片跳轉才捲到看得見
+    t.addEventListener('click', function(){ switchTool(t.dataset.tool, { scrollTab:false }); });
     t.addEventListener('keydown', function(e){
       var i = TOOLS.indexOf(t.dataset.tool), next = null;
       if (e.key === 'ArrowRight') next = (i + 1) % TOOLS.length;
@@ -979,6 +982,7 @@
   var CV_CUT = 7.5;   // 2025 ACC/AHA 高血壓指引：PREVENT 10 年總心血管 ≥ 7.5% 為第 1 期高血壓開藥門檻（YT 2026-12-10 定案）
   function cvPct(v){ return (Math.round(v * 1000) / 10).toFixed(1); }
   function cvScale(v, c){ drawScale('cv-scale', [CV_CUT], [CV_CUT + '%'], v, c); }
+  var CV_MISS = null;   // PREVENT 還缺的項目，檢驗總覽用來寫「補○○即可判定」
   function calcCV(){
     var v = {}, bad = false;
     CV_NUMS.forEach(function(id){ var x = num(id); if (x !== x) bad = true; v[id] = isNum(x) ? x : null; });
@@ -988,6 +992,7 @@
       egfr: v['cv-egfr'], a1c: v['cv-a1c'], bmi: h && w ? w / Math.pow(h / 100, 2) : null,
       smoke: smoke === 'Y', smokeSet: !!smoke, dm: $('cv-dm').checked, bptx: $('cv-bptx').checked, statin: $('cv-statin').checked, cvd: $('cv-cvd').checked };
     var pv = bad ? {} : ckPrevent(I);
+    CV_MISS = bad ? null : (pv.miss || null);
     var none = function(text){ msg.textContent = text; msg.hidden = !text; show('cvrisk', false); cvScale(null); };
     if (bad) return none('');
     if (pv.na) return none(pv.na + '。');
@@ -1704,6 +1709,17 @@
       var todo = [['cp-ascites', '腹水'], ['cp-enceph', '肝性腦病變']].filter(function(f){ return !$(f[0]).value; }).map(function(f){ return f[1]; });
       if (todo.length) r.note = '請再選擇' + todo.join('與') + '，才會算出總分。';
       return r;
+    },
+    meld: function(groups){
+      var r = ocrResult();
+      if (groups[0].date) r.put('meld-date', groups[0].date, '檢驗日期 ' + groups[0].date);
+      [['cr', 'meld-cr', '肌酸酐', 2], ['bil', 'meld-bili', '總膽紅素', 1], ['inr', 'meld-inr', 'INR', 2], ['na', 'meld-na', '鈉', 0]].forEach(function(f){
+        var x = ocrFirst(groups, f[0]);
+        if (!x) { r.miss.push(f[2]); return; }
+        var p = Math.pow(10, f[3]), v = Math.round(x.val * p) / p;
+        r.put(f[1], v, f[2] + ' ' + v + ocrFrom(x, groups));
+      });
+      return r;
     }
   };
   function ocrFrom(x, groups){ return x.date && groups.length > 1 && x.i > 0 ? '（取自 ' + x.date + '）' : ''; }
@@ -1764,6 +1780,8 @@
         }, Promise.resolve()).then(function(){
           if (job.gen !== ocrGen[t]) return;
           var text = ocrNormalize(texts.join('\n'));          var lines = text.split(/\n+/).map(function(l){ return l.trim(); }).filter(Boolean);
+          // 檢驗總覽：同一份報告交給各工具讀取，再各自帶入
+          if (t === 'overview') { ovRead(text, lines); ocrRecs.overview.push({}); return; }
           ocrRecs[t].push({ date: ocrDate(lines), v: ocrClean(OCR_READ[t](text, lines)) });
         });
       }).catch(function(err){
@@ -1775,7 +1793,7 @@
     }
     next().then(function(){
       ocrBusy = false; ocrProgress = null;
-      Object.keys(info).forEach(function(t){ ocrShow(t, info[t]); });
+      Object.keys(info).forEach(function(t){ if (t === 'overview') ovFinish(info[t]); else ocrShow(t, info[t]); });
     });
   }
 
@@ -1820,7 +1838,210 @@
     });
   });
 
-  // Ctrl+V 貼上截圖：只在降血脂或 B 肝面板開啟時接手，可一次貼多張
+  /* ======================================================
+     檢驗總覽（2026-12-20）
+     一份抽血報告交給各工具既有的讀取（OCR_READ）與帶入（OCR_APPLY）函式，公式一律不重寫；
+     共用欄位與病史推到各工具的欄位（手動改過的不覆蓋）。結果分三段：
+     已判讀（工具已算出結果）、還差一點（有抽血數值、缺 1 至 2 項）、其他（收合）。
+     ====================================================== */
+  var OV_TOOLS = ['fib4', 'rfactor', 'childpugh', 'meld', 'cvrisk', 'lipidrx', 'gbs'];
+  var OV_TITLE = { fib4: 'FIB-4 肝纖維化', rfactor: 'R Factor 肝損傷型態', childpugh: 'Child-Pugh 肝硬化分級',
+    meld: 'MELD-Na 肝硬化短期預後', cvrisk: '心血管風險', lipidrx: '降血脂給付', gbs: 'Glasgow-Blatchford 上消化道出血', hbvrx: 'B 肝判定' };
+  var OV_REQ = {
+    fib4: [['fib-age', '年齡'], ['fib-ast', 'AST'], ['fib-alt', 'ALT'], ['fib-plt', '血小板']],
+    rfactor: [['rf-alt', 'ALT'], ['rf-alp', 'ALP'], ['rf-alt-uln', 'ALT 正常上限'], ['rf-alp-uln', 'ALP 正常上限']],
+    childpugh: [['cp-bili', '總膽紅素'], ['cp-alb', '白蛋白'], ['cp-pt', 'INR'], ['cp-ascites', '腹水'], ['cp-enceph', '肝性腦病變']],
+    meld: [['meld-cr', '肌酸酐'], ['meld-bili', '總膽紅素'], ['meld-inr', 'INR'], ['meld-na', '鈉']],
+    lipidrx: [['lx-ldl', 'LDL']]
+  };
+  // 至少有一項抽血數值才算「還差一點」，只填了年齡、性別的不算
+  var OV_LAB = { fib4: ['fib-ast', 'fib-alt', 'fib-plt'], rfactor: ['rf-alt', 'rf-alp'], childpugh: ['cp-bili', 'cp-alb', 'cp-pt'],
+    meld: ['meld-cr', 'meld-bili', 'meld-inr', 'meld-na'], cvrisk: ['cv-tc', 'cv-hdl', 'cv-egfr'], lipidrx: ['lx-tc', 'lx-tg', 'lx-hdl'] };
+  var OV_CVD_HINT = '已勾心血管疾病：請到降血脂給付頁補心血管細項（一年內心肌梗塞、多支血管阻塞等），起始值與目標才會正確。';
+  var ovHbv = false, ovTouched = {}, ovMode = 'staff';
+  ocrRecs.overview = []; ocrGen.overview = 0;
+
+  // 報告文字交給每個工具的讀取函式；有讀到檢驗數值的工具，記錄併入該工具的截圖紀錄
+  function ovRead(text, lines){
+    var date = ocrDate(lines), who = {};
+    Object.keys(OCR_READ).forEach(function(t){
+      var v = ocrClean(OCR_READ[t](text, lines));
+      ['age', 'sex', 'waist'].forEach(function(k){ if (k in v && !(k in who)) who[k] = v[k]; });
+      if (t === 'hbvrx') { if (!('sag' in v) && !('dna' in v)) return; ovHbv = true; }
+      else if (!Object.keys(v).some(function(k){ return k !== 'age' && k !== 'sex' && k !== 'waist'; })) return;
+      ocrRecs[t].push({ date: date, v: v });
+      ovTouched[t] = 1;
+    });
+    [['age', 'ov-age'], ['sex', 'ov-sex'], ['waist', 'ov-waist']].forEach(function(f){
+      if (f[0] in who && !$(f[1]).value) ocrSet(f[1], who[f[0]]);
+    });
+  }
+  function ovIngest(raw){
+    var text = ocrNormalize(String(raw || ''));
+    var lines = text.split(/\n+/).map(function(l){ return l.trim(); }).filter(Boolean);
+    if (!lines.length) return;
+    ovRead(text, lines);
+    ocrRecs.overview.push({});
+    ovFinish({});
+  }
+  function ovFinish(info){
+    if (info.lib) return ocrSay('overview', 'fail', '辨識元件載入失敗：需要連上網路下載（第一次約 5 MB），請確認網路後再試。');
+    var touched = Object.keys(ovTouched);
+    ovTouched = {};
+    touched.forEach(function(t){ ocrShow(t, {}); });
+    ovPush();
+    ovRender();
+    var s = ovState(), bad = info.bad ? '有 ' + info.bad + ' 張圖片讀取或辨識失敗，請換一張截圖再試。' : '';
+    var names = function(list){ return list.map(function(t){ return OV_TITLE[t.tool || t]; }).join('、'); };
+    if (!touched.length) return ocrSay('overview', 'fail', esc(bad) + '沒有辨識到可判讀的檢驗數值。請確認截圖清楚、包含項目名稱，或到各工具手動輸入。');
+    ocrSay('overview', 'done', esc('已讀取 ' + ocrRecs.overview.length + ' 份報告。') + esc(bad) +
+      (s.done.length ? '已判讀：<b>' + esc(names(s.done)) + '</b>。' : '') +
+      (s.near.length ? '還差一點：' + esc(names(s.near)) + '。' : ''));
+  }
+
+  // 共用欄位推到各工具；手動改過的欄位（data-manual）不覆蓋，值相同不重算
+  function ovSet(id, v){
+    var el = $(id);
+    if (!el || el.dataset.manual) return;
+    if (el.type === 'checkbox') { if (el.checked === !!v) return; el.checked = !!v; }
+    else { v = String(v); if (el.value === v) return; el.value = v; }
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function ovPush(){
+    var val = function(id){ return $(id).value; }, on = function(id){ return $(id).checked; };
+    var age = val('ov-age'), sex = val('ov-sex'), sbp = val('ov-sbp'), dbp = val('ov-dbp');
+    if (age) ['fib-age', 'lx-age', 'cv-age', 'hb-age'].forEach(function(id){ ovSet(id, age); });
+    if (sex) ['cv-sex', 'lx-sex', 'gbs-sex'].forEach(function(id){ ovSet(id, sex); });
+    if (val('ov-waist')) ovSet('lx-waist', val('ov-waist'));
+    if (sbp) ovSet('cv-sbp', sbp);
+    if (val('ov-height')) ovSet('cv-height', val('ov-height'));
+    if (val('ov-weight')) ovSet('cv-weight', val('ov-weight'));
+    ovSet('cv-dm', on('ov-dm')); ovSet('lx-dm', on('ov-dm'));
+    ovSet('cv-bptx', on('ov-htn')); ovSet('lx-htn', on('ov-htn'));
+    // 病史沒勾視為不吸菸，心血管風險才不會一直缺「吸菸狀態」
+    ovSet('cv-smoke', on('ov-smoke') ? 'Y' : 'N'); ovSet('lx-smoke', on('ov-smoke'));
+    ovSet('cv-cvd', on('ov-cvd'));
+    ovSet('lx-ckd', on('ov-ckd'));
+    // 代謝症候群的血壓指標依國健署 130/85
+    ovSet('lx-bpHigh', on('ov-htn') || (sbp !== '' && +sbp >= 130) || (dbp !== '' && +dbp >= 85));
+    var h = parseFloat(val('ov-height')), w = parseFloat(val('ov-weight'));
+    $('ov-bmi').textContent = h > 0 && w > 0 ? (w / Math.pow(h / 100, 2)).toFixed(1) : '—';
+    $('ov-cvd-hint').textContent = on('ov-cvd') ? OV_CVD_HINT : '';
+    $('ov-cvd-hint').hidden = !on('ov-cvd');
+  }
+
+  // 缺項說明：「補○○、○○即可判定」，中英文之間留半形空格
+  function ovNeed(miss){
+    var t = miss.join('、');
+    return '補' + (/^[A-Za-z0-9]/.test(t) ? ' ' : '') + t + (/[A-Za-z0-9]$/.test(t) ? ' ' : '') + '即可判定';
+  }
+  function ovState(){
+    var s = { done: [], near: [], other: [], hbv: ovHbv, cvdHint: $('ov-cvd').checked ? OV_CVD_HINT : '' };
+    OV_TOOLS.forEach(function(t){
+      if (COPY[t]) { s.done.push(t); return; }
+      if (t === 'gbs') { s.other.push(t); return; }
+      var miss = t === 'cvrisk' ? (CV_MISS || []) :
+        OV_REQ[t].filter(function(f){ return $(f[0]).value === ''; }).map(function(f){ return f[1]; });
+      var lab = OV_LAB[t].some(function(id){ return $(id).value !== ''; });
+      if (lab && miss.length && miss.length <= 2) s.near.push({ tool: t, text: ovNeed(miss) });
+      else s.other.push(t);
+    });
+    return s;
+  }
+
+  // 病人版：白話一句，不放公式與各項數值
+  function ovPlain(t){
+    var c = CARD[t] || {}, g = c.grade;
+    if (t === 'fib4') return '肝臟纖維化指數（FIB-4）' + c.value + '：' +
+      ({ low: '纖維化風險低。', mid: '纖維化程度無法確定，建議再做肝臟彈性超音波。', high: '纖維化風險偏高，需要進一步檢查。' }[g] || '');
+    if (t === 'rfactor') return '肝指數升高的型態：' +
+      ({ hep: '以肝細胞受損為主。', chol: '以膽汁淤積為主。', mix: '肝細胞受損與膽汁淤積都有。' }[g] || '');
+    if (t === 'childpugh') return '肝硬化嚴重度 ' + g + ' 級：' +
+      ({ A: '肝功能還維持得不錯。', B: '肝功能中度受損，需要密切追蹤。', C: '肝功能明顯受損，需要積極治療。' }[g] || '');
+    if (t === 'meld') return '肝硬化短期風險分數（MELD-Na）' + c.value + ' 分：' +
+      ({ low: '短期風險低。', mid: '短期風險中等，需要定期追蹤。', high: '短期風險高，建議轉介醫學中心。', vhigh: '短期風險很高，需要醫學中心積極處理。' }[g] || '');
+    if (t === 'cvrisk') return '未來 10 年心血管疾病風險約 ' + c.value + '%：' +
+      (g === 'high' ? '屬於較高風險，血壓、血脂、血糖都要好好控制。' : '目前風險不高，維持規律運動與均衡飲食。');
+    if (t === 'lipidrx') {
+      // 目標可能帶括號（non-HDL-C），病人版只留 LDL 目標，「< 130」寫成「低於 130」
+      var m = /LDL-C ([^（｜]+)（目標 (.+?)）(?:｜|$)/.exec(COPY.lipidrx || '');
+      if (!m) return '';
+      var goal = m[2].replace(/（.*/, '').trim().replace(/^<\s*/, '低於 ');
+      return '壞膽固醇（LDL）' + m[1] + ' mg/dL，建議控制在' + (/^\d/.test(goal) ? ' ' : '') + goal + ' mg/dL。';
+    }
+    return OV_TITLE[t] + '：已完成評估，請和醫師討論結果。';
+  }
+  function ovCopy(mode){
+    return ovState().done.map(function(t){ return mode === 'patient' ? ovPlain(t) : copyLine(t); }).filter(Boolean).join('\n');
+  }
+
+  function ovCard(t, body, cls){
+    return '<button type="button" class="ov-card ' + cls + '" data-ov-go="' + t + '">' +
+      '<span class="ov-name">' + esc(OV_TITLE[t]) + '</span>' + (body ? '<span class="ov-text">' + esc(body) + '</span>' : '') + '</button>';
+  }
+  function ovRender(){
+    var s = ovState();
+    var any = s.done.length || s.near.length || s.hbv;
+    $('overview-hint').style.display = any ? 'none' : 'block';
+    $('overview-result').style.display = any ? 'block' : 'none';
+    $('ov-done').innerHTML = s.done.length ?
+      s.done.map(function(t){ return ovCard(t, ovMode === 'patient' ? ovPlain(t) : COPY[t], 'done'); }).join('') :
+      '<p class="ov-empty">還沒有工具算出結果</p>';
+    $('ov-near-h').hidden = $('ov-near').hidden = !s.near.length;
+    $('ov-near').innerHTML = s.near.map(function(x){ return ovCard(x.tool, x.text, 'near'); }).join('');
+    $('ov-other').innerHTML = s.other.map(function(t){ return ovCard(t, '', 'other'); }).join('');
+    $('ov-hbv').hidden = !s.hbv;
+    $('ov-hbv').innerHTML = s.hbv ? ovCard('hbvrx', '報告有 HBsAg 或 HBV DNA，數值已帶入，點此前往 B 肝判定', 'hbv') : '';
+    var btn = CD.querySelector('[data-ov-copy]');
+    if (btn) btn.disabled = !s.done.length;
+  }
+
+  ['ov-age', 'ov-sex', 'ov-waist', 'ov-sbp', 'ov-dbp', 'ov-height', 'ov-weight', 'ov-dm', 'ov-htn', 'ov-smoke', 'ov-cvd', 'ov-ckd'].forEach(function(id){
+    var el = $(id);
+    var run = function(){ ovPush(); ovRender(); };
+    el.addEventListener('change', run);
+    if (el.tagName !== 'SELECT' && el.type !== 'checkbox') el.addEventListener('input', run);
+  });
+  $('ov-read').addEventListener('click', function(){ ovIngest($('ov-text').value); });
+  $('overview-result').addEventListener('click', function(e){
+    var b = e.target && e.target.closest && e.target.closest('[data-ov-go]');
+    if (b) switchTool(b.dataset.ovGo);
+  });
+  CD.querySelectorAll('[data-ov-mode]').forEach(function(b){
+    b.addEventListener('click', function(){
+      ovMode = b.dataset.ovMode;
+      CD.querySelectorAll('[data-ov-mode]').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      var c = CD.querySelector('[data-ov-copy]');
+      if (c) c.textContent = ovMode === 'patient' ? '複製病人版文字' : '複製病歷文字';
+      ovRender();
+    });
+  });
+  (function(){
+    var btn = CD.querySelector('[data-ov-copy]');
+    if (!btn) return;
+    btn.addEventListener('click', function(){
+      copyText(ovCopy(ovMode), function(){
+        var label = btn.textContent;
+        btn.classList.add('done'); btn.textContent = '已複製';
+        setTimeout(function(){ btn.classList.remove('done'); btn.textContent = label; }, 1800);
+      });
+    });
+  })();
+  // 重設只清總覽自己的欄位與紀錄，各工具已帶入的數值保留（到各工具按重設才清）
+  RESETTERS.overview = function(){
+    ['ov-age', 'ov-sex', 'ov-waist', 'ov-sbp', 'ov-dbp', 'ov-height', 'ov-weight', 'ov-text'].forEach(function(id){
+      var el = $(id); el.value = ''; delete el.dataset.manual; el.classList.remove('ocr-filled');
+    });
+    ['ov-dm', 'ov-htn', 'ov-smoke', 'ov-cvd', 'ov-ckd'].forEach(function(id){ $(id).checked = false; });
+    ovHbv = false; ovTouched = {};
+    $('ov-bmi').textContent = '—';
+    $('ov-cvd-hint').hidden = true;
+    ovRender();
+    saveState();
+  };
+
+  // Ctrl+V 貼上截圖：只在有截圖面板的工具開啟時接手，可一次貼多張
   CD.addEventListener('paste', function(e){
     var items = (e.clipboardData && e.clipboardData.items) || [], files = [];
     for (var i = 0; i < items.length; i++) if (items[i].kind === 'file' && /^image\//.test(items[i].type)) files.push(items[i].getAsFile());
@@ -2813,5 +3034,8 @@
     CALC_TEST.copyMore = function(tool){ return COPY_MORE[tool] || ''; };
     CALC_TEST.meldScore = meldScore;
     CALC_TEST.gbsScore = gbsScore;
+    CALC_TEST.overview = function(rawText){ ovIngest(rawText); return ovState(); };
+    CALC_TEST.overviewState = ovState;
+    CALC_TEST.overviewCopy = ovCopy;
   }
 })();
