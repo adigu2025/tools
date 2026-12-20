@@ -209,6 +209,15 @@
 :host([data-theme="dark"]) .ms-table td.ms-miss{color:var(--text);}
 :host([data-theme="dark"]) .ms-masld{border-top:1px solid var(--line);}
 :host([data-theme="dark"]) .ms-masld .interp{color:var(--text);}
+:host([data-theme="dark"]) .ckd-cmp{color:var(--text);}
+:host([data-theme="dark"]) .ckd-heat th,
+:host([data-theme="dark"]) .ckd-heat td{border:1px solid #363430;}
+:host([data-theme="dark"]) .ckd-heat th{color:var(--text); background:var(--surface-alt);}
+:host([data-theme="dark"]) .ckd-heat td.r-low{background:#1b201c; color:#a1e0bb;}
+:host([data-theme="dark"]) .ckd-heat td.r-mod{background:#1d1c19; color:#ffe699;}
+:host([data-theme="dark"]) .ckd-heat td.r-high{background:#7f4200; color:#ffc080;}
+:host([data-theme="dark"]) .ckd-heat td.r-vhigh{background:#6c190f; color:#ea8b81;}
+:host([data-theme="dark"]) .ckd-heat td.hit{outline:3px solid var(--navy, #c4dbe6); outline-offset:-3px;}
 :host([data-theme="dark"]) .rx-hint{color:var(--faint);}
 :host([data-theme="dark"]) .flag{color:var(--text);}
 :host([data-theme="dark"]) .flag:hover{background:rgba(135,178,195,0.07);}

@@ -570,6 +570,16 @@ a.act{text-decoration:none;}
 .ms-masld{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;}
 .ms-masld .badge{margin:4px 0 7px;}
 .ms-masld .interp{color:var(--text);}
+/* 腎功能分期：KDIGO 熱圖（G 分期 × A 分期），四級風險配色；本次那一格加粗框 */
+.ckd-cmp{font-size:14px;color:var(--text);line-height:1.7;margin-top:8px;}
+.ckd-heat{width:100%;margin-top:14px;font-size:13px;border-collapse:collapse;text-align:center;}
+.ckd-heat th,.ckd-heat td{border:1px solid #fff;padding:6px 4px;}
+.ckd-heat th{font-weight:700;color:var(--text);background:var(--surface-alt);}
+.ckd-heat td.r-low{background:#D8EFDF;color:#1E5A37;}
+.ckd-heat td.r-mod{background:#FFF0B8;color:#5C4500;}
+.ckd-heat td.r-high{background:#FFD9B0;color:#7A3D00;}
+.ckd-heat td.r-vhigh{background:#F6C4BE;color:#7E1F15;}
+.ckd-heat td.hit{outline:3px solid var(--navy, #152831);outline-offset:-3px;font-weight:700;}
 .rx-hint{font-size:12px;color:var(--faint);margin-bottom:8px;line-height:1.7;}
 .flags{display:grid;grid-template-columns:1fr;gap:1px;margin-bottom:10px;}
 @media (min-width:760px){
@@ -918,6 +928,9 @@ a.act{text-decoration:none;}
       <button class="tab" role="tab" id="tab-mets" aria-controls="panel-mets" aria-selected="false" tabindex="-1" data-tool="mets">
         代謝症候群<span class="tab-en">MASLD 判定</span>
       </button>
+      <button class="tab" role="tab" id="tab-ckd" aria-controls="panel-ckd" aria-selected="false" tabindex="-1" data-tool="ckd">
+        腎功能分期<span class="tab-en">eGFR／KDIGO</span>
+      </button>
       <button class="tab" role="tab" id="tab-lipidrx" aria-controls="panel-lipidrx" aria-selected="false" tabindex="-1" data-tool="lipidrx">
         降血脂給付<span class="tab-en">LDL／TG 健保判定</span>
       </button>
@@ -1261,6 +1274,7 @@ a.act{text-decoration:none;}
         <label class="flag"><input type="checkbox" id="ov-fatty">超音波有脂肪肝</label>
       </div>
       <p class="ov-note" id="ov-cvd-hint" hidden></p>
+      <p class="ov-note" id="ov-ckd-hint" hidden></p>
 
       <div class="empty-hint" id="overview-hint">
         <p>上傳或貼上抽血報告，各工具的判讀會列在這裡</p>
@@ -2001,6 +2015,79 @@ a.act{text-decoration:none;}
         ※ 代謝症候群：國民健康署代謝症候群防治計畫（2026-11 修正）五項指標，有三項以上即符合；腰圍未達標但 BMI ≧ 27 也算腹部肥胖。服藥算異常為本院判讀方式：降血壓藥算血壓、糖尿病或降血糖藥算血糖、降血脂藥算三酸甘油酯<br>
         ※ MASLD：Rinella ME et al. Hepatology 2023 多學會共識，脂肪肝加上任一項心血管代謝條件；BMI 用亞洲切點 23，腰圍用亞洲切點男 90、女 80 cm；HDL 男 ≦ 40、女 ≦ 50 mg/dL（代謝症候群依國健署是「&lt;」）<br>
         ※ 判定為 MASLD 後依 AASLD 2023 先算 FIB-4 分流；有明顯飲酒時另考慮 MetALD 或酒精性肝病
+      </div>
+    </section>
+
+    <!-- ===================== 腎功能分期（CKD-EPI 2021／KDIGO） ===================== -->
+    <section class="tool-panel" id="panel-ckd" role="tabpanel" aria-labelledby="tab-ckd" tabindex="0" hidden>
+      <div class="panel-head">
+        <div class="panel-title">腎功能分期<small>CKD-EPI 2021 eGFR／KDIGO G、A 分期</small></div>
+        <div class="panel-actions">
+          <input type="file" id="ckd-ocrFile" accept="image/*" multiple hidden>
+          <button class="act primary" type="button" data-ocr-pick="ckd-ocrFile">上傳檢驗截圖</button>
+          <button class="act" type="button" data-reset="ckd">重設</button>
+          <button class="act" type="button" data-copy="ckd" disabled>複製文字</button>
+        </div>
+      </div>
+
+      <p class="rx-ocr" data-ocr="ckd"><span class="rx-ocr-msg"></span></p>
+
+      <div class="date-field"><label for="ckd-date">檢驗日期</label><input type="date" id="ckd-date" autocomplete="off"></div>
+
+      <div class="grid-4">
+        <div class="field">
+          <div class="field-head"><label for="ckd-sex">性別</label></div>
+          <select id="ckd-sex">
+            <option value="">未選擇</option>
+            <option value="M">男性</option>
+            <option value="F">女性</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ckd-age">年齡</label><span class="field-unit">歲</span></div>
+          <input type="number" id="ckd-age" min="18" max="120" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ckd-cr">肌酸酐</label><span class="field-unit">mg/dL</span></div>
+          <input type="number" id="ckd-cr" min="0.1" max="20" step="0.01" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ckd-egfr">報告 eGFR（選填）</label><span class="field-unit">mL/min/1.73m²</span></div>
+          <input type="number" id="ckd-egfr" min="1" max="200" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ckd-uacr">UACR（選填）</label><span class="field-unit">mg/g</span></div>
+          <input type="number" id="ckd-uacr" min="0.1" max="30000" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+      </div>
+
+      <div class="empty-hint" id="ckd-hint">
+        <p>填入性別、年齡與肌酸酐後即時顯示結果；只有報告 eGFR 時也可以分期</p>
+      </div>
+
+      <div class="result" id="ckd-result" aria-live="polite">
+        <div style="display:flex;align-items:flex-start;gap:26px;flex-wrap:wrap;">
+          <div>
+            <div class="score-label" id="ckd-label">eGFR（CKD-EPI 2021）</div>
+            <div class="score" id="ckd-score">—</div>
+          </div>
+          <div style="flex:1;min-width:200px;">
+            <span class="badge" id="ckd-badge" style="margin-bottom:7px;">—</span>
+            <div class="interp" id="ckd-interp"></div>
+          </div>
+        </div>
+        <p class="ckd-cmp" id="ckd-cmp" hidden></p>
+        <table class="ckd-heat" id="ckd-heat" hidden></table>
+      </div>
+
+      <div class="notes" style="margin-top:10px;">
+        ※ eGFR：CKD-EPI 2021 肌酸酐公式（Inker LA et al. N Engl J Med 2021;385:1737），不分種族，適用 18 歲以上成人<br>
+        ※ 分期：KDIGO 2024 CKD 指引。G1 ≧ 90、G2 60 至 89、G3a 45 至 59、G3b 30 至 44、G4 15 至 29、G5 &lt; 15；A1 &lt; 30、A2 30 至 300、A3 &gt; 300 mg/g（mg/mmol × 8.84 換成 mg/g）<br>
+        ※ CKD 需腎臟結構或功能異常持續超過 3 個月；G1、G2 沒有白蛋白尿等腎臟損傷證據時不算 CKD
       </div>
     </section>
 

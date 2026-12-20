@@ -237,6 +237,18 @@ t.eq('UACR 不當成肌酸酐', T.ocrRead('meld', 'UACR 25 mg/g\nCreatinine 0.9 
 t.eq('Alb/Cre ratio 不當成肌酸酐', T.ocrRead('meld', 'Alb/Cre ratio 25 mg/g').cr, undefined);
 t.eq('肌酸酐廓清率不當成肌酸酐', T.ocrRead('meld', 'Creatinine clearance 85 mL/min').cr, undefined);
 t.eq('中文肌酸酐', T.ocrRead('meld', '肌酸酐 0.85 mg/dL').cr, 0.85);
+// 腎功能分期截圖讀取：肌酸酐（Creatinine、Cr、Scr）、報告 eGFR、UACR（mg/mmol 換算成 mg/g，× 8.84）
+const kv = T.ocrRead('ckd', '性別 男 年齡 66\nScr 1.42 mg/dL\neGFR 52 mL/min/1.73m2\nUACR 45 mg/g');
+t.eq('腎功能讀到 Scr', kv.cr, 1.42); t.eq('腎功能讀到報告 eGFR', kv.egfr, 52); t.eq('腎功能讀到 UACR', kv.uacr, 45);
+t.eq('腎功能讀到年齡與性別', [kv.age, kv.sex].join(','), '66,M');
+t.eq('S-Cr 寫法', T.ocrRead('ckd', 'S-Cr 0.9 mg/dL').cr, 0.9);
+t.eq('Micro Alb/Cr ratio 讀成 UACR', T.ocrRead('ckd', 'Micro Alb/Cr ratio 120 mg/g').uacr, 120);
+t.eq('中文尿液微量白蛋白/肌酸酐比值', T.ocrRead('ckd', '尿液微量白蛋白/肌酸酐比值 35.5 mg/g\n肌酸酐 1.1 mg/dL').uacr, 35.5);
+t.eq('中文白蛋白/肌酸酐不當成肌酸酐', T.ocrRead('ckd', '白蛋白/肌酸酐比值 35.5 mg/g').cr, undefined);
+t.eq('中文蛋白/肌酸酐比值不當成 UACR', T.ocrRead('ckd', '尿蛋白/肌酸酐比值 150 mg/g').uacr, undefined);
+t.eq('UACR mg/mmol 換算成 mg/g', T.ocrRead('ckd', 'UACR 5.0 mg/mmol').uacr, 44.2);
+T.ocrApply('ckd', {cr: 1.42, egfr: 52, uacr: 45, age: 66, sex: 'M'}, '2026-12-01');
+t.eq('截圖辨識帶入腎功能欄位', ['ckd-date', 'ckd-cr', 'ckd-egfr', 'ckd-uacr', 'ckd-age', 'ckd-sex'].map(id=> doc.getElementById(id).value).join(','), '2026-12-01,1.42,52,45,66,M');
 T.ocrApply('meld', {cr: 1, bil: 1, inr: 1, na: 140}, '2026-11-23');
 t.eq('截圖辨識帶入 MELD 檢驗日期', doc.getElementById('meld-date').value, '2026-11-23');
 t.eq('截圖辨識帶入 MELD 肌酸酐', doc.getElementById('meld-cr').value, '1');
@@ -344,6 +356,52 @@ t.eq('代謝症候群截圖讀到 TG、HDL、HbA1c、性別', [msOcr.tg, msOcr.h
   t.eq('總覽：腰圍、血壓推到代謝症候群頁', ['ms-sex', 'ms-waist', 'ms-sbp', 'ms-dbp'].map(id=> M.doc.getElementById(id).value).join(','), 'F,88,135,82');
   t.eq('總覽：降血壓、降血脂、脂肪肝勾選推過去', ['ms-bptx', 'ms-lipidtx', 'ms-fatty'].map(id=> M.doc.getElementById(id).checked).join(), 'true,true,true');
   t.eq('總覽：降血脂藥也推到心血管風險', M.doc.getElementById('cv-statin').checked, true);
+}
+
+// 腎功能分期：CKD-EPI 2021（Inker LA et al. NEJM 2021）＋ KDIGO G／A 分期
+{
+  const K = loadCalc();
+  const base = {'ckd-sex': 'M', 'ckd-age': '', 'ckd-cr': '', 'ckd-egfr': '', 'ckd-uacr': ''};
+  const ck = v=> { K.run(Object.assign({}, base, v), 'ckd-cr'); return K.T.ckd() || {}; };
+  [[1.0, 50, 'M', 91.69], [1.3, 65, 'M', 60.97], [0.8, 40, 'F', 95.46], [2.5, 70, 'F', 20.18], [0.6, 30, 'M', 133.18]]
+    .forEach(([cr, age, sex, want])=> t.eq('CKD-EPI 2021：Cr ' + cr + '、' + age + ' 歲、' + sex, K.T.ckdEgfr(cr, age, sex).toFixed(2), want.toFixed(2)));
+  [[95, 'G1'], [90, 'G1'], [89, 'G2'], [60, 'G2'], [59, 'G3a'], [45, 'G3a'], [44, 'G3b'], [30, 'G3b'], [29, 'G4'], [15, 'G4'], [14, 'G5']]
+    .forEach(([g, want])=> t.eq('G 分期 eGFR ' + g, K.T.ckdG(g), want));
+  [[10, 'A1'], [29.9, 'A1'], [30, 'A2'], [300, 'A2'], [301, 'A3']].forEach(([u, want])=> t.eq('A 分期 UACR ' + u, K.T.ckdA(u), want));
+  let s = ck({'ckd-age': 65, 'ckd-cr': 1.6});
+  t.eq('eGFR 四捨五入到整數並分期', [s.egfr, s.g].join(','), '48,G3a');
+  t.eq('eGFR < 60 沒有 UACR：提示加驗', s.needUacr, true);
+  t.has('畫面提示加驗 UACR', K.doc.text('ckd-interp'), '建議加驗 UACR 才能完成 KDIGO 分期');
+  t.eq('沒有 UACR 不畫熱圖', K.doc.getElementById('ckd-heat').hidden, true);
+  t.has('複製文字含 eGFR 與分期', K.T.copy('ckd'), 'eGFR 48');
+  s = ck({'ckd-age': 65, 'ckd-cr': 1.6, 'ckd-uacr': 45});
+  t.eq('有 UACR：A 分期與 KDIGO 風險', [s.a, s.risk].join(','), 'A2,high');
+  t.eq('有 UACR 才畫熱圖', K.doc.getElementById('ckd-heat').hidden, false);
+  t.has('熱圖標出本次那一格', K.doc.getElementById('ckd-heat').innerHTML, 'data-cell="G3a-A2" class="hit');
+  t.eq('KDIGO 熱圖切點', ['G1-A1', 'G2-A2', 'G1-A3', 'G3a-A1', 'G3b-A1', 'G3b-A2', 'G4-A1', 'G5-A3'].map(c=> K.T.ckdRisk(...c.split('-'))).join(','),
+    'low,mod,high,mod,high,vhigh,vhigh,vhigh');
+  s = ck({'ckd-age': 50, 'ckd-cr': 1.0, 'ckd-egfr': 85});
+  t.eq('報告 eGFR 並列', s.egfrRep, 85);
+  t.has('報告 eGFR 與計算值不同時寫明差異來源', K.doc.text('ckd-cmp'), '不同公式');
+  s = ck({'ckd-age': 50, 'ckd-cr': 1.0, 'ckd-egfr': 92});
+  t.eq('數值相同時不寫差異說明', /不同公式/.test(K.doc.text('ckd-cmp')), false);
+  s = ck({'ckd-age': 50, 'ckd-cr': 1.0});
+  t.eq('eGFR ≥ 60 沒有 UACR 不提示加驗', s.needUacr, false);
+  s = ck({'ckd-egfr': 52, 'ckd-uacr': 400});
+  t.eq('沒填肌酸酐時依報告 eGFR 分期', [s.egfr, s.g, s.a, s.src].join(','), '52,G3a,A3,report');
+  s = ck({'ckd-age': 16, 'ckd-cr': 1.0});
+  t.eq('未滿 18 歲不計算', s.egfr, undefined);
+  // 總覽：年齡、性別推到腎功能頁；eGFR < 60 時 CKD 顯示建議勾選，不自動勾
+  K.run({'ov-age': 72, 'ov-sex': 'F'}, 'ov-age');
+  t.eq('總覽年齡、性別推到腎功能頁', ['ckd-age', 'ckd-sex'].map(id=> K.doc.getElementById(id).value).join(','), '72,F');
+  K.run({'ckd-uacr': '', 'ckd-egfr': '', 'ckd-cr': 1.5}, 'ckd-cr');
+  let o = K.T.overviewState();
+  t.eq('總覽：腎功能已判讀', o.done.includes('ckd'), true);
+  t.has('總覽：eGFR < 60 建議勾選 CKD', o.ckdHint, '建議勾選');
+  t.eq('總覽：CKD 不自動勾選', K.doc.getElementById('ov-ckd').checked, false);
+  t.has('病人版寫白話', K.T.overviewCopy('patient'), '腎功能');
+  K.run({'ckd-cr': 0.8}, 'ckd-cr');
+  t.eq('總覽：eGFR ≥ 60 不提示', K.T.overviewState().ckdHint, '');
 }
 
 const viewHtml = readT('calc/view.html');

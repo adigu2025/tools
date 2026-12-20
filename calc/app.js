@@ -258,7 +258,7 @@
   var COPY_DATE = {
     bmi: ['bmi-date', '評估日期'], tdee: ['tdee-date', '評估日期'], bristol: ['bristol-date', '評估日期'],
     fib4: ['fib-date', '檢驗日期'], rfactor: ['rf-date', '檢驗日期'], childpugh: ['cp-date', '檢驗日期'],
-    meld: ['meld-date', '檢驗日期'], gbs: ['gbs-date', '檢驗日期'], lipidrx: ['lx-date', '檢驗日期'], cvrisk: ['cv-date', '檢驗日期'], mets: ['ms-date', '檢驗日期'], hbvrx: ['hb-date1', '檢驗日期']
+    meld: ['meld-date', '檢驗日期'], gbs: ['gbs-date', '檢驗日期'], lipidrx: ['lx-date', '檢驗日期'], cvrisk: ['cv-date', '檢驗日期'], mets: ['ms-date', '檢驗日期'], ckd: ['ckd-date', '檢驗日期'], hbvrx: ['hb-date1', '檢驗日期']
   };
   function copyDate(tool){
     var d = COPY_DATE && COPY_DATE[tool], el = d && $(d[0]);   // 評估工具在 COPY_DATE 定義前就會 show()
@@ -1159,6 +1159,91 @@
   };
 
   /* ======================================================
+     腎功能分期（2026-12-20 定案）
+     eGFR 用 CKD-EPI 2021 肌酸酐公式（不分種族；Inker LA et al. N Engl J Med 2021;385:1737），
+     G 分期依 eGFR，有 UACR 才做 A 分期與 KDIGO 熱圖。KFRE 不做（已定案）。
+     報告上的 eGFR 與計算值並列；沒填肌酸酐時依報告 eGFR 分期。
+     ====================================================== */
+  var CKD_STATE = null;   // 給檢驗總覽與測試：{ egfr, g, a, risk, egfrRep, src: 'calc'|'report', needUacr }
+  var CKD_G = ['G1', 'G2', 'G3a', 'G3b', 'G4', 'G5'], CKD_A = ['A1', 'A2', 'A3'];
+  var CKD_GTXT = { G1: '正常或偏高', G2: '輕度下降', G3a: '輕度至中度下降', G3b: '中度至重度下降', G4: '重度下降', G5: '腎衰竭' };
+  var CKD_RISK = { low: ['低風險', '#2E7D4F', '#E9F5EE'], mod: ['中度風險', '#8A6400', '#FFF8E1'],
+    high: ['高風險', '#B45A00', '#FFF5E6'], vhigh: ['極高風險', '#C0392B', '#FDECEA'] };
+  function ckdEgfr(cr, age, sex){
+    var f = sex === 'F', k = f ? 0.7 : 0.9, a = f ? -0.241 : -0.302, x = cr / k;
+    return 142 * Math.pow(Math.min(x, 1), a) * Math.pow(Math.max(x, 1), -1.2) * Math.pow(0.9938, age) * (f ? 1.012 : 1);
+  }
+  // 分期用四捨五入後的整數，畫面上的數字與分期一致
+  function ckdG(e){
+    e = Math.round(e);
+    return e >= 90 ? 'G1' : e >= 60 ? 'G2' : e >= 45 ? 'G3a' : e >= 30 ? 'G3b' : e >= 15 ? 'G4' : 'G5';
+  }
+  function ckdA(u){ return u < 30 ? 'A1' : u <= 300 ? 'A2' : 'A3'; }
+  // KDIGO 熱圖：綠（低）、黃（中度）、橘（高）、紅（極高）
+  function ckdRisk(g, a){
+    var row = { G1: ['low', 'mod', 'high'], G2: ['low', 'mod', 'high'], G3a: ['mod', 'high', 'vhigh'], G3b: ['high', 'vhigh', 'vhigh'],
+      G4: ['vhigh', 'vhigh', 'vhigh'], G5: ['vhigh', 'vhigh', 'vhigh'] }[g];
+    return row ? row[CKD_A.indexOf(a)] : '';
+  }
+  function ckdHeat(hit){
+    return '<thead><tr><th>G＼A</th><th>A1<br>&lt; 30</th><th>A2<br>30 至 300</th><th>A3<br>&gt; 300</th></tr></thead><tbody>' +
+      CKD_G.map(function(g){
+        return '<tr><th>' + g + '</th>' + CKD_A.map(function(a){
+          var c = g + '-' + a, rk = ckdRisk(g, a);
+          return '<td data-cell="' + c + '" class="' + (c === hit ? 'hit ' : '') + 'r-' + rk + '">' + CKD_RISK[rk][0] + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody>';
+  }
+  function calcCkd(){
+    var cr = num('ckd-cr'), age = num('ckd-age'), rep = num('ckd-egfr'), u = num('ckd-uacr'), sex = $('ckd-sex').value;
+    CKD_STATE = null;
+    if (cr !== cr || age !== age || rep !== rep || u !== u) { show('ckd', false); return; }
+    var egfr = null, src = 'calc';
+    if (isNum(cr) && isNum(age) && sex) egfr = Math.round(ckdEgfr(cr, age, sex));
+    else if (isNum(rep)) { egfr = rep; src = 'report'; }
+    if (egfr == null) { show('ckd', false); return; }
+    var g = ckdG(egfr), a = isNum(u) ? ckdA(u) : '', risk = a ? ckdRisk(g, a) : '';
+    var J = CKD_STATE = { egfr: egfr, g: g, a: a, risk: risk, egfrRep: isNum(rep) ? rep : null, src: src, needUacr: !a && egfr < 60 };
+
+    // 沒有 UACR 時依 G 分期在 A1 那一格的風險上色
+    var R = CKD_RISK[risk || ckdRisk(g, 'A1')];
+    paint('ckd', R[1], R[2]);
+    $('ckd-label').textContent = src === 'calc' ? 'eGFR（CKD-EPI 2021）' : 'eGFR（報告值）';
+    $('ckd-score').textContent = egfr;
+    $('ckd-score').style.color = R[1];
+    msBadge('ckd-badge', g + (a ? ' ' + a + '・' + R[0] : '・' + CKD_GTXT[g]), R[1], R[2]);
+    var t = g + '：腎功能' + CKD_GTXT[g] + '。';
+    if (a) t += 'UACR ' + u + ' mg/g，' + a + '。';
+    if (J.needUacr) t += '\n建議加驗 UACR 才能完成 KDIGO 分期。';
+    else if ((g === 'G1' || g === 'G2') && a !== 'A2' && a !== 'A3') t += '\n沒有白蛋白尿等腎臟損傷證據時不算 CKD。';
+    else if (a) t += '\nKDIGO 風險：' + R[0] + '。需異常持續超過 3 個月才診斷 CKD。';
+    else t += '\n需異常持續超過 3 個月才診斷 CKD。';
+    $('ckd-interp').textContent = t;
+    var cmp = '';
+    if (src === 'calc' && isNum(rep)) {
+      var d = Math.abs(egfr - rep);
+      cmp = '報告 eGFR ' + rep + '，計算值 ' + egfr + (d >= 3 ? '，相差 ' + d + '：可能是檢驗所使用不同公式（例如 MDRD 或 CKD-EPI 2009），分期依 CKD-EPI 2021 計算值。' : '，兩者相近。');
+    } else if (src === 'report') cmp = '沒有肌酸酐、年齡或性別，依報告 eGFR 分期。';
+    $('ckd-cmp').textContent = cmp;
+    $('ckd-cmp').hidden = !cmp;
+    $('ckd-heat').innerHTML = a ? ckdHeat(g + '-' + a) : '';
+    $('ckd-heat').hidden = !a;
+
+    COPY.ckd = 'eGFR ' + egfr + (src === 'calc' ? '（CKD-EPI 2021，Cr ' + cr + '）' : '（報告值）') +
+      (src === 'calc' && isNum(rep) ? '，報告 ' + rep : '') + '，' + g +
+      (a ? '；UACR ' + u + ' mg/g，' + a + '，KDIGO ' + R[0] : J.needUacr ? '；未驗 UACR，建議加驗' : '');
+    COPY_MORE.ckd = '';
+    show('ckd', true);
+  }
+  bind(['ckd-sex', 'ckd-age', 'ckd-cr', 'ckd-egfr', 'ckd-uacr'], calcCkd);
+  RESETTERS.ckd = function(){
+    ['ckd-age', 'ckd-cr', 'ckd-egfr', 'ckd-uacr'].forEach(function(id){ fieldError(id, ''); $(id).value = ''; });
+    $('ckd-sex').selectedIndex = 0;
+    calcCkd();
+    $('ckd-sex').focus();
+  };
+
+  /* ======================================================
      用藥給付判定：共用小工具
      ====================================================== */
   function ck(id){ var e = $(id); return !!(e && e.checked); }
@@ -1782,6 +1867,20 @@
       });
       return r;
     },
+    ckd: function(groups){
+      var r = ocrResult();
+      if (groups[0].date) r.put('ckd-date', groups[0].date, '檢驗日期 ' + groups[0].date);
+      var sex = ocrFirst(groups, 'sex'), age = ocrFirst(groups, 'age');
+      if (sex) r.put('ckd-sex', sex.val, '性別 ' + (sex.val === 'M' ? '男' : '女'));
+      if (age) r.put('ckd-age', age.val, '年齡 ' + age.val);
+      [['cr', 'ckd-cr', '肌酸酐', 100], ['egfr', 'ckd-egfr', 'eGFR', 1], ['uacr', 'ckd-uacr', 'UACR', 10]].forEach(function(f){
+        var x = ocrFirst(groups, f[0]);
+        if (!x) { if (f[0] === 'cr') r.miss.push(f[2]); return; }
+        var val = Math.round(x.val * f[3]) / f[3];
+        r.put(f[1], val, f[2] + ' ' + val + ocrFrom(x, groups));
+      });
+      return r;
+    },
     mets: function(groups){
       var r = ocrResult();
       if (groups[0].date) r.put('ms-date', groups[0].date, '檢驗日期 ' + groups[0].date);
@@ -1967,19 +2066,20 @@
      共用欄位與病史推到各工具的欄位（手動改過的不覆蓋）。結果分三段：
      已判讀（工具已算出結果）、還差一點（有抽血數值、缺 1 至 2 項）、其他（收合）。
      ====================================================== */
-  var OV_TOOLS = ['fib4', 'rfactor', 'childpugh', 'meld', 'cvrisk', 'mets', 'lipidrx', 'gbs'];
+  var OV_TOOLS = ['fib4', 'rfactor', 'childpugh', 'meld', 'ckd', 'cvrisk', 'mets', 'lipidrx', 'gbs'];
   var OV_TITLE = { fib4: 'FIB-4 肝纖維化', rfactor: 'R Factor 肝損傷型態', childpugh: 'Child-Pugh 肝硬化分級',
-    meld: 'MELD-Na 肝硬化短期預後', cvrisk: '心血管風險', mets: '代謝症候群與 MASLD', lipidrx: '降血脂給付', gbs: 'Glasgow-Blatchford 上消化道出血', hbvrx: 'B 肝判定' };
+    meld: 'MELD-Na 肝硬化短期預後', ckd: '腎功能分期（eGFR／KDIGO）', cvrisk: '心血管風險', mets: '代謝症候群與 MASLD', lipidrx: '降血脂給付', gbs: 'Glasgow-Blatchford 上消化道出血', hbvrx: 'B 肝判定' };
   var OV_REQ = {
     fib4: [['fib-age', '年齡'], ['fib-ast', 'AST'], ['fib-alt', 'ALT'], ['fib-plt', '血小板']],
     rfactor: [['rf-alt', 'ALT'], ['rf-alp', 'ALP'], ['rf-alt-uln', 'ALT 正常上限'], ['rf-alp-uln', 'ALP 正常上限']],
     childpugh: [['cp-bili', '總膽紅素'], ['cp-alb', '白蛋白'], ['cp-pt', 'INR'], ['cp-ascites', '腹水'], ['cp-enceph', '肝性腦病變']],
     meld: [['meld-cr', '肌酸酐'], ['meld-bili', '總膽紅素'], ['meld-inr', 'INR'], ['meld-na', '鈉']],
+    ckd: [['ckd-cr', '肌酸酐'], ['ckd-age', '年齡'], ['ckd-sex', '性別']],
     lipidrx: [['lx-ldl', 'LDL']]
   };
   // 至少有一項抽血數值才算「還差一點」，只填了年齡、性別的不算
   var OV_LAB = { fib4: ['fib-ast', 'fib-alt', 'fib-plt'], rfactor: ['rf-alt', 'rf-alp'], childpugh: ['cp-bili', 'cp-alb', 'cp-pt'],
-    meld: ['meld-cr', 'meld-bili', 'meld-inr', 'meld-na'], cvrisk: ['cv-tc', 'cv-hdl', 'cv-egfr'], mets: ['ms-glu', 'ms-tg', 'ms-hdl'], lipidrx: ['lx-tc', 'lx-tg', 'lx-hdl'] };
+    meld: ['meld-cr', 'meld-bili', 'meld-inr', 'meld-na'], ckd: ['ckd-cr', 'ckd-egfr', 'ckd-uacr'], cvrisk: ['cv-tc', 'cv-hdl', 'cv-egfr'], mets: ['ms-glu', 'ms-tg', 'ms-hdl'], lipidrx: ['lx-tc', 'lx-tg', 'lx-hdl'] };
   var OV_CVD_HINT = '已勾心血管疾病：請到降血脂給付頁補心血管細項（一年內心肌梗塞、多支血管阻塞等），起始值與目標才會正確。';
   var ovHbv = false, ovTouched = {}, ovMode = 'staff';
   ocrRecs.overview = []; ocrGen.overview = 0;
@@ -2034,8 +2134,8 @@
   function ovPush(){
     var val = function(id){ return $(id).value; }, on = function(id){ return $(id).checked; };
     var age = val('ov-age'), sex = val('ov-sex'), sbp = val('ov-sbp'), dbp = val('ov-dbp');
-    if (age) ['fib-age', 'lx-age', 'cv-age', 'hb-age'].forEach(function(id){ ovSet(id, age); });
-    if (sex) ['cv-sex', 'lx-sex', 'gbs-sex'].forEach(function(id){ ovSet(id, sex); });
+    if (age) ['fib-age', 'lx-age', 'cv-age', 'hb-age', 'ckd-age'].forEach(function(id){ ovSet(id, age); });
+    if (sex) ['cv-sex', 'lx-sex', 'gbs-sex', 'ckd-sex'].forEach(function(id){ ovSet(id, sex); });
     if (sex) ovSet('ms-sex', sex);
     if (val('ov-waist')) { ovSet('lx-waist', val('ov-waist')); ovSet('ms-waist', val('ov-waist')); }
     if (sbp) { ovSet('cv-sbp', sbp); ovSet('ms-sbp', sbp); }
@@ -2064,7 +2164,10 @@
     return '補' + (/^[A-Za-z0-9]/.test(t) ? ' ' : '') + t + (/[A-Za-z0-9]$/.test(t) ? ' ' : '') + '即可判定';
   }
   function ovState(){
-    var s = { done: [], near: [], other: [], hbv: ovHbv, cvdHint: $('ov-cvd').checked ? OV_CVD_HINT : '' };
+    var s = { done: [], near: [], other: [], hbv: ovHbv, cvdHint: $('ov-cvd').checked ? OV_CVD_HINT : '',
+      // eGFR < 60：慢性腎臟病只提示建議勾選，不自動勾（需異常持續超過 3 個月才算 CKD）
+      ckdHint: CKD_STATE && CKD_STATE.egfr < 60 && !$('ov-ckd').checked ?
+        '腎功能 eGFR ' + CKD_STATE.egfr + '（低於 60）：慢性腎臟病建議勾選；需異常持續超過 3 個月才算，確認後請手動勾選。' : '' };
     OV_TOOLS.forEach(function(t){
       // 代謝症候群還缺項目時不算已判讀（MASLD 已判定的除外）
       var msOpen = t === 'mets' && MS_STATE && MS_STATE.mets === 'miss' && MS_STATE.masld !== 'yes' && MS_STATE.masld !== 'no';
@@ -2090,6 +2193,13 @@
       ({ A: '肝功能還維持得不錯。', B: '肝功能中度受損，需要密切追蹤。', C: '肝功能明顯受損，需要積極治療。' }[g] || '');
     if (t === 'meld') return '肝硬化短期風險分數（MELD-Na）' + c.value + ' 分：' +
       ({ low: '短期風險低。', mid: '短期風險中等，需要定期追蹤。', high: '短期風險高，建議轉介醫學中心。', vhigh: '短期風險很高，需要醫學中心積極處理。' }[g] || '');
+    if (t === 'ckd' && CKD_STATE) {
+      var K = CKD_STATE, gi = CKD_G.indexOf(K.g);
+      return '腎功能（eGFR）' + K.egfr + '：' + (gi <= 1 ? '腎功能正常或輕度下降' : gi <= 3 ? '腎功能中度下降' : '腎功能明顯下降') +
+        (K.a === 'A2' || K.a === 'A3' ? '，尿液有白蛋白流失' : '') +
+        (gi >= 2 || K.a === 'A2' || K.a === 'A3' ? '，需要定期追蹤腎功能，用藥前先告知醫師。' : '。') +
+        (K.needUacr ? '建議加驗尿液白蛋白。' : '');
+    }
     if (t === 'cvrisk') return '未來 10 年心血管疾病風險約 ' + c.value + '%：' +
       (g === 'high' ? '屬於較高風險，血壓、血脂、血糖都要好好控制。' : '目前風險不高，維持規律運動與均衡飲食。');
     if (t === 'mets' && MS_STATE) {
@@ -2126,6 +2236,8 @@
     $('ov-near-h').hidden = $('ov-near').hidden = !s.near.length;
     $('ov-near').innerHTML = s.near.map(function(x){ return ovCard(x.tool, x.text, 'near'); }).join('');
     $('ov-other').innerHTML = s.other.map(function(t){ return ovCard(t, '', 'other'); }).join('');
+    $('ov-ckd-hint').textContent = s.ckdHint;
+    $('ov-ckd-hint').hidden = !s.ckdHint;
     $('ov-hbv').hidden = !s.hbv;
     $('ov-hbv').innerHTML = s.hbv ? ovCard('hbvrx', '報告有 HBsAg 或 HBV DNA，數值已帶入，點此前往 B 肝判定', 'hbv') : '';
     var btn = CD.querySelector('[data-ov-copy]');
@@ -2172,6 +2284,7 @@
     ovHbv = false; ovTouched = {};
     $('ov-bmi').textContent = '—';
     $('ov-cvd-hint').hidden = true;
+    $('ov-ckd-hint').hidden = true;
     ovRender();
     saveState();
   };
@@ -3173,5 +3286,10 @@
     CALC_TEST.overviewState = ovState;
     CALC_TEST.overviewCopy = ovCopy;
     CALC_TEST.mets = function(){ return MS_STATE; };
+    CALC_TEST.ckd = function(){ return CKD_STATE; };
+    CALC_TEST.ckdEgfr = ckdEgfr;
+    CALC_TEST.ckdG = ckdG;
+    CALC_TEST.ckdA = ckdA;
+    CALC_TEST.ckdRisk = ckdRisk;
   }
 })();

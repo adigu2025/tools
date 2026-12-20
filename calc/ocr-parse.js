@@ -21,6 +21,9 @@ function calcOcrParse(){
       // 尿液白蛋白／肌酸酐比值、尿蛋白／肌酸酐比值、肌酸酐廓清率都含「Cre」，先換成別名，不可當成血清肌酸酐（MELD）
       .replace(/\b(?:U[-\s]?)?(?:Micro\s*)?Alb(?:umin)?\s*\/\s*Cr\w*(?:\s*ratio)?|\bU?ACR\b/ig, ' UACR ')
       .replace(/\bU?P(?:ro(?:tein)?)?\s*\/\s*Cr\w*(?:\s*ratio)?|\bUPCR\b/ig, ' UPCR ')
+      // 中文寫法：「(尿液)(微量)白蛋白/肌酸酐(比值)」是 UACR，「(尿)蛋白/肌酸酐」是 UPCR；白蛋白含「蛋白」，要先換
+      .replace(/(?:尿液?)?(?:微量)?白蛋白\s*\/\s*肌酸酐(?:比值?)?/g, ' UACR ')
+      .replace(/(?:尿液?)?蛋白\s*\/\s*肌酸酐(?:比值?)?/g, ' UPCR ')
       .replace(/\bCreat?(?:inine)?\s*clearance|\bCCr\b|\bCrCl\b|肌酸酐\s*廓\s*清\s*率/ig, ' CRCL ')
       .replace(/non[-\s]?HDL[-\s]?(?:C(?:holesterol)?)?/ig, ' NONHDL ')
       // 「非高密度膽固醇」（non-HDL）含「高密度」三個字，2026-12-17 被當成 HDL，把 HDL 61 讀成 177
@@ -122,7 +125,8 @@ function calcOcrParse(){
     alb: { re: /\bAlb(?:umin)?\b|白蛋白/ig, lo: 1, hi: 70, alb: true },
     inr: { re: /\bINR\b/ig, lo: 0.5, hi: 15 },
     egfr: { re: /\be?GFR\b|估計?腎絲球\S*/ig, lo: 1, hi: 200 },
-    cr:  { re: /\bCreat?(?:inine)?\b|\bCREA\b|\bCr\b|肌酸酐/ig, lo: 0.1, hi: 20 },
+    cr:  { re: /\bCreat?(?:inine)?\b|\bCREA\b|\bS[-.]?Cr\b|\bCr\b|肌酸酐/ig, lo: 0.1, hi: 20 },
+    uacr: { re: /\bUACR\b/g, lo: 0.1, hi: 30000 },   // mg/g；mg/mmol 在 OCR_READ.ckd 換算
     na:  { re: /\bNa\b|\bSodium\b|鈉/ig, lo: 100, hi: 180 },
     a1c: { re: /\bHb\s*A1c\b|\bA1c\b|糖化血色素/ig, lo: 3, hi: 20 },
     // 空腹血糖只認明寫空腹的寫法；單寫 Glucose 可能是飯後或尿糖，不帶
@@ -385,6 +389,14 @@ function calcOcrParse(){
     // 代謝症候群與 MASLD：空腹血糖、TG、HDL、腰圍、HbA1c
     mets: function(text, lines){
       var v = ocrPick(lines, ['glu', 'tg', 'hdl', 'waist', 'a1c']);
+      v.sex = ocrSex(text); v.age = ocrAge(text);
+      return v;
+    },
+    // 腎功能分期：肌酸酐、報告 eGFR、UACR；UACR 以 mg/mmol 表示時乘 8.84 換成 mg/g
+    ckd: function(text, lines){
+      var v = ocrPick(lines, ['cr', 'egfr', 'uacr']);
+      if ('uacr' in v && lines.some(function(l){ return /\bUACR\b/.test(l) && /mg\s*\/\s*mmol/i.test(l); }))
+        v.uacr = Math.round(v.uacr * 8.84 * 10) / 10;
       v.sex = ocrSex(text); v.age = ocrAge(text);
       return v;
     },
