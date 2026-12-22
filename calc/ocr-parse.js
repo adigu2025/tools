@@ -355,6 +355,12 @@ function calcOcrParse(){
     return '';
   }
 
+  // UACR 以 mg/mmol 表示時乘 8.84 換成 mg/g
+  function ocrUacrUnit(v, lines){
+    if ('uacr' in v && lines.some(function(l){ return /\bUACR\b/.test(l) && /mg\s*\/\s*mmol/i.test(l); }))
+      v.uacr = Math.round(v.uacr * 8.84 * 10) / 10;
+    return v;
+  }
   // 每張截圖先各自讀出數值，等全部辨識完再依日期整理後一起帶入
   var OCR_READ = {
     lipidrx: function(text, lines){
@@ -392,13 +398,15 @@ function calcOcrParse(){
       v.sex = ocrSex(text); v.age = ocrAge(text);
       return v;
     },
-    // 腎功能分期：肌酸酐、報告 eGFR、UACR；UACR 以 mg/mmol 表示時乘 8.84 換成 mg/g
+    // 腎功能分期：肌酸酐、報告 eGFR、UACR
     ckd: function(text, lines){
-      var v = ocrPick(lines, ['cr', 'egfr', 'uacr']);
-      if ('uacr' in v && lines.some(function(l){ return /\bUACR\b/.test(l) && /mg\s*\/\s*mmol/i.test(l); }))
-        v.uacr = Math.round(v.uacr * 8.84 * 10) / 10;
+      var v = ocrUacrUnit(ocrPick(lines, ['cr', 'egfr', 'uacr']), lines);
       v.sex = ocrSex(text); v.age = ocrAge(text);
       return v;
+    },
+    // 降血糖給付：HbA1c、空腹血糖、eGFR、UACR
+    glucoserx: function(text, lines){
+      return ocrUacrUnit(ocrPick(lines, ['a1c', 'glu', 'egfr', 'uacr']), lines);
     },
     cvrisk: function(text, lines){
       var v = ocrPick(lines, ['tc', 'hdl', 'ldl', 'egfr', 'a1c']);

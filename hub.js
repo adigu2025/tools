@@ -449,9 +449,9 @@ document.addEventListener('keydown', e=>{
 /* 臨床計算自動縮放：所有工具共用同一個倍率，切換工具或分類時字級不會跳動。
    倍率取「每個工具都放得進畫面」的最大值：逐一量過每個工具（結果區全部展開的最壞情況），取最小者。
    量測在同一段同步程式內完成，畫面不會閃。
-   降血脂與 B 肝用藥兩個判定表單不列入計算（避免拉低所有工具的字級），輸入區已排進一個畫面，結果欄在欄內捲動（fitRxOut）。 */
+   降血脂、降血糖與 B 肝用藥三個判定表單不列入計算（避免拉低所有工具的字級），輸入區已排進一個畫面，結果欄在欄內捲動（fitRxOut）。 */
 // 高山醫學是內嵌的整頁（iframe），高度由 calc/app.js 的 showAltitude() 填滿，也不列入
-const CALC_SCROLL_OK = new Set(['panel-lipidrx', 'panel-hbvrx', 'panel-altitude']);
+const CALC_SCROLL_OK = new Set(['panel-lipidrx', 'panel-glucoserx', 'panel-hbvrx', 'panel-altitude']);
 const CALC_MIN_Z = 0.8, CALC_MAX_Z = 1.45;
 let calcZ = null;
 

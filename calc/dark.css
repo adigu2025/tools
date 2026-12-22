@@ -234,6 +234,7 @@
 :host([data-theme="dark"]) .rx-panel .panel-actions .act.primary{background:var(--teal); color:#292724;}
 :host([data-theme="dark"]) .rx-panel .panel-actions .act.primary:hover:not(:disabled){background:var(--teal-dark); border-color:var(--teal-dark); color:#292724;}
 :host([data-theme="dark"]) .flag-row .flag:not(.sub){color:#9cacb5;}
+:host([data-theme="dark"]) #panel-glucoserx .flag-row .flag:first-child{color:inherit;}
 :host([data-theme="dark"]) .tool-panel.drag{outline:2px dashed var(--teal); outline-offset:6px;}
 :host([data-theme="dark"]) .rx-ocr-msg{color:var(--faint);}
 :host([data-theme="dark"]) .rx-ocr.busy .rx-ocr-msg{color:var(--teal-dark);}

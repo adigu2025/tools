@@ -109,7 +109,7 @@ run({height: 170, weight: 70}, 'weight');
 t.eq('BMI 評估日期預設當日、只有一行', T.copyLine('bmi'), 'BMI 24.2（體重過重）｜身高 170 cm、體重 70 kg｜標準體重範圍 53.5 至 69.4 kg（評估日期 ' + ymd(new Date()) + '）');
 doc.set({'bmi-date': '2026-11-30'});
 t.has('BMI 評估日期可改', T.copyLine('bmi'), '（評估日期 2026-11-30）');
-[['rfactor', 'rf-date'], ['childpugh', 'cp-date'], ['meld', 'meld-date'], ['gbs', 'gbs-date'], ['lipidrx', 'lx-date'], ['hbvrx', 'hb-date1'], ['tdee', 'tdee-date'], ['bristol', 'bristol-date']]
+[['rfactor', 'rf-date'], ['childpugh', 'cp-date'], ['meld', 'meld-date'], ['gbs', 'gbs-date'], ['lipidrx', 'lx-date'], ['glucoserx', 'gx-date'], ['hbvrx', 'hb-date1'], ['tdee', 'tdee-date'], ['bristol', 'bristol-date']]
   .forEach(([tool, id])=> t.eq(tool + ' 有日期欄位 ' + id, !!doc.getElementById(id), true));
 // 複製圖片：有結果、有檢驗日期才能按；圖片資料不含處置建議
 run({'fib-age': 50, 'fib-ast': 40, 'fib-alt': 40, 'fib-plt': 200, 'fib-date': ''}, 'fib-plt');
@@ -402,6 +402,115 @@ t.eq('代謝症候群截圖讀到 TG、HDL、HbA1c、性別', [msOcr.tg, msOcr.h
   t.has('病人版寫白話', K.T.overviewCopy('patient'), '腎功能');
   K.run({'ckd-cr': 0.8}, 'ckd-cr');
   t.eq('總覽：eGFR ≥ 60 不提示', K.T.overviewState().ckdHint, '');
+}
+
+// 降血糖給付（GLP-1／SGLT2）：健保藥品給付規定 5.1、5.1.3.2（109/12/1 版與 116/1/1 版）、2.16。條文原文 2026-12-22 核對
+{
+  const G = loadCalc();
+  const OLD = '2026-12-22', NEW = '2027-01-01';
+  const ids = Array.from(new Set((readT('calc/view.html').match(/id="gx-[\w-]+"/g) || []).map(s=> s.slice(4, -1))))
+    .filter(id=> id !== 'gx-ocrFile');
+  t.eq('降血糖給付頁有欄位', ids.length > 20, true);
+  const checks = new Set((readT('calc/view.html').match(/<input type="checkbox" id="gx-[\w-]+"/g) || []).map(s=> s.match(/id="([^"]+)"/)[1]));
+  const gx = (on, vals)=> {
+    if (!ids.length || !G.T.glucoserx) return {glp: {}, sglt2: {}, ckd: {}, hf: {}, miss: []};
+    const v = {}; ids.forEach(id=> { v[id] = checks.has(id) ? false : ''; });
+    on.split(' ').filter(Boolean).forEach(k=> { if (!checks.has('gx-' + k)) t.eq('有勾選欄位 gx-' + k, false, true); v['gx-' + k] = true; });
+    Object.keys(vals || {}).forEach(k=> { v['gx-' + k] = vals[k]; });
+    G.run(v, 'gx-a1c');
+    return G.T.glucoserx();
+  };
+  const glp = (name, on, a1c, day, want, label)=> {
+    const s = gx(on, {a1c: a1c, rxdate: day}).glp;
+    t.eq('GLP-1：' + name, s.st, want);
+    if (label) t.has('GLP-1 標籤：' + name, s.label, label);
+    return s;
+  };
+  // 開立日期決定採用哪一版條文；空白＝今天
+  t.eq('開立日期 2026-12-31 用現行版', gx('', {rxdate: '2026-12-31'}).ver, 'old');
+  t.eq('開立日期 2027-01-01 起用新版', gx('', {rxdate: NEW}).ver, 'new');
+  const today = new Date(), nowVer = today >= new Date(2027, 0, 1) ? 'new' : 'old';
+  t.eq('開立日期空白依今天', gx('', {}).ver, nowVer);
+  // 一般途徑：metformin 及/或 SU，併用任一類滿 6 個月，HbA1c 仍高於 8.5%
+  glp('併用 DPP-4 滿 6 個月、8.6，需先停 DPP-4', 'dm met dpp4 dpp4-6', 8.6, OLD, 'part', '符合，需換藥');
+  glp('併用胰島素滿 6 個月、8.6', 'dm met ins ins-6', 8.6, OLD, 'yes');
+  glp('只用 SU 也算', 'dm su ins ins-6', 9, OLD, 'yes');
+  glp('併用未滿 6 個月', 'dm met ins', 9, OLD, 'no');
+  glp('沒有併用第二類藥', 'dm met', 9, OLD, 'no');
+  glp('現行版 8.3', 'dm met ins ins-6', 8.3, OLD, 'no');
+  t.has('GLP-1：現行版剛好 8.5 註明條文文字有歧義', glp('現行版剛好 8.5 保守列未符合', 'dm met ins ins-6', 8.5, OLD, 'no').txt, '8.5%以上');
+  glp('新版 8.6', 'dm met ins ins-6', 8.6, NEW, 'yes');
+  glp('新版 8.5 只有 Ozempic', 'dm met ins ins-6', 8.5, NEW, 'part', '限 Ozempic');
+  glp('新版 8.1 只有 Ozempic', 'dm met ins ins-6', 8.1, NEW, 'part', '限 Ozempic');
+  glp('新版 8.0 不符', 'dm met ins ins-6', 8.0, NEW, 'no');
+  t.has('GLP-1：Ozempic 又在用 SGLT-2', glp('新版 8.3 併用 SGLT-2', 'dm met sglt2 sglt2-6', 8.3, NEW, 'part', '限 Ozempic').label, '需換藥');
+  // 心血管途徑：不看 HbA1c 數字
+  t.has('GLP-1：心血管途徑列出三種成分', glp('心肌梗塞、metformin 後未控制', 'dm met unctl mi', '', OLD, 'yes').txt, 'semaglutide');
+  glp('心血管事件但沒勾未控制、7.5', 'dm met mi', 7.5, OLD, 'na', '需確認');
+  glp('心血管事件、只用 SU 不算', 'dm su unctl mi', 7.5, OLD, 'no');
+  t.has('GLP-1：現行版未明列 TIA', glp('現行版只有 TIA', 'dm met unctl tia', 7.5, OLD, 'no').txt, '116/1/1');
+  glp('新版 TIA', 'dm met unctl tia', 7.5, NEW, 'yes');
+  glp('新版有症狀周邊動脈疾病', 'dm met unctl pad', 7.5, NEW, 'yes');
+  glp('心血管途徑正在用 SGLT-2', 'dm met unctl mi sglt2', 7.5, OLD, 'part', '需換藥');
+  // 前提與缺資料
+  glp('沒勾糖尿病', 'met', 9, OLD, 'na');
+  glp('第 1 型', 'dm t1 met ins ins-6', 9, OLD, 'no');
+  glp('沒有用藥史', 'dm', 9, OLD, 'na');
+  t.eq('缺用藥史列在缺項', gx('dm', {a1c: 9}).miss.join('、'), '用藥史');
+  t.has('GLP-1：尚未用藥先用 metformin', glp('尚未使用降血糖藥', 'dm naive', 9, OLD, 'no').txt, 'metformin');
+  t.eq('GLP-1：缺 HbA1c', glp('缺 HbA1c', 'dm met ins ins-6', '', OLD, 'na').txt.includes('HbA1c'), true);
+  // SGLT-2（5.1）：最大耐受劑量 metformin 仍無法理想控制，條文沒有 HbA1c 數字
+  const sg = (on, a1c)=> gx(on, {a1c: a1c, rxdate: OLD}).sglt2;
+  t.eq('SGLT-2：metformin 後未控制', sg('dm met unctl', 7.4).st, 'yes');
+  t.eq('SGLT-2：metformin 後 8.6 視為未控制', sg('dm met', 8.6).st, 'yes');
+  t.eq('SGLT-2：是否理想控制待醫師確認', [sg('dm met', 7.4).st, sg('dm met', 7.4).label].join(), 'na,需確認');
+  t.has('SGLT-2：使用 DPP-4 中', sg('dm met unctl dpp4', 7.4).label, '擇一');
+  t.has('SGLT-2：使用 GLP-1 中', sg('dm met unctl glp1', 7.4).label, '需換藥');
+  t.eq('SGLT-2：沒用過 metformin', sg('dm su', 9).st, 'no');
+  t.eq('SGLT-2：第 1 型', sg('dm t1 met unctl', 9).st, 'no');
+  // SGLT-2 慢性腎臟病（2.16）：不以糖尿病為前提
+  const kd = (on, egfr, uacr)=> gx(on, {egfr: egfr, uacr: uacr}).ckd;
+  t.eq('CKD：全部符合', kd('ckdplan raas', 45, 300).st, 'yes');
+  t.eq('CKD：邊界值算符合', [kd('ckdplan raas', 25, 200).st, kd('ckdplan raas', 60, 5000).st].join(), 'yes,yes');
+  t.eq('CKD：數值超出範圍', [kd('ckdplan raas', 24, 300).st, kd('ckdplan raas', 61, 300).st, kd('ckdplan raas', 45, 199).st, kd('ckdplan raas', 45, 5001).st].join(), 'no,no,no,no');
+  t.eq('CKD：數值符合、條件未勾', [kd('raas', 45, 300).st, kd('raas', 45, 300).label].join(), 'na,需確認');
+  t.eq('CKD：排除情形與第 1 型', [kd('ckdplan raas ckdex', 45, 300).st, kd('ckdplan raas t1', 45, 300).st].join(), 'no,no');
+  t.has('CKD：缺 UACR 說明補什麼', kd('ckdplan raas', 45, '').txt, 'UACR');
+  // SGLT-2 心衰竭（2.16）
+  const hf = (on, ef)=> gx(on, {lvef: ef}).hf;
+  t.eq('心衰竭：LVEF 40', hf('nyha hfmed', 40).st, 'yes');
+  t.eq('心衰竭：LVEF 45 要住院史或專科診斷', [hf('nyha hfmed', 45).label, hf('nyha hfmed hfdx', 45).st].join(), '需確認,yes');
+  t.eq('心衰竭：LVEF 50', hf('nyha hfmed hfdx', 50).st, 'no');
+  t.eq('心衰竭：LVEF 40.5 條文沒有規定', hf('nyha hfmed hfdx', 40.5).st, 'na');
+  // 複製文字
+  gx('dm met ins ins-6', {a1c: 8.3, rxdate: NEW, date: '2026-12-20'});
+  t.has('複製：HbA1c', G.T.copyLine('glucoserx'), 'HbA1c 8.3');
+  t.has('複製：GLP-1 結論', G.T.copyLine('glucoserx'), '限 Ozempic');
+  t.has('複製：採用版本', G.T.copyLine('glucoserx'), '116/1/1');
+  t.has('複製：檢驗日期', G.T.copyLine('glucoserx'), '檢驗日期 2026-12-20');
+  t.eq('複製只有一行', /\n/.test(G.T.copyLine('glucoserx')), false);
+  gx('', {a1c: 9}); t.eq('資料不足不能複製', G.T.copy('glucoserx'), '');
+  // 截圖帶入
+  let v = G.T.ocrRead('glucoserx', 'HbA1c 8.7 4.0-5.6 %\nGlucose AC 168 70-99 mg/dL\neGFR 48 >60 mL/min\nUACR 40 <3 mg/mmol') || {};
+  t.eq('截圖：HbA1c、空腹血糖、eGFR、UACR 換算', [v.a1c, v.glu, v.egfr, v.uacr].join(), '8.7,168,48,353.6');
+  G.T.ocrApply('glucoserx', v, '2026-12-18');
+  t.eq('截圖帶入欄位', ['gx-a1c', 'gx-glu', 'gx-egfr', 'gx-uacr', 'gx-date'].map(id=> (G.doc.getElementById(id) || {}).value).join(), '8.7,168,48,353.6,2026-12-18');
+  // 總覽
+  const O = loadCalc();
+  let o = O.T.overview('檢驗日期 2026-09-01\nHbA1c 5.6 4.0-5.6 %\nGlucose AC 92 70-99 mg/dL');
+  t.eq('總覽：血糖正常放在其他', o.other.includes('glucoserx'), true);
+  O.T.overview('檢驗日期 2026-12-18\nHbA1c 9.1 4.0-5.6 %\nGlucose AC 188 70-99 mg/dL');
+  O.run({'ov-dm': true}, 'ov-dm');
+  o = O.T.overviewState();
+  t.eq('總覽：缺用藥史', (o.near.find(x=> x.tool === 'glucoserx') || {}).text, '補用藥史即可判定');
+  t.eq('總覽：糖尿病推到降血糖給付頁', (O.doc.getElementById('gx-dm') || {}).checked, true);
+  O.run({'gx-met': true, 'gx-ins': true, 'gx-ins-6': true, 'gx-rxdate': OLD}, 'gx-met');
+  t.eq('總覽：補用藥史後已判讀', O.T.overviewState().done.includes('glucoserx'), true);
+  t.has('總覽：醫療版附給付結論', O.T.overviewCopy('staff'), 'GLP-1 符合');
+  t.has('總覽：病人版白話', O.T.overviewCopy('patient'), '糖化血色素');
+  t.eq('總覽：病人版不寫條文編號', /5\.1/.test(O.T.overviewCopy('patient')), false);
+  O.run({'ov-cvd': true}, 'ov-cvd');
+  t.has('總覽：心血管提示含降血糖給付', O.T.overviewState().cvdHint, '降血糖給付');
 }
 
 // 開啟臨床計算預設停在臨床判讀第一項（檢驗總覽），2026-12-20 定案

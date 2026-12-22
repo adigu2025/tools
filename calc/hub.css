@@ -271,7 +271,7 @@
   .rx-panel .hub-in{display:flex; flex-direction:column; gap:0;}
 
   /* ---------- 共用：結果主框 ---------- */
-  .hub-out > [id$="-hint"]{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:0 !important;}
+  .hub-out > [id$="-hint"]:not(.ov-note){flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:0 !important;}
   .hub-out > [id$="-hint"] p{font-size:15px;}
   .hub-out > .ref-table{font-size:13.5px;}
   .hub-out > .ref-table th{font-size:12.5px;}
@@ -733,7 +733,8 @@
   #lipidrx-result{display:block !important; columns:2; column-gap:8px;}
   #lipidrx-result > .rx-card{break-inside:avoid; margin:0 0 8px !important;}
   #lipidrx-result > .rx-card.lead{column-span:all;}
-  #panel-lipidrx .rx-cols .flag{font-size:12.5px !important;}
+  .hub-in > .gx-fields{margin-bottom:8px !important;}
+  #panel-lipidrx .rx-cols .flag, #panel-glucoserx .rx-cols .flag{font-size:12.5px !important;}
   /* 這兩個工具的結果欄不再限高捲動，倍率由 rxZoom 依內容決定 */
   .rx-panel .hub-out{overflow:visible !important;}
 }

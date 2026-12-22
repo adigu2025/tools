@@ -610,6 +610,7 @@ a.act{text-decoration:none;}
   .rx-fields.rx-pair{grid-template-columns:repeat(4,minmax(0,1fr));}
   .rx-fields.rx-pair .rx-wide{grid-column:1 / -1;}
   .rx-fields.rx-pair .rx-gap{display:none;}
+  .rx-fields.gx-fields{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 .rx-sub{font-size:12.5px;font-weight:700;color:var(--teal-dark);margin:10px 0 6px;}
 .rx-sub small{font-weight:500;color:var(--faint);margin-left:6px;}
@@ -637,6 +638,7 @@ a.act{text-decoration:none;}
 .rx-cols .flag.sub{padding-left:31px;font-size:12.5px;}
 .flag-row{display:flex;flex-wrap:wrap;column-gap:4px;}
 .flag-row .flag:not(.sub){margin-left:0;font-size:12.5px;color:#4C5D66;}
+#panel-glucoserx .flag-row .flag:first-child{margin-left:-8px;color:inherit;}
 .rx-panel .panel-title small{display:inline;margin-left:10px;}
 .rx-cols .field{margin-bottom:5px;}
 .rx-cols .rx-hint{margin:4px 0 0;}
@@ -933,6 +935,9 @@ a.act{text-decoration:none;}
       </button>
       <button class="tab" role="tab" id="tab-lipidrx" aria-controls="panel-lipidrx" aria-selected="false" tabindex="-1" data-tool="lipidrx">
         降血脂給付<span class="tab-en">LDL／TG 健保判定</span>
+      </button>
+      <button class="tab" role="tab" id="tab-glucoserx" aria-controls="panel-glucoserx" aria-selected="false" tabindex="-1" data-tool="glucoserx">
+        降血糖給付<span class="tab-en">GLP-1／SGLT-2 健保判定</span>
       </button>
       <button class="tab" role="tab" id="tab-hbvrx" aria-controls="panel-hbvrx" aria-selected="false" tabindex="-1" data-tool="hbvrx">
         B 肝用藥給付<span class="tab-en">抗病毒藥物健保判定</span>
@@ -2238,6 +2243,111 @@ a.act{text-decoration:none;}
       </div>
 
       <div class="rx-cards" id="lipidrx-result" aria-live="polite"></div>
+    </section>
+
+    <!-- ===================== 降血糖用藥給付（GLP-1／SGLT2） ===================== -->
+    <section class="tool-panel rx-panel" id="panel-glucoserx" role="tabpanel" aria-labelledby="tab-glucoserx" tabindex="0" hidden>
+      <div class="panel-head">
+        <div class="panel-title">GLP-1 與 SGLT-2 用藥健保給付判定</div>
+        <div class="panel-actions">
+          <input type="file" id="gx-ocrFile" accept="image/*" multiple hidden>
+          <button class="act primary" type="button" data-ocr-pick="gx-ocrFile">上傳檢驗截圖</button>
+          <button class="act" type="button" data-rule="glucoserx">給付規定</button>
+          <button class="act" type="button" data-reset="glucoserx">重設</button>
+          <button class="act" type="button" data-copy="glucoserx" disabled>複製文字</button>
+        </div>
+      </div>
+
+      <p class="rx-ocr" data-ocr="glucoserx"><span class="rx-ocr-msg"></span></p>
+
+      <div class="rx-fields rx-pair gx-fields">
+        <div class="field rx-wide">
+          <div class="field-head"><label for="gx-date">檢驗日期</label></div>
+          <input type="date" id="gx-date" autocomplete="off">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="gx-a1c">HbA1c</label><span class="field-unit">%</span></div>
+          <input type="number" id="gx-a1c" min="3" max="20" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="gx-glu">空腹血糖</label><span class="field-unit">mg/dL</span></div>
+          <input type="number" id="gx-glu" min="20" max="1000" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="gx-egfr">eGFR</label><span class="field-unit">mL/min</span></div>
+          <input type="number" id="gx-egfr" min="0" max="200" step="1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="gx-uacr">UACR</label><span class="field-unit">mg/g</span></div>
+          <input type="number" id="gx-uacr" min="0" max="20000" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field rx-wide">
+          <div class="field-head"><label for="gx-rxdate" title="空白以今天計算；116 年 1 月 1 日起適用新版 GLP-1 條文">開立日期</label></div>
+          <input type="date" id="gx-rxdate" autocomplete="off">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="gx-lvef">LVEF</label><span class="field-unit">%</span></div>
+          <input type="number" id="gx-lvef" min="5" max="90" step="1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+      </div>
+
+      <div class="rx-cols">
+        <div class="rx-section">
+          <div class="rx-section-title">糖尿病</div>
+          <div class="flags">
+            <label class="flag"><input type="checkbox" id="gx-dm">糖尿病（以第 2 型判定）</label>
+            <label class="flag"><input type="checkbox" id="gx-t1">第 1 型糖尿病</label>
+          </div>
+          <div class="rx-section-title">用藥史</div>
+          <div class="flags">
+            <label class="flag"><input type="checkbox" id="gx-naive">尚未使用降血糖藥</label>
+            <label class="flag"><input type="checkbox" id="gx-met">已用最大耐受劑量 metformin</label>
+            <label class="flag sub" title="由醫師判斷；HbA1c 高於 8.5% 時不必勾選"><input type="checkbox" id="gx-unctl">用後血糖仍無法理想控制</label>
+            <label class="flag"><input type="checkbox" id="gx-su">已用最大耐受劑量 SU</label>
+          </div>
+        </div>
+
+        <div class="rx-section">
+          <div class="rx-section-title">目前併用</div>
+          <div class="flags">
+            <div class="flag-row"><label class="flag"><input type="checkbox" id="gx-sglt2">SGLT-2</label><label class="flag"><input type="checkbox" id="gx-sglt2-6">已滿 6 個月</label></div>
+            <div class="flag-row"><label class="flag"><input type="checkbox" id="gx-dpp4">DPP-4</label><label class="flag"><input type="checkbox" id="gx-dpp4-6">已滿 6 個月</label></div>
+            <div class="flag-row"><label class="flag"><input type="checkbox" id="gx-ins">胰島素</label><label class="flag"><input type="checkbox" id="gx-ins-6">已滿 6 個月</label></div>
+            <label class="flag"><input type="checkbox" id="gx-glp1">GLP-1</label>
+          </div>
+          <div class="rx-section-title">重大心血管事件</div>
+          <div class="flags">
+            <label class="flag"><input type="checkbox" id="gx-mi">心肌梗塞或急性冠心症</label>
+            <label class="flag"><input type="checkbox" id="gx-pci">曾接受 PCI 或 CABG</label>
+            <label class="flag" title="如頸動脈或周邊動脈再通術"><input type="checkbox" id="gx-revasc">其他動脈再通術</label>
+            <label class="flag" title="動脈粥狀硬化相關"><input type="checkbox" id="gx-stroke">缺血性腦中風</label>
+            <label class="flag" title="動脈粥狀硬化相關；116/1/1 起明列"><input type="checkbox" id="gx-tia">暫時性腦缺血發作（TIA）</label>
+            <label class="flag" title="需有臨床診斷、影像、ABI 或手術紀錄；116/1/1 起明列"><input type="checkbox" id="gx-pad">有症狀的周邊動脈疾病</label>
+          </div>
+        </div>
+
+        <div class="rx-section">
+          <div class="rx-section-title">慢性腎臟病（SGLT-2）</div>
+          <div class="flags">
+            <label class="flag" title="初期慢性腎臟病照護整合方案，或末期腎臟病前期（Pre-ESRD）計畫"><input type="checkbox" id="gx-ckdplan">已參加 CKD 照護方案</label>
+            <label class="flag"><input type="checkbox" id="gx-raas">最大耐受 ACEI 或 ARB ≥4 週</label>
+            <label class="flag" title="多囊腎、紅斑性狼瘡腎病、ANCA 血管炎；6 個月內化療或免疫抑制治療；器官移植；急性心肌梗塞、不穩定型心絞痛、中風或 12 週內 TIA；12 週內冠狀動脈血運重建"><input type="checkbox" id="gx-ckdex">有排除情形（見給付規定）</label>
+          </div>
+          <div class="rx-section-title">心衰竭（SGLT-2）</div>
+          <div class="flags">
+            <label class="flag"><input type="checkbox" id="gx-nyha">NYHA 第 II 至 IV 級</label>
+            <label class="flag" title="ACEI 或 ARB 穩定劑量，加上最大耐受劑量 β 阻斷劑滿 4 週（或 β 阻斷劑禁忌），仍有症狀"><input type="checkbox" id="gx-hfmed">標準用藥 ≥4 週仍有症狀</label>
+            <label class="flag" title="LVEF 41 至 49% 才需要"><input type="checkbox" id="gx-hfdx">曾因心衰竭住院或專科診斷</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="rx-cards" id="glucoserx-result" aria-live="polite"></div>
     </section>
 
     <!-- ===================== B 型肝炎用藥給付 ===================== -->

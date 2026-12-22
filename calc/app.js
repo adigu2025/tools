@@ -258,7 +258,7 @@
   var COPY_DATE = {
     bmi: ['bmi-date', '評估日期'], tdee: ['tdee-date', '評估日期'], bristol: ['bristol-date', '評估日期'],
     fib4: ['fib-date', '檢驗日期'], rfactor: ['rf-date', '檢驗日期'], childpugh: ['cp-date', '檢驗日期'],
-    meld: ['meld-date', '檢驗日期'], gbs: ['gbs-date', '檢驗日期'], lipidrx: ['lx-date', '檢驗日期'], cvrisk: ['cv-date', '檢驗日期'], mets: ['ms-date', '檢驗日期'], ckd: ['ckd-date', '檢驗日期'], hbvrx: ['hb-date1', '檢驗日期']
+    meld: ['meld-date', '檢驗日期'], gbs: ['gbs-date', '檢驗日期'], lipidrx: ['lx-date', '檢驗日期'], glucoserx: ['gx-date', '檢驗日期'], cvrisk: ['cv-date', '檢驗日期'], mets: ['ms-date', '檢驗日期'], ckd: ['ckd-date', '檢驗日期'], hbvrx: ['hb-date1', '檢驗日期']
   };
   function copyDate(tool){
     var d = COPY_DATE && COPY_DATE[tool], el = d && $(d[0]);   // 評估工具在 COPY_DATE 定義前就會 show()
@@ -1262,9 +1262,9 @@
   function rxBadge(st, label){
     return '<span class="rx-status st-' + st + '">' + esc(label || RX_LABEL[st] || '') + '</span>';
   }
-  function rxCard(st, title, bodyHtml, why, lead){
+  function rxCard(st, title, bodyHtml, why, lead, label){
     return '<div class="rx-card' + (lead ? ' lead' : '') + '">' +
-      '<div class="rx-card-head"><h4>' + esc(title) + '</h4>' + (st ? rxBadge(st) : '') + '</div>' +
+      '<div class="rx-card-head"><h4>' + esc(title) + '</h4>' + (st ? rxBadge(st, label) : '') + '</div>' +
       '<p>' + bodyHtml + '</p>' +
       (why ? '<div class="rx-why">' + esc(why) + '</div>' : '') +
       '</div>';
@@ -1480,16 +1480,147 @@
     'lx-date','lx-date0','lx-ldl0','lx-tc0','lx-hdl0','lx-tg0'].concat(LX_FLAGS), calcLipidRx);
   calcLipidRx();
 
-  RESETTERS.lipidrx = function(){
-    var panel = $('panel-lipidrx');
+  function rxReset(tool, recalc){
+    var panel = $('panel-' + tool);
     panel.querySelectorAll('input[type=number], input[type=date]').forEach(function(el){ el.value = ''; el.classList.remove('invalid'); });
     panel.querySelectorAll('input[type=checkbox]').forEach(function(el){ el.checked = false; });
     panel.querySelectorAll('select').forEach(function(el){ el.selectedIndex = 0; });
     panel.querySelectorAll('.field-err').forEach(function(el){ el.textContent = ''; el.hidden = true; });
-    calcLipidRx();
-    var first = panel.querySelector('select, input');
+    recalc();
+    var first = panel.querySelector('select, input:not([type=file])');
     if (first) first.focus();
-  };
+  }
+  RESETTERS.lipidrx = function(){ rxReset('lipidrx', calcLipidRx); };
+
+  /* ======================================================
+     降血糖用藥給付：GLP-1（5.1.3.2）與 SGLT-2（5.1、2.16）
+     條文摘要在 calc/rules.js 的 glucoserx。GLP-1 依開立日期分兩版：115/12/31 前 old、116/1/1 起 new。
+     ====================================================== */
+  var GX_STATE = null;
+  var GX_NEW_FROM = new Date(2027, 0, 1);
+  var GX_FLAGS = ['gx-dm','gx-t1','gx-naive','gx-met','gx-unctl','gx-su','gx-sglt2','gx-sglt2-6','gx-dpp4','gx-dpp4-6','gx-ins','gx-ins-6','gx-glp1',
+    'gx-mi','gx-pci','gx-revasc','gx-stroke','gx-tia','gx-pad','gx-ckdplan','gx-raas','gx-ckdex','gx-nyha','gx-hfmed','gx-hfdx'];
+  var GX_CKD_DRUG = 'dapagliflozin、empagliflozin 10 mg，每日最多 1 粒。';
+
+  function gxR(st, txt, label){ return { st: st, txt: txt, label: label || RX_LABEL[st] }; }
+  // 正在使用不得併用的藥：符合條件但要先停
+  function gxGlp(d){
+    if (d.t1) return gxR('no', 'GLP-1 限第 2 型糖尿病，第 1 型不給付。');
+    if (!d.dm) return gxR('na', '請先勾選糖尿病。');
+    if (!d.hist) return gxR('na', '請補用藥史：是否用過最大耐受劑量 metformin 或 SU，以及目前併用的藥物。');
+    var evt = d.evt || (d.isNew && d.evt2), swap = d.sglt2 || d.dpp4;
+    var swapTxt = swap ? '目前使用 ' + (d.sglt2 && d.dpp4 ? 'SGLT-2 與 DPP-4' : d.sglt2 ? 'SGLT-2' : 'DPP-4') + '，不得與 GLP-1 併用，開立時須停用。' : '';
+    var ok = function(txt){ return swap ? gxR('part', txt + swapTxt, '符合，需換藥') : gxR('yes', txt); };
+    if (d.met && d.unctl && evt)
+      return ok('重大心血管事件，且最大耐受劑量 metformin 後仍無法理想控制：可開立 liraglutide、dulaglutide、semaglutide（不含 lixisenatide）。');
+    var evt2Txt = !d.isNew && !d.evt && d.evt2 ? 'TIA 與有症狀的周邊動脈疾病，現行條文未明列，116/1/1 起才明列。' : '';
+    var ask = d.met && evt && !d.unctl;
+    var askTxt = '有重大心血管事件：若最大耐受劑量 metformin 後仍無法理想控制，請勾選「用後血糖仍無法理想控制」，即可走心血管途徑。';
+    if ((d.met || d.su) && d.six) {
+      if (!isNum(d.a1c)) return ask ? gxR('na', askTxt + '走一般途徑則需補 HbA1c。', '需確認') : gxR('na', '用藥條件已符合，請補 HbA1c。' + evt2Txt);
+      if (d.a1c > 8.5) return ok('併用滿 6 個月，HbA1c ' + rxFmt(d.a1c) + '% 高於 8.5%。');
+      if (d.isNew && d.a1c > 8) return gxR('part', 'HbA1c ' + rxFmt(d.a1c) + '% 高於 8.0%、未高於 8.5%：只有 Ozempic（semaglutide）符合。' + swapTxt, '限 Ozempic' + (swap ? '，需換藥' : ''));
+      if (ask) return gxR('na', askTxt, '需確認');
+      return gxR('no', 'HbA1c ' + rxFmt(d.a1c) + '% 未高於 ' + (d.isNew ? '8.0' : '8.5') + '%。' +
+        (!d.isNew && d.a1c === 8.5 ? '條文寫「仍高於8.5%以上」，剛好 8.5% 是否算符合有歧義，本頁保守列為未符合。' : '') +
+        (!d.isNew && d.a1c > 8 ? '116/1/1 起開立 Ozempic 可符合（高於 8.0%）。' : '') + evt2Txt);
+    }
+    if (ask) return gxR('na', askTxt, '需確認');
+    if (!d.met && !d.su) return gxR('no', (d.naive ? '尚未使用降血糖藥，' : '') + '需先用到最大耐受劑量 metformin 及／或 SU，再併用第二類藥滿 6 個月。');
+    return gxR('no', '需再併用 SGLT-2、DPP-4 或胰島素之一滿 6 個月' + (d.any ? '，目前併用未滿 6 個月' : '') + '。' + evt2Txt);
+  }
+  function gxSglt2(d){
+    if (d.t1) return gxR('no', '本條限第 2 型糖尿病，第 1 型不給付。');
+    if (!d.dm) return gxR('na', '請先勾選糖尿病。');
+    if (!d.hist) return gxR('na', '請補用藥史：是否用過最大耐受劑量 metformin。');
+    if (!d.met) return gxR('no', '需先用到最大耐受劑量 metformin 仍無法理想控制。metformin 過敏、禁忌或無法耐受者，這一條沒有寫明例外，請自行判斷並在病歷記錄原因。');
+    if (!d.unctl) return gxR('na', '條文沒有訂 HbA1c 數字，由醫師判斷。若用後仍無法理想控制，請勾選「用後血糖仍無法理想控制」。', '需確認');
+    var base = '最大耐受劑量 metformin 後仍無法理想控制血糖。';
+    if (d.glp1) return gxR('part', base + '目前使用 GLP-1，不得與 SGLT-2 併用，開立時須停用 GLP-1。' + (d.dpp4 ? 'DPP-4 也宜與 SGLT-2 擇一。' : ''), '符合，需換藥');
+    if (d.dpp4) return gxR('part', base + '目前使用 DPP-4，SGLT-2 與 DPP-4 宜二種擇一。', '符合，與 DPP-4 擇一');
+    return gxR('yes', base);
+  }
+  function gxCkd(d){
+    var bad = [], miss = [], ask = [];
+    if (d.t1) bad.push('第 1 型糖尿病屬排除情形');
+    if (d.ckdex) bad.push('有排除情形');
+    if (!isNum(d.egfr)) miss.push('eGFR'); else if (d.egfr < 25 || d.egfr > 60) bad.push('eGFR ' + rxFmt(d.egfr) + ' 不在 25 至 60');
+    if (!isNum(d.uacr)) miss.push('UACR'); else if (d.uacr < 200 || d.uacr > 5000) bad.push('UACR ' + rxFmt(d.uacr) + ' 不在 200 至 5000 mg/g');
+    if (bad.length) return gxR('no', bad.join('；') + '。');
+    if (miss.length) return gxR('na', '請補 ' + miss.join('、') + '（起始 eGFR 25 至 60，且 UACR 200 至 5000 mg/g）。');
+    if (!d.ckdplan) ask.push('已參加 CKD 照護方案');
+    if (!d.raas) ask.push('最大耐受 ACEI 或 ARB ≥4 週');
+    if (ask.length) return gxR('na', '數值符合，請確認並勾選：' + ask.join('、') + '。', '需確認');
+    return gxR('yes', GX_CKD_DRUG + 'eGFR 降到 15 以下應停藥。');
+  }
+  function gxHf(d){
+    if (!isNum(d.lvef)) return gxR('na', '請補一年內的 LVEF。');
+    if (d.lvef > 49) return gxR('no', 'LVEF ' + rxFmt(d.lvef) + '% 高於 49%。');
+    if (d.lvef > 40 && d.lvef < 41) return gxR('na', '條文只寫 ≤40% 與 41 至 49%，LVEF ' + rxFmt(d.lvef) + '% 落在兩者之間，請以報告整數值判定。');
+    var ask = [];
+    if (!d.nyha) ask.push('NYHA 第 II 至 IV 級');
+    if (!d.hfmed) ask.push('標準用藥 ≥4 週仍有症狀');
+    if (d.lvef >= 41 && !d.hfdx) ask.push('曾因心衰竭住院或專科診斷');
+    if (ask.length) return gxR('na', 'LVEF 符合，請確認並勾選：' + ask.join('、') + '。', '需確認');
+    return gxR('yes', GX_CKD_DRUG + '初次使用需檢附一年內的 LVEF 檢查結果。');
+  }
+
+  function calcGlucoseRx(){
+    var d = { a1c: num('gx-a1c'), egfr: num('gx-egfr'), uacr: num('gx-uacr'), lvef: num('gx-lvef') };
+    GX_FLAGS.forEach(function(id){ d[id.slice(3)] = ck(id); });
+    var glu = num('gx-glu');
+    d.isNew = (rxDate('gx-rxdate') || new Date()) >= GX_NEW_FROM;
+    d.any = d.sglt2 || d.dpp4 || d.ins;
+    d.six = (d.sglt2 && d['sglt2-6']) || (d.dpp4 && d['dpp4-6']) || (d.ins && d['ins-6']);
+    d.hist = d.naive || d.met || d.su || d.any || d.glp1;
+    d.unctl = d.unctl || (isNum(d.a1c) && d.a1c > 8.5);
+    d.evt = d.mi || d.pci || d.revasc || d.stroke;
+    d.evt2 = d.tia || d.pad;
+    var glp = gxGlp(d), sg = gxSglt2(d), kd = gxCkd(d), hf = gxHf(d), miss = [];
+    if (!d.dm && !d.t1) miss.push('糖尿病病史');
+    if (!isNum(d.a1c)) miss.push('HbA1c');
+    if (!d.hist) miss.push('用藥史');
+    GX_STATE = { ver: d.isNew ? 'new' : 'old', glp: glp, sglt2: sg, ckd: kd, hf: hf, miss: miss, a1c: d.a1c, dm: d.dm || d.t1 };
+    var verTxt = d.isNew ? '116/1/1 起新版條文' : '現行條文（至 115/12/31）';
+    $('glucoserx-result').innerHTML =
+      rxCard(glp.st, 'GLP-1（糖尿病）', esc(glp.txt), '採用 ' + verTxt + '，依' + (rxDate('gx-rxdate') ? '開立日期' : '今天日期') + '判定。', true, glp.label) +
+      rxCard(sg.st, 'SGLT-2（糖尿病）', esc(sg.txt), '', false, sg.label) +
+      rxCard(kd.st, 'SGLT-2（慢性腎臟病）', esc(kd.txt), '不論有無糖尿病，條件全部符合即可。', false, kd.label) +
+      rxCard(hf.st, 'SGLT-2（心衰竭）', esc(hf.txt), '不論有無糖尿病，條件全部符合即可。', false, hf.label);
+
+    // 糖尿病與用藥史已知，且 HbA1c 有值或不需要 HbA1c 就能判定；或腎臟病、心衰竭途徑已符合，才開放複製
+    var dmOk = GX_STATE.dm && (d.t1 || d.hist) && (isNum(d.a1c) || glp.st !== 'na');
+    var ok = dmOk || kd.st === 'yes' || hf.st === 'yes';
+    if (ok) {
+      var vals = [];
+      if (isNum(d.a1c)) vals.push('HbA1c ' + rxFmt(d.a1c) + '%');
+      if (isNum(glu)) vals.push('空腹血糖 ' + rxFmt(glu));
+      if (isNum(d.egfr)) vals.push('eGFR ' + rxFmt(d.egfr));
+      if (isNum(d.uacr)) vals.push('UACR ' + rxFmt(d.uacr));
+      if (isNum(d.lvef)) vals.push('LVEF ' + rxFmt(d.lvef) + '%');
+      var out = [];
+      if (dmOk) out.push('GLP-1 ' + glp.label + '（' + (d.isNew ? '116/1/1 起條文' : '115/12/31 前條文') + '）', 'SGLT-2 ' + sg.label);
+      if (kd.st !== 'na' || kd.label === '需確認') out.push('SGLT-2 慢性腎臟病 ' + kd.label);
+      if (hf.st !== 'na' || hf.label === '需確認') out.push('SGLT-2 心衰竭 ' + hf.label);
+      COPY.glucoserx = '降血糖給付判定' + (vals.length ? '｜' + vals.join('、') : '') + '｜' + out.join('｜');
+    }
+    glucoserxShow(ok);
+  }
+  function glucoserxShow(ok){
+    var btn = CD.querySelector('[data-copy="glucoserx"]');
+    if (btn) { btn.disabled = !ok; btn.classList.remove('done'); btn.textContent = '複製結果'; }
+    if (!ok) COPY.glucoserx = '';
+    renderSummary();
+    saveState();
+  }
+  bind(['gx-date','gx-rxdate','gx-a1c','gx-glu','gx-egfr','gx-uacr','gx-lvef'].concat(GX_FLAGS), calcGlucoseRx);
+  // 勾「已滿 6 個月」就代表目前正在用；取消用藥時一併取消
+  ['gx-sglt2','gx-dpp4','gx-ins'].forEach(function(id){
+    $(id + '-6').addEventListener('change', function(){ if (ck(id + '-6') && !ck(id)) { $(id).checked = true; calcGlucoseRx(); } });
+    $(id).addEventListener('change', function(){ if (!ck(id) && ck(id + '-6')) { $(id + '-6').checked = false; calcGlucoseRx(); } });
+  });
+  calcGlucoseRx();
+  RESETTERS.glucoserx = function(){ rxReset('glucoserx', calcGlucoseRx); };
 
   /* ======================================================
      B 型肝炎用藥給付
@@ -1867,6 +1998,17 @@
       });
       return r;
     },
+    glucoserx: function(groups){
+      var r = ocrResult();
+      if (groups[0].date) r.put('gx-date', groups[0].date, '檢驗日期 ' + groups[0].date);
+      [['a1c', 'gx-a1c', 'HbA1c', 10], ['glu', 'gx-glu', '空腹血糖', 1], ['egfr', 'gx-egfr', 'eGFR', 1], ['uacr', 'gx-uacr', 'UACR', 10]].forEach(function(f){
+        var x = ocrFirst(groups, f[0]);
+        if (!x) { if (f[0] === 'a1c') r.miss.push(f[2]); return; }
+        var val = Math.round(x.val * f[3]) / f[3];
+        r.put(f[1], val, f[2] + ' ' + val + ocrFrom(x, groups));
+      });
+      return r;
+    },
     ckd: function(groups){
       var r = ocrResult();
       if (groups[0].date) r.put('ckd-date', groups[0].date, '檢驗日期 ' + groups[0].date);
@@ -2066,9 +2208,9 @@
      共用欄位與病史推到各工具的欄位（手動改過的不覆蓋）。結果分三段：
      已判讀（工具已算出結果）、還差一點（有抽血數值、缺 1 至 2 項）、其他（收合）。
      ====================================================== */
-  var OV_TOOLS = ['fib4', 'rfactor', 'childpugh', 'meld', 'ckd', 'cvrisk', 'mets', 'lipidrx', 'gbs'];
+  var OV_TOOLS = ['fib4', 'rfactor', 'childpugh', 'meld', 'ckd', 'cvrisk', 'mets', 'lipidrx', 'glucoserx', 'gbs'];
   var OV_TITLE = { fib4: 'FIB-4 肝纖維化', rfactor: 'R Factor 肝損傷型態', childpugh: 'Child-Pugh 肝硬化分級',
-    meld: 'MELD-Na 肝硬化短期預後', ckd: '腎功能分期（eGFR／KDIGO）', cvrisk: '心血管風險', mets: '代謝症候群與 MASLD', lipidrx: '降血脂給付', gbs: 'Glasgow-Blatchford 上消化道出血', hbvrx: 'B 肝判定' };
+    meld: 'MELD-Na 肝硬化短期預後', ckd: '腎功能分期（eGFR／KDIGO）', cvrisk: '心血管風險', mets: '代謝症候群與 MASLD', lipidrx: '降血脂給付', glucoserx: '降血糖給付', gbs: 'Glasgow-Blatchford 上消化道出血', hbvrx: 'B 肝判定' };
   var OV_REQ = {
     fib4: [['fib-age', '年齡'], ['fib-ast', 'AST'], ['fib-alt', 'ALT'], ['fib-plt', '血小板']],
     rfactor: [['rf-alt', 'ALT'], ['rf-alp', 'ALP'], ['rf-alt-uln', 'ALT 正常上限'], ['rf-alp-uln', 'ALP 正常上限']],
@@ -2079,8 +2221,8 @@
   };
   // 至少有一項抽血數值才算「還差一點」，只填了年齡、性別的不算
   var OV_LAB = { fib4: ['fib-ast', 'fib-alt', 'fib-plt'], rfactor: ['rf-alt', 'rf-alp'], childpugh: ['cp-bili', 'cp-alb', 'cp-pt'],
-    meld: ['meld-cr', 'meld-bili', 'meld-inr', 'meld-na'], ckd: ['ckd-cr', 'ckd-egfr', 'ckd-uacr'], cvrisk: ['cv-tc', 'cv-hdl', 'cv-egfr'], mets: ['ms-glu', 'ms-tg', 'ms-hdl'], lipidrx: ['lx-tc', 'lx-tg', 'lx-hdl'] };
-  var OV_CVD_HINT = '已勾心血管疾病：請到降血脂給付頁補心血管細項（一年內心肌梗塞、多支血管阻塞等），起始值與目標才會正確。';
+    meld: ['meld-cr', 'meld-bili', 'meld-inr', 'meld-na'], ckd: ['ckd-cr', 'ckd-egfr', 'ckd-uacr'], cvrisk: ['cv-tc', 'cv-hdl', 'cv-egfr'], mets: ['ms-glu', 'ms-tg', 'ms-hdl'], lipidrx: ['lx-tc', 'lx-tg', 'lx-hdl'], glucoserx: ['gx-a1c', 'gx-glu'] };
+  var OV_CVD_HINT = '已勾心血管疾病：請到降血脂給付頁補心血管細項（一年內心肌梗塞、多支血管阻塞等），起始值與目標才會正確；降血糖給付頁也要勾心血管事件細項，才能判定 GLP-1 的心血管途徑。';
   var ovHbv = false, ovTouched = {}, ovMode = 'staff';
   ocrRecs.overview = []; ocrGen.overview = 0;
 
@@ -2131,6 +2273,13 @@
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }
+  // 由腎功能分期帶入：只填空白的，或之前就是由這裡帶入、還沒被改過的
+  function ovAuto(id, v){
+    var el = $(id);
+    if (el.value !== '' && el.value !== el.dataset.ovAuto) return;
+    el.dataset.ovAuto = String(v);
+    ovSet(id, v);
+  }
   function ovPush(){
     var val = function(id){ return $(id).value; }, on = function(id){ return $(id).checked; };
     var age = val('ov-age'), sex = val('ov-sex'), sbp = val('ov-sbp'), dbp = val('ov-dbp');
@@ -2142,7 +2291,9 @@
     if (dbp) ovSet('ms-dbp', dbp);
     if (val('ov-height')) { ovSet('cv-height', val('ov-height')); ovSet('ms-height', val('ov-height')); }
     if (val('ov-weight')) { ovSet('cv-weight', val('ov-weight')); ovSet('ms-weight', val('ov-weight')); }
-    ovSet('cv-dm', on('ov-dm')); ovSet('lx-dm', on('ov-dm')); ovSet('ms-dmtx', on('ov-dm'));
+    ovSet('cv-dm', on('ov-dm')); ovSet('lx-dm', on('ov-dm')); ovSet('ms-dmtx', on('ov-dm')); ovSet('gx-dm', on('ov-dm'));
+    if (CKD_STATE) ovAuto('gx-egfr', CKD_STATE.egfr);
+    if (val('ckd-uacr')) ovAuto('gx-uacr', val('ckd-uacr'));
     ovSet('cv-bptx', on('ov-htn')); ovSet('lx-htn', on('ov-htn')); ovSet('ms-bptx', on('ov-htn'));
     ovSet('cv-statin', on('ov-lipidtx')); ovSet('ms-lipidtx', on('ov-lipidtx'));
     ovSet('ms-fatty', on('ov-fatty'));
@@ -2174,8 +2325,11 @@
       if (COPY[t] && !msOpen) { s.done.push(t); return; }
       if (t === 'gbs') { s.other.push(t); return; }
       var miss = t === 'cvrisk' ? (CV_MISS || []) : t === 'mets' ? (MS_STATE ? MS_STATE.miss : []) :
+        t === 'glucoserx' ? (GX_STATE ? GX_STATE.miss : []) :
         OV_REQ[t].filter(function(f){ return $(f[0]).value === ''; }).map(function(f){ return f[1]; });
       var lab = OV_LAB[t].some(function(id){ return $(id).value !== ''; });
+      // 血糖正常又沒有糖尿病的人，不必提醒補降血糖給付
+      if (t === 'glucoserx' && GX_STATE && !GX_STATE.dm && !(GX_STATE.a1c >= 6.5)) lab = false;
       if (lab && miss.length && miss.length <= 2) s.near.push({ tool: t, text: ovNeed(miss) });
       else s.other.push(t);
     });
@@ -2214,6 +2368,13 @@
       if (!m) return '';
       var goal = m[2].replace(/（.*/, '').trim().replace(/^<\s*/, '低於 ');
       return '壞膽固醇（LDL）' + m[1] + ' mg/dL，建議控制在' + (/^\d/.test(goal) ? ' ' : '') + goal + ' mg/dL。';
+    }
+    if (t === 'glucoserx' && GX_STATE) {
+      var X = GX_STATE, ok = function(r){ return r.st === 'yes' || r.st === 'part'; };
+      var say = function(r){ return ok(r) ? '符合健保給付條件' : r.st === 'na' ? '還要由醫師確認' : '目前不符合健保給付條件'; };
+      var sg = ok(X.ckd) || ok(X.hf) ? { st: 'yes' } : X.sglt2;
+      return (isNum(X.a1c) ? '糖化血色素 ' + rxFmt(X.a1c) + '%：' : '降血糖藥物給付：') +
+        '腸泌素類藥物（GLP-1）' + say(X.glp) + '，排糖藥（SGLT-2）' + say(sg) + '，是否用藥由醫師評估。';
     }
     return OV_TITLE[t] + '：已完成評估，請和醫師討論結果。';
   }
@@ -3287,6 +3448,7 @@
     CALC_TEST.overviewCopy = ovCopy;
     CALC_TEST.mets = function(){ return MS_STATE; };
     CALC_TEST.ckd = function(){ return CKD_STATE; };
+    CALC_TEST.glucoserx = function(){ return GX_STATE; };
     CALC_TEST.ckdEgfr = ckdEgfr;
     CALC_TEST.ckdG = ckdG;
     CALC_TEST.ckdA = ckdA;

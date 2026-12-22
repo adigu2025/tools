@@ -1,4 +1,4 @@
-/* 健保用藥給付規定摘要：降血脂與 B 肝兩個判定頁的「給付規定」按鈕顯示這份內容。
+/* 健保用藥給付規定摘要：降血脂、降血糖與 B 肝三個判定頁的「給付規定」按鈕顯示這份內容。
    effective＝規定生效日（健保署公告），checked＝最後一次查核「有沒有新修訂」的日期。
    aria 每週週報會查健保署新公告；有新修訂時，改判讀邏輯（calc/app.js）並同步改這裡，
    只確認沒有新修訂時，把 checked 改成查核當天即可。
@@ -58,6 +58,49 @@ const RX_RULES = {
           '<ul><li>心血管疾病或糖尿病：TG ≥200 且（TC/HDL-C &gt;5 或 HDL-C &lt;40），可與非藥物治療並行。</li>' +
           '<li>無心血管疾病：TG ≥500 可並行；TG ≥200 且（TC/HDL-C &gt;5 或 HDL-C &lt;40）需先 3 至 6 個月非藥物治療。</li>' +
           '<li>目標 TG &lt;200（以 ≥500 條款給藥者 &lt;500）。gemfibrozil 避免與 statin 併用。</li></ul>' }
+    ]
+  },
+
+  glucoserx: {
+    title: 'GLP-1 與 SGLT-2 降血糖藥物給付規定',
+    code: '藥品給付規定 第 5 節 5.1、5.1.3.2、5.1.5；第 2 節 2.16',
+    effective: 'GLP-1 現行版 109 年 12 月 1 日，新版 116 年 1 月 1 日（2027-01-01）',
+    checked: '2026-12-22',
+    change: '116/1/1：GLP-1（5.1.3.2）的 Ozempic 門檻放寬為 HbA1c 仍高於 8.0%，其他品項維持 8.5%；重大心血管事件改為逐項明列，加入急性冠心症、TIA 與有症狀的周邊動脈疾病。本頁依「開立日期」自動採用當時適用的版本，空白以今天計算。',
+    source: { label: '健保署：藥品給付規定 5.1.3.2（116/1/1 生效）', url: 'https://info.nhi.gov.tw/api/INAE3000/INAE3000S01/getPDF?DurgFileName=5.1.3.2._20270101.pdf' },
+    sections: [
+      { h: 'GLP-1（liraglutide、dulaglutide、lixisenatide、semaglutide）5.1.3.2',
+        html:
+          '<table><thead><tr><th>途徑</th><th>現行版（至 115/12/31）</th><th>新版（116/1/1 起）</th></tr></thead><tbody>' +
+          '<tr><td>一般</td><td>最大耐受劑量 metformin 及／或 SU，併用 SGLT-2、DPP-4、兩者複方或胰島素之一滿 6 個月，HbA1c<br>「仍高於8.5%以上」</td><td>用藥條件相同，HbA1c 仍高於 8.5%；Ozempic 為仍高於 8.0%</td></tr>' +
+          '<tr><td>重大<br>心血管<br>事件</td><td>如心肌梗塞、冠狀動脈或其他動脈再通術、動脈硬化相關缺血性腦中風等；最大耐受劑量 metformin 後仍無法理想控制</td><td>明列：心肌梗塞或急性冠心症；PCI 或 CABG；頸動脈或周邊動脈再通術；缺血性腦中風或 TIA；有症狀的周邊動脈疾病（需有診斷、影像、ABI 或手術紀錄）</td></tr>' +
+          '</tbody></table>' +
+          '<ul><li>心血管途徑限 liraglutide、dulaglutide、semaglutide，不含 lixisenatide。</li>' +
+          '<li>不得與 DPP-4、SGLT-2 併用；可與其他口服降血糖藥及／或基礎胰島素併用。</li>' +
+          '<li>109 年 5 月 1 日前已依舊規定使用者，得繼續使用原藥至醫師更新處方內容。</li></ul>' },
+      { h: 'SGLT-2 用於第 2 型糖尿病 5.1、5.1.5',
+        html:
+          '<ul><li>已接受最大耐受劑量 metformin，仍無法理想控制血糖。條文沒有訂 HbA1c 數字，也沒有 eGFR 限制。</li>' +
+          '<li>SGLT-2 與 DPP-4（含複方）宜二種擇一。</li>' +
+          '<li>dapagliflozin、empagliflozin、canagliflozin、ertugliflozin 單方每日 1 粒；Xigduo XR 每日 1 粒；Jardiance Duo 每日 2 粒。</li></ul>' },
+      { h: 'SGLT-2 用於慢性腎臟病 2.16（dapagliflozin、empagliflozin 10 mg）',
+        html:
+          '<ul><li>參加初期慢性腎臟病照護整合方案，或末期腎臟病前期（Pre-ESRD）計畫。</li>' +
+          '<li>最大耐受劑量 ACEI 或 ARB 至少 4 週。</li>' +
+          '<li>起始 eGFR 25 至 60，且 UACR 200 至 5000 mg/g（含上下限）。</li>' +
+          '<li>排除：第 1 型糖尿病；多囊腎、紅斑性狼瘡相關腎病、ANCA 相關血管炎；6 個月內化療或免疫抑制治療；器官移植；急性心肌梗塞、不穩定型心絞痛、中風或 12 週內 TIA；12 週內冠狀動脈血運重建。</li>' +
+          '<li>使用後 eGFR 降到 15 以下（&lt;15）應停藥。每日最多 1 粒。</li></ul>' },
+      { h: 'SGLT-2 用於心衰竭 2.16（dapagliflozin、empagliflozin 10 mg）',
+        html:
+          '<ul><li>LVEF ≤40%：NYHA 第 II 至 IV 級；ACEI 或 ARB 穩定劑量，合併最大可耐受劑量 β 阻斷劑滿 4 週（或 β 阻斷劑禁忌），仍有症狀。</li>' +
+          '<li>LVEF 41 至 49%：同上，另需曾因心衰竭住院，或經心臟專科醫師診斷。</li>' +
+          '<li>初次使用需檢附一年內的 LVEF 檢查結果。每日最多 1 粒。</li></ul>' },
+      { h: '本頁不判定的品項',
+        html:
+          '<ul><li>Exenatide（5.1.3.1）：最大耐受劑量 metformin 及／或 SU 仍無法理想控制；不得與胰島素、DPP-4、SGLT-2 併用。</li>' +
+          '<li>Soliqua（5.1.3.3）：用藥條件與 GLP-1 一般途徑相近，胰島素每日少於 60 單位，HbA1c 仍高於 8.0%；不得與 DPP-4、SGLT-2 併用。</li>' +
+          '<li>SGLT-2 與 DPP-4 複方（Glyxambi、Qtern、Steglujan）：最大耐受劑量 metformin 併用任一成分至少 6 個月，HbA1c 仍高於 7.5%。</li>' +
+          '<li>Tirzepatide：第 5 節未收載（2026-12-22 查核）。</li></ul>' }
     ]
   },
 
