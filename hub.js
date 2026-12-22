@@ -536,7 +536,9 @@ function fitCalc(){
   fitSideInfo();
 }
 
-// 降血脂與 B 肝用藥的欄位與結果比其他工具多：共用倍率下放不進畫面時，這兩個工具自己再縮小（下限 CALC_MIN_Z），不必捲動
+// 降血脂與 B 肝用藥的欄位與結果比其他工具多：共用倍率下放不進畫面時，這兩個工具自己再縮小。
+// 縮到 RX_MIN_Z 為止（13px 的字還有 12px），再放不下就捲動，不把字縮到看不清楚
+const RX_MIN_Z = 0.92;
 function rxZoom(c){
   const p = c.d.querySelector('.tool-panel.active');
   if(!p || !CALC_SCROLL_OK.has(p.id)) return;
@@ -546,7 +548,7 @@ function rxZoom(c){
   // 只縮這個工具本身（左側目錄維持共用倍率，切換時不會忽大忽小）
   const fits = k=>{ p.style.zoom = k; return c.root.scrollHeight <= c.H; };
   if(fits(1)) return;
-  let lo = Math.min(1, CALC_MIN_Z / calcZ), hi = 1;
+  let lo = Math.min(1, RX_MIN_Z / calcZ), hi = 1;
   if(!fits(lo)) return;
   for(let i = 0; i < 6; i++){ const mid = (lo + hi) / 2; if(fits(mid)) lo = mid; else hi = mid; }
   p.style.zoom = lo;

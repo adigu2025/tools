@@ -314,7 +314,7 @@ const LAB_REF = {
   alt:   {hi:(v,m)=> v > (m ? 50 : 35)},
   ast:   {hi:(v,m)=> v > (m ? 50 : 35)},
   cr:    {hi:(v,m)=> v > (m ? 1.2 : 0.9)},
-  egfr:  {lo:v=> v < 60},
+  egfr:  {lo:v=> v < 90},
   tsh:   {hi:v=> v > 4.2, lo:v=> v < 0.27},
   ua:    {hi:(v,m)=> v > (m ? 7.0 : 5.7)},
 };
@@ -870,6 +870,8 @@ function fillCurrentLabFieldsFromUpload(){
   if(cur){
     cur.rows.forEach(r=>{
       const k = W_LAB_KEYMAP[r.key], v = ckNum(r.raw);
+      // 只報「>60」的 eGFR 沒有確切數值，不帶入，改由肌酸酐估算
+      if(k === 'egfr' && /^\s*[>≧≥]/.test(r.raw)) return;
       if(k && v != null && !(k in fields)) fields[k] = String(v);
     });
     WD.getElementById('lab-rows').value = JSON.stringify(cur.rows.filter(r=> W_EXTRA_KEYS.includes(r.key)));
@@ -959,7 +961,7 @@ function wLabRows(){
   });
   const P = wPatient();
   return rows.sort((a, b)=> W_EXTRA_KEYS.indexOf(a.key) - W_EXTRA_KEYS.indexOf(b.key))
-    .map(r=> Object.assign({}, r, {grp: CK_LAB_BY[r.key][3], flag: ckFlag(r), j: ckJudge(r, P)}));
+    .map(ckScaleFix).map(r=> Object.assign({}, r, {grp: CK_LAB_BY[r.key][3], flag: ckFlag(r), j: ckJudge(r, P)}));
 }
 // FIB-4：AST、ALT 用上方欄位，血小板用血液常規
 function wFib4(){
@@ -1283,7 +1285,7 @@ function exerciseAdjustments(){
     out.push(`STOP-BANG ${d.sb} 分，睡眠呼吸中止症${d.gSb === 2 ? '高' : '中'}風險：白天易疲倦，運動排在白天，睡前 2 小時內不做劇烈運動。`);
   if(d.phq && d.gPhq >= 1)
     out.push(`PHQ-9 ${d.phq.total} 分：先從每天散步 10 分鐘這類容易做到的目標開始，規律運動對情緒也有幫助。`);
-  if(L.egfr.v != null && L.egfr.g >= 1)
+  if(L.egfr.v != null && L.egfr.g === 2)
     out.push(`eGFR ${L.egfr.v}：運動中適量補水，避免脫水；蛋白質攝取量請依醫師建議，不要自行大幅增加。`);
   if(d.age != null && d.age >= 65)
     out.push(`${d.age} 歲：每週加入 2 至 3 次平衡訓練（單腳站立、直線行走），預防跌倒。`);
@@ -1782,8 +1784,9 @@ function wTierAuto(){
   const hM = getHeightM(), w = parseFloat(WD.getElementById('b-weight').value);
   const bmi = hM && w ? w / (hM * hM) : null;
   if(bmi == null) return 0;
-  const ms = ['ms-waist', 'ms-bp', 'ms-glucose', 'ms-tg', 'ms-hdl'].some(id=> WD.getElementById(id).checked) || !!WD.getElementById('cm-note').value.trim();
-  if(bmi >= 27 || (bmi >= 24 && ms)) return 2;
+  // 藥物治療：BMI 30 以上，或 27 以上合併共病。腰圍超標本身不算共病，只用在 BMI 24 至 27 要不要再評估
+  const cm = ['ms-bp', 'ms-glucose', 'ms-tg', 'ms-hdl'].some(id=> WD.getElementById(id).checked) || !!WD.getElementById('cm-note').value.trim();
+  if(bmi >= 30 || (bmi >= 27 && cm)) return 2;
   if(bmi >= 24) return 1;
   return 0;
 }
@@ -2008,37 +2011,40 @@ const TRACK_CHART_METRICS = {
 };
 const trackChartMetric = { body: 'weight', lab: 'hba1c' };
 
-function trackChartPoints(kind, key){
-  return (trackData[kind] || [])
+// rows 有給就用給的（報告會把本次數值一起畫進去），沒給就用歷次紀錄表
+function trackChartPoints(kind, key, rows){
+  return (rows || trackData[kind] || [])
     .map(r => ({ date: (r.date || '').trim(), v: parseFloat(r[key]) }))
     .filter(p => p.date && !isNaN(p.v))
     .sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 }
 
-function trackChartSvg(kind, key, title, w, h){
-  const pts = trackChartPoints(kind, key);
+function trackChartSvg(kind, key, title, w, h, rows){
+  const pts = trackChartPoints(kind, key, rows);
   if(pts.length < 2) return '';
-  const padL = 52, padR = 16, padT = 28, padB = 34;
+  const padL = 52, padR = 16, padT = 44, padB = 34;   // 標題列與最高點的數值之間留一行
   const innerW = w - padL - padR, innerH = h - padT - padB;
   let min = Math.min(...pts.map(p=>p.v)), max = Math.max(...pts.map(p=>p.v));
   if(min === max){ min -= 1; max += 1; }
   const span = max - min;
   min -= span * 0.12; max += span * 0.12;
-  const x = i => padL + (pts.length === 1 ? innerW/2 : innerW * i / (pts.length - 1));
+  // 第一點與最後一點往內縮，數值才不會疊到左邊的刻度文字
+  const inset = 22, plotW = innerW - inset * 2;
+  const x = i => padL + inset + (pts.length === 1 ? plotW/2 : plotW * i / (pts.length - 1));
   const y = v => padT + innerH - (v - min) / (max - min) * innerH;
 
   const grid = [0, 0.5, 1].map(f=>{
     const val = min + (max - min) * (1 - f);
     const yy = padT + innerH * f;
     return `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${w-padR}" y2="${yy.toFixed(1)}" stroke="#E4DFD6" stroke-width="1"/>` +
-           `<text x="${padL-8}" y="${(yy+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#7A756D">${val.toFixed(1)}</text>`;
+           `<text x="${padL-8}" y="${(yy+4).toFixed(1)}" text-anchor="end" font-size="12" fill="#6F6A62">${val.toFixed(1)}</text>`;
   }).join('');
 
   const line = pts.map((p,i)=> `${i===0?'M':'L'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
 
   // 依實際點距決定標示密度：點多時只標首末與最高最低，日期標籤依間距抽稀，
   // 避免歷次紀錄累積後文字互相重疊
-  const step = pts.length > 1 ? innerW / (pts.length - 1) : innerW;
+  const step = pts.length > 1 ? plotW / (pts.length - 1) : plotW;
   const showAllValues = step >= 46;
   const iMin = pts.reduce((a,p,i)=> p.v < pts[a].v ? i : a, 0);
   const iMax = pts.reduce((a,p,i)=> p.v > pts[a].v ? i : a, 0);
@@ -2049,7 +2055,7 @@ function trackChartSvg(kind, key, title, w, h){
   const dots = pts.map((p,i)=>{
     const key = keyIdx.has(i);
     const txt = (showAllValues || key)
-      ? `<text x="${x(i).toFixed(1)}" y="${(y(p.v)-9).toFixed(1)}" text-anchor="middle" font-size="11" fill="#152831">${p.v}</text>`
+      ? `<text x="${x(i).toFixed(1)}" y="${(y(p.v)-9).toFixed(1)}" text-anchor="middle" font-size="12" fill="#152831">${p.v}</text>`
       : '';
     return `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${dotR}" fill="#3E6A7C"/>` + txt;
   }).join('');
@@ -2068,7 +2074,7 @@ function trackChartSvg(kind, key, title, w, h){
     kept.push(i);
   });
   const labels = kept.map(i=>
-    `<text x="${x(i).toFixed(1)}" y="${h-12}" text-anchor="middle" font-size="10.5" fill="#7A756D">${wEsc(pts[i].date.slice(5))}</text>`
+    `<text x="${x(i).toFixed(1)}" y="${h-12}" text-anchor="middle" font-size="12" fill="#6F6A62">${wEsc(pts[i].date.slice(5))}</text>`
   ).join('');
 
   const first = pts[0].v, last = pts[pts.length-1].v;
@@ -2756,6 +2762,7 @@ function makeChoiceButtons(sel){
     row.appendChild(b);
   });
   sel.insertAdjacentElement('afterend', row);
+  sel.addEventListener('change', refreshChoiceButtons);   // 上傳報告帶入時由程式改值，按鈕也要跟著亮
 }
 function refreshChoiceButtons(){
   WD.querySelectorAll('select.as-buttons').forEach(sel=>{

@@ -3,24 +3,21 @@
    排版流程（ckLayout）照 layoutReport 改寫，只換掉頁首、封面、目錄與頁尾，減重報告本身不受影響。 */
 
 const CK_RPT_CSS = `
-.find .t{white-space:normal;}
-.rb.full > .rb-l{display:flex; align-items:baseline; gap:12px; padding:0 0 10px;}
-.rb.full > .rb-l .rb-no{margin:0;}
 .labt .rt td{padding:6px 5px;}
 .labt .rt th{padding:0 5px 6px;}
-.labt .rt td.nm{font-size:12.5px; color:#1F262A; line-height:1.45;}
-.labt .rt td.n{font-size:13px;}
-.labt .rt td.prev{font-size:11.5px; color:#6F6A62; font-variant-numeric:tabular-nums; white-space:nowrap;}
-.labt .rt td.prev small{display:block; font-size:10.5px; color:#77716A;}
+.labt .rt td.nm{font-size:13.5px; color:#1F262A; line-height:1.45;}
+.labt .rt td.n{font-size:14px;}
+.labt .rt td.prev{font-size:12.5px; color:#6F6A62; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.labt .rt td.prev small{display:block; font-size:11.5px; color:#77716A;}
 .labt .rt td.g{text-align:right;}
-.labt .rt tr.rest td{font-size:11.5px; color:#5F5A53; line-height:1.7;}
+.labt .rt tr.rest td{font-size:12.5px; color:#5F5A53; line-height:1.7;}
 .us-row{display:grid; grid-template-columns:1fr auto; gap:12px; align-items:baseline; padding:8px 0; border-bottom:1px solid #ECE7DE;}
 .us-row:first-child{padding-top:0;}
-.us-row b{font-size:13.5px; color:#1F262A;}
-.us-row p{font-size:12px; color:#5F5A53; margin-top:2px;}
+.us-row b{font-size:14.5px; color:#1F262A;}
+.us-row p{font-size:13.5px; color:#5F5A53; margin-top:2px;}
 .us-txt{padding:10px 0 2px;}
-.us-txt b{font-size:13px; color:#3E6A7C; letter-spacing:.08em;}
-.us-line{font-size:12.5px; color:#1F262A; line-height:1.75;}
+.us-txt b{font-size:14px; color:#3E6A7C; letter-spacing:.08em;}
+.us-line{font-size:13.5px; color:#1F262A; line-height:1.75;}
 .big-row{display:flex; align-items:flex-end; gap:14px; margin-bottom:6px;}
 .fib-v{font-family:"Noto Serif TC","Source Han Serif TC","PMingLiU",serif; font-size:34px; font-weight:700; color:#1F262A; line-height:1;}
 .tile .v b{font-weight:500;}
@@ -43,7 +40,7 @@ const CK_SEC_NOTE = [
   [/肝/,      'AST、ALT 反映肝細胞有沒有受損，脂肪肝、病毒性肝炎、飲酒與部分藥物都會讓數值上升。'],
   [/脂/,       'LDL-C 是主要的心血管風險指標；HDL-C 達到參考值即可，並不是越高越好。是否需要用藥，要合併年齡、血壓、血糖與吸菸一起評估。'],
   [/糖/,       '糖化血色素反映過去 2 至 3 個月的平均血糖。HOMA-IR 由空腹血糖與胰島素算出，數值越高代表胰島素阻抗越明顯。'],
-  [/腎/,       'eGFR 由肌酸酐、年齡與性別算出，60 以上且尿液正常，一般視為腎功能正常。'],
+  [/腎/,       'eGFR 由肌酸酐、年齡與性別算出，90 以上為正常；60 至 89 屬輕度偏低，尿液正常時每年追蹤即可；低於 60 需要回診評估。'],
   [/血液/,     '紅血球與血色素看有沒有貧血，白血球與發炎、感染有關，血小板和凝血功能有關。'],
   [/甲狀腺/,   'TSH 是篩檢甲狀腺功能最敏感的指標，搭配游離甲狀腺素判斷功能亢進或低下。'],
   [/^尿/,      '尿糖、尿蛋白與潛血是腎臟與泌尿道的篩檢；生理期前後的尿液容易出現潛血。'],
@@ -56,14 +53,9 @@ function ckChSummary(d){
   const comment = String(CK.comment || '').trim();
   if(comment) blocks.push(rBlock('醫師綜合評語', '', `<div class="memo"><div class="rich ru-host">${rRich(comment, 36)}</div></div>`, {split:true}));
   // 下次回診：追蹤時程第一組（長期追蹤不算）；重點寫第一項建議
-  const nvRows = ckFuRows(d).filter(r=> r.w !== 'long').map(r=> Object.assign({}, r, {h: r.what[0] || ''}));
+  const nvRows = ckFuRows(d).filter(r=> r.w !== 'long' && r.w !== 'day').map(r=> Object.assign({}, r, {h: r.first}));
   const nv = rNextVisit(nvRows, '');
   if(nv) blocks.push(nv);
-  const f = d.findings;
-  const findHtml = f.length
-    ? f.map((x, i)=> `<div class="find ru${x.g === 2 ? ' hi' : ''}"><span class="i">${String(i + 1).padStart(2, '0')}</span><span class="t">${x.html}</span>${ckPill(x.g)}</div>`).join('')
-    : '<div class="empty">這次健檢沒有判讀為「注意」或「異常」的項目。</div>';
-  blocks.push(rBlock('優先處理事項', '', `<div class="ru-host">${findHtml}</div>`, {split:true}));
 
   const row = k=> d.rows.find(r=> r.key === k);
   const item = (k, label)=>{ const r = row(k); return r && String(r.raw || '').trim() ? {g: r.j.g, v: `${label} <b>${ckEsc(r.raw)}</b>`} : null; };
@@ -88,6 +80,7 @@ function ckChSummary(d){
   blocks.push(rBlock('各系統總覽', '',
     `<div class="tiles">${tiles.map(t=> `<div class="tile"><div class="k">${t.k}</div><div class="v">${t.v}</div><div>${ckPill(t.g, t.g < 0 ? '未測' : '')}</div></div>`).join('')}</div>` +
     `<p class="note-line">每格顯示該系統判讀最需要注意的一項。</p>`));
+  blocks.push(d.findings.length ? rFindBlock(d.findings) : rBlock('優先處理事項', '', '<div class="empty">這次健檢沒有判讀為「注意」或「異常」的項目。</div>'));
   return blocks;
 }
 
@@ -131,10 +124,10 @@ function ckChBody(d){
   if(comp.length){
     const trs = comp.map(([zh, en, x, u, ref, sc, cuts])=> `<tr class="ru"><td class="nm">${zh}<span class="en">${en}</span></td>` +
       `<td class="n">${x.v}${u ? `<span class="u">${u}</span>` : ''}</td><td class="ref">${kRange(ref)}</td>` +
-      `<td>${sc ? rBar(x.v, sc, cuts, 118) : ''}</td><td class="g">${x.g != null ? ckPill(x.g) : ''}</td></tr>`).join('');
-    const ph = b.pheno && b.pheno.hasComp ? `<div class="pheno"><span class="muted">身體組成分型</span><b>${ckEsc(b.pheno.t)}</b></div>` +
-      (b.pheno.focus ? `<p class="note-line" style="margin-top:2px">${rBr('訓練主軸：' + b.pheno.focus, 40)}</p>` : '') +
-      (b.pheno.partial ? `<p class="note-line">${rBr('這次沒有 SMI 或相位角，分型只依 BMI 與體脂肪判斷。', 40)}</p>` : '') : '';
+      `<td>${sc ? rBar(x.v, sc, cuts, 118) : ''}</td><td class="c">${x.g != null ? ckPill(x.g) : ''}</td></tr>`).join('');
+    const ph = b.pheno && b.pheno.hasComp ? `<div class="pheno tail"><span class="muted">身體組成分型</span><b>${ckEsc(b.pheno.t)}</b></div>` +
+      (b.pheno.focus ? `<p class="note-line tail" style="margin-top:2px">${rBr('訓練主軸：' + b.pheno.focus, 40)}</p>` : '') +
+      (b.pheno.partial ? `<p class="note-line tail">${rBr('這次沒有 SMI 或相位角，分型只依 BMI 與體脂肪判斷。', 40)}</p>` : '') : '';
     blocks.push(rBlock('身體組成分析', '',
       `<table class="rt"><colgroup><col style="width:30%"><col style="width:17%"><col style="width:17%"><col style="width:24%"><col style="width:12%"></colgroup>` +
       `<thead><tr><th>項目</th><th>結果</th><th>參考值</th><th>位置</th><th class="c">判讀</th></tr></thead><tbody class="ru-host">${trs}</tbody></table>` +
@@ -156,7 +149,7 @@ function ckTrendSeries(d){
     if(pts.length < 2) return null;
     const cur = d.rows.find(r=> r.key === k);
     const bd = ckBarDef(k, d.P, cur);
-    return {k, label, unit: (CK_LAB_BY[k] || [])[4] || '', pts, g: cur ? cur.j.g : 0, cut: k === 'egfr' ? 60 : bd ? bd.cuts[0][0] : null};
+    return {k, label, unit: (CK_LAB_BY[k] || [])[4] || '', pts, g: cur ? cur.j.g : 0, cut: k === 'egfr' ? 90 : bd ? bd.cuts[0][0] : null};
   }).filter(Boolean);
 }
 function ckTrendSvg(s, W){
@@ -171,11 +164,13 @@ function ckTrendSvg(s, W){
   let g = '';
   if(s.cut != null && isFinite(s.cut)) g += `<line x1="${L}" x2="${W - R}" y1="${y(s.cut).toFixed(1)}" y2="${y(s.cut).toFixed(1)}" stroke="#BC7F30" stroke-width="1" stroke-dasharray="3 3"/>`;
   g += `<polyline fill="none" stroke="#3E6A7C" stroke-width="1.8" points="${s.pts.map((p, i)=> x(i).toFixed(1) + ',' + y(p.v).toFixed(1)).join(' ')}"/>`;
+  // 日期太密就隔一個寫一個，最後一次一定寫
+  const every = n > 1 ? Math.max(1, Math.ceil(46 / ((W - L - R - 28) / (n - 1)))) : 1;
   s.pts.forEach((p, i)=>{
     const last = i === n - 1, c = last ? CK_G_COLOR[Math.max(0, s.g)] : '#3E6A7C';
     g += `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${last ? 4 : 3}" fill="${last ? c : '#fff'}" stroke="${c}" stroke-width="1.6"/>` +
-      `<text x="${x(i).toFixed(1)}" y="${(y(p.v) - 8).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="${last ? 700 : 400}" fill="#1F262A">${fmt(p.v)}</text>` +
-      `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="#8A8378">${ckEsc(p.date.slice(0, 7).replace('-', '/'))}</text>`;
+      `<text x="${x(i).toFixed(1)}" y="${(y(p.v) - 8).toFixed(1)}" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke" font-size="12" font-weight="${last ? 700 : 400}" fill="#1F262A">${fmt(p.v)}</text>` +
+      ((n - 1 - i) % every ? '' : `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="11.5" fill="#77716A">${ckEsc(p.date.slice(0, 7).replace('-', '/'))}</text>`);
   });
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block; overflow:visible">${g}</svg>`;
 }
@@ -198,30 +193,31 @@ function ckChLab(d){
   const prevDate = hasPrev ? d.reports[1].date : '';
   const secs = [];
   d.rows.forEach(r=>{ let s = secs.find(x=> x.name === r.sec); if(!s){ s = {name: r.sec, rows: []}; secs.push(s); } s.rows.push(r); });
-  const cols = hasPrev ? [176, 104, 78, 112, 134, 62] : [206, 116, 0, 128, 150, 66];
+  // 「本次」欄要放得下「120 ↓ mL/min/1.73m²」，太窄會和右邊一欄重疊
+  const cols = hasPrev ? [160, 136, 70, 106, 132, 62] : [184, 138, 0, 128, 150, 66];
   secs.forEach(s=>{
     const rows = s.rows.filter(r=> String(r.raw || '').trim());
     if(!rows.length) return;
     const isUrine = /^尿/.test(s.name || '');
     const show = isUrine ? rows.filter(r=> r.j.g >= 1 || /PH|SPECIFIC/i.test(r.code)) : rows;
     const rest = isUrine ? rows.filter(r=> !show.includes(r)) : [];
+    const barOf = r=>{ const bd = ckBarDef(r.key, d.P, r), v = ckNum(r.raw); return bd && v != null ? rBar(v, bd.scale, bd.cuts, cols[4] - 12) : ''; };
     const tr = r=>{
       const nm = ckEsc(r.zh || (CK_LAB_BY[r.key] || [])[2] || r.code);
       const ar = r.flag === 'H' ? '<span class="arrow hi">↑</span>' : r.flag === 'L' ? '<span class="arrow lo">↓</span>' : '';
-      const bd = ckBarDef(r.key, d.P, r), v = ckNum(r.raw);
       const pv = hasPrev ? ckPrev(r.key, r.code) : null;
       return `<tr class="ru"><td class="nm">${nm}<span class="en">${ckEsc(r.code)}</span></td>` +
-        `<td class="n">${ckEsc(r.raw)}${ar}${r.unit ? `<span class="u">${ckEsc(r.unit)}</span>` : ''}</td>` +
+        `<td class="n">${ckEsc(r.raw)}${ar}${r.unit ? `<span class="u">${ckEsc(kUnit(r.unit))}</span>` : ''}</td>` +
         (hasPrev ? `<td class="prev">${pv ? ckEsc(pv.raw) : '—'}</td>` : '') +
         // 「（見報告說明）」指的是檢驗所報告的附註，這份報告沒有那一段，所以拿掉
         `<td class="ref">${ckEsc(kRange(String(r.ref || '').replace(/\s*[（(]見(報告)?說明[)）]/g, '')))}</td>` +
-        `<td>${bd && v != null ? rBar(v, bd.scale, bd.cuts, cols[4] - 12) : ''}</td>` +
+        `<td>${barOf(r)}</td>` +
         `<td class="g">${ckPill(r.j.g, r.j.pill)}</td></tr>`;
     };
     let body = show.map(tr).join('');
     if(rest.length) body += `<tr class="ru rest"><td colspan="${hasPrev ? 6 : 5}">${rBr(rest.map(r=> r.zh || r.code).join('、') + `，共 ${rest.length} 項皆正常。`, 50)}</td></tr>`;
     const colg = `<colgroup>${cols.filter(w=> w).map(w=> `<col style="width:${w}px">`).join('')}</colgroup>`;
-    const head = `<thead><tr><th>項目</th><th>本次</th>${hasPrev ? `<th>上次<br>${ckEsc(prevDate.slice(0, 7))}</th>` : ''}<th>參考區間</th><th>位置</th><th class="c">判讀</th></tr></thead>`;
+    const head = `<thead><tr><th>項目</th><th>本次</th>${hasPrev ? `<th>上次<br>${ckEsc(prevDate.slice(0, 7))}</th>` : ''}<th>參考區間</th><th>${show.some(barOf) ? '位置' : ''}</th><th class="c">判讀</th></tr></thead>`;
     const note = CK_SEC_NOTE.find(([re])=> re.test(s.name || ''));
     blocks.push(`<div class="rb full labt" data-split="1"><div class="rb-l"><div class="rb-no"></div><h3 class="rb-h">${ckEsc(ckSecName(s.name))}</h3></div>` +
       `<div class="rb-r"><table class="rt">${colg}${head}<tbody class="ru-host">${body}</tbody></table>` +
@@ -281,22 +277,23 @@ function ckChCv(d){
   const blocks = [];
   const pct = v=> (Math.round(v * 1000) / 10).toFixed(1);
   const why = x=> x.na ? x.na + '。' : x.miss ? `這次缺少${x.miss.join('、')}，無法計算。` : x.range ? '有數值超出模型的適用範圍，無法計算。' : '';
-  const big = (v, lbl)=> `<div><div class="fib-v">${pct(v)}<small style="font-size:15px; margin-left:2px">%</small></div><p class="note-line" style="margin-top:4px">${lbl}</p></div>`;
+  const big = (v, lbl, v30)=> `<div><p class="note-line" style="margin:0 0 6px">${lbl}</p><div class="fib-v">${pct(v)}<small style="font-size:15px; margin-left:2px">%</small></div>` +
+    `${v30 != null ? `<p class="note-line" style="margin-top:8px">30 年風險 <b>${pct(v30)}%</b></p>` : ''}</div>`;
   if(!why(pv)) blocks.push(rBlock('PREVENT<br>心血管風險', '',
-    `<div class="big-row" style="gap:36px; align-items:flex-start">${big(pv.cvd10, '10 年總心血管疾病')}${big(pv.ascvd10, '10 年動脈硬化心血管疾病')}</div>` +
-    (pv.cvd30 != null ? `<table class="rt kv" style="margin-top:8px"><tr><th>30 年總心血管疾病</th><td>${pct(pv.cvd30)}%</td></tr><tr><th>30 年動脈硬化心血管疾病</th><td>${pct(pv.ascvd30)}%</td></tr></table>` : '') +
+    `<div class="big-row" style="gap:44px; align-items:flex-start">${big(pv.cvd10, '10 年總心血管疾病風險', pv.cvd30)}${big(pv.ascvd10, '10 年動脈硬化心血管疾病風險', pv.cvd30 != null ? pv.ascvd30 : null)}</div>` +
     `<p class="note-line">${rBr('美國心臟學會 2023 年發表的模型，用年齡、膽固醇、血壓、血糖、腎功能、吸菸與用藥估計。總心血管疾病包含心肌梗塞、中風與心衰竭；動脈硬化心血管疾病指心肌梗塞與中風。', 40)}</p>`));
   if(!why(tw)) blocks.push(rBlock('TwCCCC<br>冠心病風險', '',
     `<div class="big-row">${big(tw.risk, '10 年冠心病風險')}</div>` +
     `<p class="note-line">${rBr(`以台灣竹山社區世代建立，2023 年台灣心臟學會指引採用，用年齡、性別、BMI、血壓、LDL、HDL 與吸菸計分（本次 ${tw.pts} 分），只預測冠心病。`, 40)}</p>`));
   if(blocks.length === 2) blocks.push(rCallout('兩個數字<br>怎麼看', `<div class="li ru">${rBr('兩個模型預測的疾病與建立的族群不同，數字不能直接相比。', 40)}</div>` +
-    `<div class="li ru">${rBr('風險分數是估計值，用來決定血壓與血脂要控制得多積極，請和醫師一起討論。', 40)}</div>`, true));
+    `<div class="li ru">${rBr('風險分數是估計值，用來決定血壓與血脂要控制得多積極，請和醫師一起討論。', 40)}</div>`));
   return blocks;
 }
 
 // 追蹤時程分組轉成 rFuBlock 格式（時間大字、推算日期、每項建議一段）
 function ckFuRows(d){
-  return ckPlanGroups(d.advice).map(g=> ({w: g.w, when: g.label, subs: [], date: g.sub || '', h: '', what: g.list.map(a=> rBr(a.t, 32.5))}));
+  return ckPlanGroups(d.advice).map(g=> ({w: g.w, when: g.label, subs: [], date: g.sub || '', h: '', first: g.list.length ? rBr(g.list[0].t, 32.5) : '',
+    what: g.list.map(a=> (CK_ADV_T[a.key] ? `<b>${ckEsc(CK_ADV_T[a.key])}</b><br>` : '') + rBr(a.t, 32.5))}));
 }
 function ckChPlan(d){
   const blocks = [];
@@ -306,7 +303,7 @@ function ckChPlan(d){
   const fu = rFuBlock(rows, '', rows.some(r=> r.date) ? '日期由健檢日期推算，實際回診以預約為準。' : '');
   if(fu) blocks.push(fu);
   if(d.pub.length){
-    blocks.push(rBlock('可以使用的<br>公費篩檢', '', `<div class="ru-host">${d.pub.map(x=> `<div class="us-row ru"><div><b>${ckEsc(x.t)}</b><p>${rBr(x.rule + (x.done ? '。' + x.done : ''), 34)}</p></div></div>`).join('')}</div>` +
+    blocks.push(rBlock('可以使用的<br>公費篩檢', '', `<div class="ru-host">${d.pub.map(x=> `<div class="pub-row ru"><b>${ckEsc(x.t)}</b><p>${rBr(x.rule + (x.done ? '。' + x.done : ''), 26)}</p></div>`).join('')}</div>` +
       `<p class="note-line tail">${rBr('依國民健康署公告整理。間隔從上次篩檢起算，實際資格以健保卡紀錄為準，可在門診或健保快易通 App 查詢。', 40)}</p>`, {split:true}));
   }
   // 文字在健檢畫面「追蹤時程」下方，醫師可改；全部刪掉就不印這一框
@@ -315,25 +312,28 @@ function ckChPlan(d){
   return blocks;
 }
 
-function ckChAppendix(){
+// 只列這份報告真的出現過的名詞；第三欄是出現的條件
+function ckChAppendix(d){
+  const has = k=> d.rows.some(r=> r.key === k && String(r.raw || '').trim());
+  const txt = JSON.stringify([d.us, d.mod]);
   const G = [
-    ['判讀燈號', '正常：在參考範圍內。注意：略超出範圍或屬前期。異常：明顯超出範圍，建議優先處理。'],
-    ['參考區間', '檢驗所依檢驗方法與性別訂定；部分項目另依臨床指引判讀，例如糖化血色素與 LDL-C。'],
-    ['HbA1c', '糖化血色素，反映 2 至 3 個月平均血糖。5.7 至 6.4 為糖尿病前期，6.5 以上達糖尿病診斷值。'],
-    ['HOMA-IR', '胰島素阻抗指數＝空腹血糖 × 胰島素 ÷ 405，數值越高表示身體對胰島素越不敏感。'],
-    ['SMI', '四肢骨骼肌量 ÷ 身高²。依亞洲肌少症工作小組（AWGS 2019），男性低於 7.0、女性低於 5.7 kg/m² 為偏低。'],
-    ['相位角', '生物電阻抗量測的細胞完整性指標，偏低時常和肌肉品質或營養狀態不佳有關，本報告以 4.5° 為參考。'],
-    ['Non-HDL-C', '非高密度膽固醇＝總膽固醇減 HDL-C，包含所有會造成動脈硬化的膽固醇。'],
-    ['eGFR', '估算腎絲球過濾率，本報告採用 CKD-EPI 公式。'],
-    ['FIB-4', '肝纖維化指數＝年齡 × AST ÷（血小板 × √ALT），用來篩檢肝臟纖維化。'],
-    ['TI-RADS', '美國放射學會的甲狀腺結節分級（TR1 至 TR5），依分級與大小決定是否穿刺或追蹤。'],
-    ['PREVENT', '美國心臟學會 2023 年發表的心血管風險模型，適用 30 至 79 歲、沒有心血管疾病的人。'],
-    ['TwCCCC', '以台灣竹山社區世代建立的冠心病風險計分，2023 年台灣心臟學會指引採用，適用 35 歲以上。'],
-    ['Lung-RADS', '美國放射學會的低劑量肺部電腦斷層分級（1 至 4X），依分級決定追蹤間隔。'],
-    ['大腸鏡間隔', '依國民健康署《大腸癌篩檢指引》（2021），由瘜肉的種類、數目與大小決定。'],
-  ];
+    ['判讀燈號', ['正常：在參考範圍內。', '注意：略超出範圍或屬前期。', '異常：明顯超出範圍，建議優先處理。'], true],
+    ['參考區間', '檢驗所依檢驗方法與性別訂定；部分項目另依臨床指引判讀，例如糖化血色素、LDL-C 與 eGFR。', d.rows.length],
+    ['HbA1c', '糖化血色素，反映 2 至 3 個月平均血糖。5.7 至 6.4 為糖尿病前期，6.5 以上達糖尿病診斷值。', has('a1c')],
+    ['HOMA-IR', '胰島素阻抗指數＝空腹血糖 × 胰島素 ÷ 405，數值越高表示身體對胰島素越不敏感。', has('homa')],
+    ['SMI', '四肢骨骼肌量 ÷ 身高²。依亞洲肌少症工作小組（AWGS 2019），男性低於 7.0、女性低於 5.7 kg/m² 為偏低。', d.body.smi],
+    ['相位角', '生物電阻抗量測的細胞完整性指標，偏低時常和肌肉品質或營養狀態不佳有關，本報告以 4.5° 為參考。', d.body.phase],
+    ['Non-HDL-C', '非高密度膽固醇＝總膽固醇減 HDL-C，包含所有會造成動脈硬化的膽固醇。', has('nonhdl')],
+    ['eGFR', '估算腎絲球過濾率，本報告採用 CKD-EPI 公式。', has('egfr')],
+    ['FIB-4', '肝纖維化指數＝年齡 × AST ÷（血小板 × √ALT），用來篩檢肝臟纖維化。', d.fib4 && d.fib4.v != null],
+    ['TI-RADS', '美國放射學會的甲狀腺結節分級（TR1 至 TR5），依分級與大小決定是否穿刺或追蹤。', /TI-RADS|TR[1-5]/.test(txt)],
+    ['PREVENT', '美國心臟學會 2023 年發表的心血管風險模型，適用 30 至 79 歲、沒有心血管疾病的人。', d.cv.prevent.cvd10 != null],
+    ['TwCCCC', '以台灣竹山社區世代建立的冠心病風險計分，2023 年台灣心臟學會指引採用，適用 35 歲以上。', d.cv.tw.risk != null],
+    ['Lung-RADS', '美國放射學會的低劑量肺部電腦斷層分級（1 至 4X），依分級決定追蹤間隔。', /Lung-RADS/.test(txt)],
+    ['大腸鏡間隔', '依國民健康署《大腸癌篩檢指引》（2021），由瘜肉的種類、數目與大小決定。', d.mod.some(u=> u.colon)],
+  ].filter(x=> x[2]);
   return [`<div class="rb full gloss"><div class="rb-l"><div class="rb-no"></div><h3 class="rb-h">名詞與判讀說明</h3></div><div class="rb-r">` +
-    `<table class="rt kv">${G.map(([k, v])=> `<tr><th>${k}</th><td>${rBr(v, 38)}</td></tr>`).join('')}</table></div></div>`];
+    `<table class="rt kv">${G.map(([k, v])=> `<tr><th>${k}</th><td>${[].concat(v).map(t=> rBr(t, 38)).join('<br>')}</td></tr>`).join('')}</table></div></div>`];
 }
 
 function ckBuildModel(){
@@ -348,7 +348,7 @@ function ckBuildModel(){
     {id:'mod',     no:'05', zh:'加選檢查',     lead:'心電圖、頸動脈、幽門桿菌、糞便潛血、胃腸鏡與病理、肺部電腦斷層的結果。', blocks: ckChMod(d)},
     {id:'cv',      no:'06', zh:'心血管風險',   lead:'用國際與台灣兩個模型，估計未來發生心血管疾病的機率。', blocks: ckChCv(d)},
     {id:'plan',    no:'07', zh:'追蹤計畫',   lead:'依這次結果整理的建議、下次檢查的時間，以及可以使用的公費篩檢。', blocks: ckChPlan(d)},
-    {id:'appx',    no:'A',  zh:'附錄',         lead:'報告中用到的名詞與判讀標準。',                    blocks: ckChAppendix()},
+    {id:'appx',    no:'A',  zh:'附錄',         lead:'報告中用到的名詞與判讀標準。',                    blocks: ckChAppendix(d)},
   ].filter(c=> c.blocks.length);
   chapters.forEach((c, i)=>{ if(c.id !== 'appx') c.no = String(i + 1).padStart(2, '0'); });
   const attachments = [];
@@ -589,13 +589,12 @@ async function ckLayout(doc, m, retry){
   [...stage.querySelectorAll(':scope > .rc')].forEach(rc=>{
     const c = m.chapters.find(x=> x.id === rc.dataset.id);
     chLabel = `${c.zh}<b>${c.no}</b>`;
-    newPage();
-    chapterStart[c.id] = pages.length + 1;
+    chapterStart[c.id] = pages.length + 2;
     const head = rc.querySelector('.rc-head');
     const blocks = [...rc.children].filter(x=> x.classList.contains('rb'));
     head.remove();
-    if(!blocks.length){ body.appendChild(head); return; }
-    blocks.forEach((b, i)=>{ b.remove(); place(b, i === 0 ? [head] : []); });
+    blocks.forEach(b=> b.remove());
+    rLayChapter(head, blocks, pages, newPage, place);
   });
 
   if(m.attachments.length){
@@ -720,14 +719,17 @@ KD.addEventListener('keydown', e=>{
 function ckDraftComment(d){
   const L = [];
   const top = d.findings.filter(x=> x.g === 2), mid = d.findings.filter(x=> x.g === 1);
-  const plain = h=> h.replace(/<[^>]+>/g, '');
+  // 評語裡只提項目名稱：去掉括號裡的顆數與大小，「大腸鏡：管狀腺瘤」寫成「大腸鏡管狀腺瘤」
+  // 幽門桿菌由尿素酶、病理或呼氣檢查重複驗到時只提一次
+  const name = x=> x.adv === 'hp' ? '幽門桿菌陽性' : x.html.replace(/<[^>]+>/g, '').replace(/（[^）]*\d[^）]*）/g, '').split('，')[0].replace(/：/g, '');
   L.push('【整體評估】');
   if(!d.findings.length){
     L.push('這次健檢的檢驗與檢查結果都在正常範圍內，請維持目前的飲食與運動習慣，明年同一時間再安排健檢。');
   } else {
-    const head = (top.length ? top : mid).slice(0, 3).map(x=> plain(x.html).split('，')[0]);
+    const names = list=> [...new Set(list.map(name))].slice(0, 3);
+    const head = names(top.length ? top : mid);
     L.push(`這次健檢有 ${d.findings.length} 個項目需要注意，${top.length ? '最需要優先處理的是' : '主要是'}${head.join('、')}。`);
-    if(top.length && mid.length) L.push(`另外${mid.slice(0, 3).map(x=> plain(x.html).split('，')[0]).join('、')}也建議一起追蹤。`);
+    if(top.length && mid.length) L.push(`${names(mid).join('、')}也需要一起追蹤。`);
   }
   const pv = d.cv.prevent, tw = d.cv.tw, pc = v=> (Math.round(v * 1000) / 10).toFixed(1) + '%';
   if(pv.cvd10 != null || tw.risk != null){
@@ -754,35 +756,47 @@ function ckLineDraw(cv, d){
   const C = {teal:'#3E6A7C', gold:'#BC7F30', navy:'#152831', ink:'#1F262A', mute:'#6F6A62', line:'#E4DED3', bg:'#FBF9F5'};
   const plain = h=> String(h).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
   // 斷行：只在詞與詞之間（report-kit 的 rWhenToks：字典詞、數字加單位、瀏覽器斷詞），英數字整段不拆
+  // 標點跟著前一個詞、單位跟著前面的數字；最後一行只剩三個字以內時，把前一行最後一個詞移下來
   const wrap = (t, size, weight, maxW)=>{
     ctx.font = `${weight} ${size}px ${F}`;
-    const toks = typeof rWhenToks === 'function'
+    const raw = typeof rWhenToks === 'function'
       ? rWhenToks(String(t)).flatMap(s=> s.match(/[A-Za-z0-9.%/()\-+≥≤<>]+|\s+|[^A-Za-z0-9.%/()\-+≥≤<>\s]+/gu) || [])
       : (String(t).match(/[A-Za-z0-9.%/()\-+≥≤<>]+|\s+|./gu) || []);
-    const lines = []; let cur = '';
-    toks.forEach(tk=>{
-      if(ctx.measureText(cur + tk).width > maxW && cur.trim()){ lines.push(cur.trimEnd()); cur = tk.trimStart(); }
-      else cur += tk;
+    const toks = [];
+    raw.forEach(tk=>{
+      const last = toks.length - 1, a = toks[last] || '', b = toks[last - 1] || '';
+      if(last >= 0 && /^[，。、；：！？）」』》]/.test(tk)) toks[last] += tk;
+      else if(last >= 0 && /[（「『《]$/.test(a)) toks[last] += tk;
+      else if(last >= 1 && /^\s+$/.test(a) && /\d$/.test(b) && /^(mg|g|kg|mm|cm|mL|U|IU|mmHg|kPa|µ|μ|ng|pg|×|%|個月|週|天|年|歲|次|分)/.test(tk)){ toks.length = last - 1; toks.push(b + a + tk); }
+      else toks.push(tk);
     });
-    if(cur.trim()) lines.push(cur.trimEnd());
-    return lines;
+    const lines = []; let cur = [];
+    const w = a=> ctx.measureText(a.join('').trimEnd()).width;
+    toks.forEach(tk=>{
+      if(cur.length && w(cur.concat(tk)) > maxW){ lines.push(cur); cur = /^\s+$/.test(tk) ? [] : [tk]; }
+      else cur.push(tk);
+    });
+    if(cur.join('').trim()) lines.push(cur);
+    const n = lines.length;
+    if(n > 1) while([...lines[n - 1].join('').trim()].length <= 4 && lines[n - 2].length > 2) lines[n - 1].unshift(lines[n - 2].pop());
+    return lines.map(a=> a.join('').trim());
   };
   const draw = dry=>{
     let y = 0;
     const text = (t, x, size, weight, color, maxW, lh)=>{
       const ls = wrap(t, size, weight, maxW);
-      if(!dry){ ctx.font = `${weight} ${size}px ${F}`; ctx.fillStyle = color; ctx.textBaseline = 'top'; ls.forEach((l, i)=> ctx.fillText(l, x, y + i * lh)); }
+      if(!dry){ ctx.font = `${weight} ${size}px ${F}`; ctx.fillStyle = color; ctx.textBaseline = 'middle'; ls.forEach((l, i)=> ctx.fillText(l, x, y + (i + .5) * lh)); }
       return ls.length * lh;
     };
     const pill = (label, color, x, yy)=>{
       ctx.font = `700 26px ${F}`;
       const w = ctx.measureText(label).width + 28;
-      if(!dry){ ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, yy, w, 42, 21); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(label, x + 14, yy + 22); }
+      if(!dry){ ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, yy, w, 42, 21); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(label, x + 14, yy + 21.5); }
       return w;
     };
     const head = t=>{
       y += 40;
-      if(!dry){ ctx.fillStyle = C.gold; ctx.fillRect(P, y + 6, 8, 36); }
+      if(!dry){ ctx.fillStyle = C.gold; ctx.fillRect(P, y + 7, 8, 36); }
       y += text(t, P + 24, 36, 700, C.navy, W - 2 * P, 50) + 14;
     };
     // 頁首
@@ -804,7 +818,7 @@ function ckLineDraw(cv, d){
     });
     if(d.findings.length > 8) y += text(`另有 ${d.findings.length - 8} 項，詳見完整報告。`, P, 26, 400, C.mute, W - 2 * P, 40);
     // 接下來要做的事
-    const groups = ckPlanGroups(d.advice.filter(a=> a.key !== 'yearly'));
+    const groups = ckPlanGroups(d.advice.filter(a=> a.key !== 'yearly' && a.when !== 'day'));
     if(groups.length){
       head('接下來要做的事');
       // 第一組（下次回診）用金色，時間後面接推算日期，和報告的「下次回診」一致

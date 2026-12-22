@@ -1,17 +1,16 @@
 /* 由 kit/build-dark.js 自動產生，不要手改：改淺色樣式後執行 node kit/build-dark.js。
    來源：checkup/view.html。只在工作台切到深色時生效（外框帶 data-theme="dark"），列印不受影響。 */
 @media screen{
-:host([data-theme="dark"]){--k-bg:#25241f; --k-card:#292724; --k-line:#4a4841; --k-line2:#534d3c; --k-ink:#dcdad7; --k-ink2:#c7c6c2; --k-muted:#a19d95; --k-faint:#a19d95; --k-sel:#aba4a0; --k-teal:#87b2c3; --k-gold:#d2994f; --k-gold-pale:#25231f; --k-red:#c85d57; --k-red-pale:#231f1e; --k-green:#8ab697;}
+:host([data-theme="dark"]){--k-bg:#25241f; --k-card:#292724; --k-line:#4a4841; --k-line2:#534d3c; --k-ink:#dcdad7; --k-ink2:#c7c6c2; --k-muted:#a19d95; --k-faint:#a19d95; --k-sel:#aba4a0; --k-teal:#87b2c3; --k-gold:#d2994f; --k-gold-pale:#25231f; --k-red:#d07671; --k-red-pale:#231f1e; --k-green:#8ab697;}
 :host([data-theme="dark"]) .k-body{outline:none; background:var(--k-bg); color:var(--k-ink);}
 :host([data-theme="dark"]) .k-nav a{color:var(--k-ink2);}
 :host([data-theme="dark"]) .k-nav a:hover{background:#22211d;}
 :host([data-theme="dark"]) .k-nav a .d{background:var(--k-line2);}
 :host([data-theme="dark"]) .k-nav a.done .d{background:var(--k-green);}
-:host([data-theme="dark"]) .k-rev{color:var(--k-faint);}
 :host([data-theme="dark"]) .k-card{background:var(--k-card); border:1px solid var(--k-line); border-radius:14px;}
 :host([data-theme="dark"]) .k-card > h2 small{color:var(--k-muted);}
 :host([data-theme="dark"]) .k-card h3{color:var(--k-teal);}
-:host([data-theme="dark"]) .k-f > span{color:var(--k-muted);}
+:host([data-theme="dark"]) .k-f > span{color:var(--k-ink2);}
 :host([data-theme="dark"]) .k-f > span i{color:var(--k-faint);}
 :host([data-theme="dark"]) .k-src{background:#1e2123; color:#99bfd0; border:1px solid #344e58;}
 :host([data-theme="dark"]) input[type=text],
@@ -32,7 +31,7 @@
 :host([data-theme="dark"]) .k-row > b{color:var(--k-ink2);}
 :host([data-theme="dark"]) .k-btn{border:1.5px solid var(--k-sel); background:var(--k-sel); color:#292724;}
 :host([data-theme="dark"]) .k-btn.ghost{background:#292724; color:var(--k-ink2); border-color:var(--k-line2);}
-:host([data-theme="dark"]) .k-btn.gold{background:var(--k-gold); border-color:var(--k-gold);}
+:host([data-theme="dark"]) .k-btn.gold{background:#e1af6d; border-color:#e1af6d;}
 :host([data-theme="dark"]) .k-draft{background:var(--k-gold-pale); border-bottom:1px solid #7b5e24;}
 :host([data-theme="dark"]) .k-drop{border:2px dashed var(--k-line2); border-radius:14px; color:var(--k-muted); background:#272621;}
 :host([data-theme="dark"]) .k-drop b{color:var(--k-ink);}
@@ -53,11 +52,11 @@
 :host([data-theme="dark"]) .k-lab td.prev{color:var(--k-muted);}
 :host([data-theme="dark"]) .g0{color:#93c1a1;}
 :host([data-theme="dark"]) .g1{color:#e1b678;}
-:host([data-theme="dark"]) .g2{color:#d26560;}
+:host([data-theme="dark"]) .g2{color:#d6716c;}
 :host([data-theme="dark"]) .gna{color:var(--k-faint);}
 :host([data-theme="dark"]) .k-empty{color:var(--k-muted);}
 :host([data-theme="dark"]) .k-note{color:var(--k-muted);}
-:host([data-theme="dark"]) .k-note.warn{color:#d77564;}
+:host([data-theme="dark"]) .k-note.warn{color:#d87969;}
 :host([data-theme="dark"]) .k-rec th,
 :host([data-theme="dark"]) .k-rec td{border-bottom:1px solid var(--k-line, #4e4a43);}
 :host([data-theme="dark"]) .k-rec th{color:var(--k-muted);}

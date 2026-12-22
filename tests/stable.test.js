@@ -9,6 +9,8 @@
    2. 臨床計算：展開醫療人員工具後，逐一點每個分組與每個計算項目，等倍率重算（0.4 秒）後量
       分組按鈕、項目按鈕、頁首的位置，以及共用倍率（.card 的 zoom）。
       降血脂與 B 肝用藥另外縮小的是自己的面板（rxZoom），不影響共用倍率，所以不算跳動。
+      同時量每個工具畫面上實際看到的字級（字級乘上倍率）：低於 12px 就算太小。
+      2026-12-22 之前目錄太高，把倍率壓到 0.8，1366x768 的說明字實際只有 9.6px。
    3. Esc 叫出與收起封面時頁首不移位，封面上的常用項目捷徑要開到對應的工具或分類。
    4. 四個分頁各切換一次深色模式，頁首與工具畫面都不可以移位（深色只換顏色）。
    5. 用藥查詢：切換每個大類、點小類時，大類按鈕、搜尋框、清單、詳細區不可以上下跳（小類列固定佔位）。
@@ -119,6 +121,8 @@ async function run(){
     bres.style.display=bd2;bval.textContent=bv2;updateChips();
   }
   // 2. 臨床計算每個項目
+  // 實際看到的字級：computed font-size 是縮放前的值，要乘上 currentCSSZoom
+  function small(){var w=document.createTreeWalker(CD.querySelector('.card'),NodeFilter.SHOW_TEXT),n,got={};while(n=w.nextNode()){if(!n.textContent.trim())continue;var e=n.parentElement;if(!vis(e)||e.closest('svg,option,sup,sub'))continue;var px=parseFloat(getComputedStyle(e).fontSize)*(e.currentCSSZoom||1);if(px<11.95){var key=px.toFixed(1);if(!got[key])got[key]=n.textContent.trim().slice(0,10);}}return Object.keys(got).sort().slice(0,3).map(function(k){return k+'px「'+got[k]+'」';});}
   setView('calc');await tick(400);
   var groups=[].slice.call(CD.querySelectorAll('.group-btn')).filter(vis);
   var z0=null;
@@ -136,6 +140,8 @@ async function run(){
       else if(z!==z0)res.push('點「'+name+'」：共用倍率 '+z0+' → '+z);
       var mv=moved(list,before,el);
       if(mv.length)res.push('點「'+name+'」：'+mv.length+' 個移位 '+mv.slice(0,4).join('、'));
+      var sm=small();
+      if(sm.length)res.push('「'+name+'」字太小（倍率 '+z+'）：'+sm.join('、'));
     }
   }
   if(z0===null)res.push('臨床計算沒有找到任何項目');
@@ -267,8 +273,11 @@ function probe(port, w, h) {
   const port = server.address().port;
   let bad = 0;
   try {
-    for (const [w, h] of [[1920, 1080], [1440, 900], [1366, 768]]) {
-      const { r, n } = await probe(port, w, h);
+    // 三種畫面各開一個瀏覽器同時跑，彼此不影響
+    const SIZES = [[1920, 1080], [1440, 900], [1366, 768]];
+    const got = await Promise.all(SIZES.map(([w, h]) => probe(port, w, h)));
+    for (const [i, [w, h]] of SIZES.entries()) {
+      const { r, n } = got[i];
       r.forEach(s => console.log(`✗ ${w}x${h} ${s}`));
       if (n < 10) { console.log(`✗ ${w}x${h} 只點到 ${n} 個計算項目，檢查沒有真的跑`); bad++; }
       bad += r.length;

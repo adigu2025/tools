@@ -48,6 +48,7 @@
   #home-inner .cat-extra-grid .cat-card{display:grid; grid-template-columns:120px minmax(0,1fr) 64px 16px;
     align-items:center; column-gap:18px; padding:10px 18px 10px 22px; height:auto; min-height:56px; border:0; border-top:1px solid var(--border);
     border-radius:0; box-shadow:none; text-align:left; transition:background .12s;}
+  #home-inner .cat-extra-grid .cat-card::after{content:"›"; font-size:22px; line-height:1; text-align:right; color:var(--muted);}
   #home-inner .cat-extra-grid .cat-card:first-child{border-top:0;}
   #home-inner .cat-extra-grid .cat-card:hover{transform:none; box-shadow:none; background:#F7F6F1;}
   #home-inner .cat-extra-grid .cat-icon{display:none;}

@@ -52,6 +52,15 @@ function pickFunction(file, name, scope){
   return new Function(...keys, body + '\nreturn ' + name + ';')(...keys.map(k=> scope[k]));
 }
 
+/* 取出某個頂層常數物件（const 名稱 = {…} 到行首的 };），用在只想核對對照表內容的情況。 */
+function pickConst(file, name){
+  const src = read(file);
+  const head = '\nconst ' + name + ' = ', start = src.indexOf(head);
+  if(start < 0) throw new Error(file + ' 找不到常數 ' + name);
+  const end = src.indexOf('\n};', start);
+  return new Function('return ' + src.slice(start + head.length, end + 2) + ';')();
+}
+
 /* 極簡的斷言與報告 */
 function suite(title){
   let pass = 0, fail = 0;
@@ -70,4 +79,4 @@ function suite(title){
   const done = ()=> { console.log(`${title}：通過 ${pass}，失敗 ${fail}`); return fail; };
   return {eq, near, has, done};
 }
-module.exports = {loadQuote, loadCalc, loadGlobals, pickFunction, suite, makeDoc, makeGlobals, read};
+module.exports = {loadQuote, loadCalc, loadGlobals, pickFunction, pickConst, suite, makeDoc, makeGlobals, read};

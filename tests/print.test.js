@@ -10,6 +10,10 @@
    3. 減重報告、健檢報告、臨床計算（病人也看得到）在排版完成、列印或轉 PDF 之前要執行 keepWords()（kit/keep-words.js），
       醫師評語、超音波發現這類自由文字自動換行時才不會把詞切開；工作台要載入 keep-words.js。
 
+   4. 報告內頁的字級都要 11.5px 以上（紙本約 8.6pt，年長病人看得清楚）；封面（.cover）不在範圍。
+   5. 表格下方的附註（身體組成分型、訓練主軸）要有 .tail，否則表格拆頁時會在兩頁各印一次。
+   6. 共用排版函式的輸出：小標不可殘留符號或空白、「優先處理事項」異常與注意分組、長短句的斷行標記。
+
    全部通過時最後一行是「全部通過」。自我測試：node tests/print.test.js --self-test */
 const fs = require('fs');
 const path = require('path');
@@ -59,6 +63,34 @@ function check(files){
   // 規則 3
   KEEP_WORDS.forEach(f=>{ if(files[f] != null && !/keepWords\(/.test(files[f])) errs.push(`規則 3：${f} 沒有執行 keepWords()，自由文字換行可能切開詞語`); });
   if(files['index.html'] != null && !/kit\/keep-words\.js/.test(files['index.html'])) errs.push('規則 3：index.html 沒有載入 kit/keep-words.js');
+  // 規則 4、5
+  REPORT_FILES.forEach(f=>{
+    if(files[f] == null) return;
+    files[f].split('\n').forEach((line, i)=>{
+      if(/^\s*\/\//.test(line)) return;
+      if(!/\.cover/.test(line)) for(const m of line.matchAll(/font-size(?::|=")\s*([\d.]+)/g)) if(+m[1] < 11.5) errs.push(`規則 4：${f}:${i + 1} 字級 ${m[1]}px 太小，報告內頁至少 11.5px`);
+      if(/<div class="pheno">/.test(line)) errs.push(`規則 5：${f}:${i + 1} .pheno 沒有 .tail，表格拆頁時會印兩次`);
+      if(/<p class="note-line"[^>]*>\$\{rBr\('訓練主軸/.test(line)) errs.push(`規則 5：${f}:${i + 1} 訓練主軸沒有 .tail，表格拆頁時會印兩次`);
+    });
+  });
+  return errs;
+}
+const REPORT_FILES = ['kit/report-kit.js', 'weight/report.js', 'checkup/report.js'];
+
+// 規則 6：實際呼叫共用函式看輸出
+function checkKit(){
+  const {loadGlobals} = require('./load.js');
+  const K = loadGlobals(['kit/report-kit.js'], ['rRich', 'rFindBlock', 'rBr']);
+  const errs = [], ok = (name, c, got)=>{ if(!c) errs.push(`規則 6：${name}，實際輸出 ${got}`); };
+  const strip = h=> h.replace(/<[^>]+>/g, '');
+  const a = K.rRich('◆ 建議：');
+  ok('「◆ 建議：」是沒有符號、沒有冒號的小標', strip(a) === '建議' && /keep/.test(a), a);
+  const b = K.rRich('◆ 每週運動 150 分鐘');
+  ok('「◆」後面的空白要拿掉', strip(b) === '每週運動 150 分鐘', b);
+  const f = K.rFindBlock([{g: 2, html: '甲'}, {g: 1, html: '乙'}, {g: 1, html: '丙'}, {g: 1, html: '丁'}]);
+  ok('優先處理事項：異常一列一項、注意兩項一列、編號連續', (f.match(/class="find ru/g) || []).length === 1 && (f.match(/class="find2 ru/g) || []).length === 2 && /04/.test(f) && /異常/.test(f) && /注意/.test(f), f);
+  const l = K.rBr('短句，這一句比一整行的六成還要長所以不包成一塊，結束。', 20);
+  ok('短句包成不拆開的一塊、長句照一般文字排', (l.match(/class="cl"/g) || []).length === 2 && strip(l).length === 27, l);
   return errs;
 }
 
@@ -71,8 +103,12 @@ if(process.argv.includes('--self-test')){
     ['列印但沒有 @page 要抓到', {'a.js': 'win.print();'}, 1],
     ['列印且同檔有 @page 通過', {'a.js': "s='@page{margin:0;}'; win.print();"}, 0],
     ['註解裡的 print() 不算', {'a.js': '// win.print()'}, 0],
-    ['(CALC_PRINT || window.print)() 對到的 hub.js 沒有 @page 要抓到', {'calc/app.js': '(window.CALC_PRINT || window.print)();', 'hub.js': '', 'calc/view.html': '@page{margin:0;}'}, 1],
-    ['(CALC_PRINT || window.print)() 對到的檔案都有 @page 通過', {'calc/app.js': '(window.CALC_PRINT || window.print)();', 'hub.js': "'@page{size:A4;margin:0;}'", 'calc/view.html': '@page{margin:0;}'}, 0],
+    ['(CALC_PRINT || window.print)() 對到的 hub.js 沒有 @page 要抓到', {'calc/app.js': 'keepWords(x); (window.CALC_PRINT || window.print)();', 'hub.js': '', 'calc/view.html': '@page{margin:0;}'}, 1],
+    ['(CALC_PRINT || window.print)() 對到的檔案都有 @page 通過', {'calc/app.js': 'keepWords(x); (window.CALC_PRINT || window.print)();', 'hub.js': "'@page{size:A4;margin:0;}'", 'calc/view.html': '@page{margin:0;}'}, 0],
+    ['報告字級 10.5px 要抓到、封面不算', {'kit/report-kit.js': '.a{font-size:10.5px;}\n.cover .b{font-size:9px;}\n.c{font-size:11.5px;}'}, 1],
+    ['SVG 字級 10 要抓到', {'kit/report-kit.js': '<text font-size="10">'}, 1],
+    ['.pheno 沒有 .tail 要抓到', {'checkup/report.js': 'keepWords(x); `<div class="pheno">`'}, 1],
+    ['.pheno 有 .tail 通過', {'checkup/report.js': 'keepWords(x); `<div class="pheno tail">`'}, 0],
     ['報告沒有 keepWords 要抓到', {'weight/report.js': 'function x(){}'}, 1],
   ];
   let bad = 0;
@@ -83,7 +119,7 @@ if(process.argv.includes('--self-test')){
 
 const files = {};
 FILES.forEach(f=>{ if(fs.existsSync(path.join(ROOT, f))) files[f] = read(f); });
-const errs = check(files);
+const errs = check(files).concat(checkKit());
 errs.forEach(e=> console.log(e));
 console.log(errs.length ? `列印檢查：${errs.length} 項沒過` : '全部通過');
 process.exit(errs.length ? 1 : 0);

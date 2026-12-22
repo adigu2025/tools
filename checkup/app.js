@@ -1,7 +1,6 @@
 /* 健檢報告：輸入畫面與判讀整合。檢驗項目、優品 PDF 擷取與單項判讀規則在 ../lab/lab.js（與減重報告共用）；報告排版在 report.js。
    畫面在 view.html（裝進 #checkup-host 的 shadow root），一律用 KD 找元素、KB 處理捲動，不可直接用 document。
    所有全域名稱都以 ck／CK 開頭，避免和同一頁的減重報告、臨床計算撞名。 */
-const CK_REVISION = REVISION.checkup;  // 日期集中在 revision.js
 const CK_DRAFT = 'checkup_draft_v1';
 
 /* 提示訊息（取代 ckNotice()）：畫面底部浮出，不擋操作；字多就停留久一點，可按 × 關閉。
@@ -123,7 +122,7 @@ function ckBodyJudge(P){
 // c：按下診斷按鈕時帶入「結論」欄的字句（醫師可再手動修改）
 const CK_ABD = {
   normal:{t:'正常', g:0, c:'本次檢查未發現明顯異常。'},
-  fatty1:{t:'輕度脂肪肝', g:1, adv:'fatty', c:'輕度脂肪肝。'}, fatty2:{t:'中度脂肪肝', g:1, adv:'fatty', c:'中度脂肪肝。'}, fatty3:{t:'重度脂肪肝', g:2, adv:'fatty', c:'重度脂肪肝。'},
+  fatty1:{t:'輕度脂肪肝', g:1, adv:'fatty', c:'輕度脂肪肝。'}, fatty2:{t:'中度脂肪肝', g:2, adv:'fatty', c:'中度脂肪肝。'}, fatty3:{t:'重度脂肪肝', g:2, adv:'fatty', c:'重度脂肪肝。'},
   liverdz:{t:'慢性肝實質病變', g:1, adv:'usother', c:'肝臟實質回音不均，符合慢性肝實質病變。'},
   cirrhosis:{t:'疑似肝硬化', g:2, adv:'usother', c:'肝臟表面不規則、實質回音粗糙，疑似肝硬化。'},
   lcyst:{t:'肝囊腫', g:0, d:'單純囊腫屬良性變化', c:'肝囊腫。'},
@@ -861,6 +860,7 @@ function ckModRows(rows){
    高風險（3 顆以上、任一顆 10 mm 以上、絨毛狀成分或高度異生變化）3 年；10 顆以上 1 年。
    鋸齒狀病灶屬腫瘤性瘜肉，套用同樣的分級。沒有瘜肉或只有小的增生性瘜肉，回歸每 2 年糞便潛血檢查；
    一等親 60 歲前罹患大腸癌改為每 5 年大腸鏡。清腸不良依指引儘早重做。
+   燈號：高風險與 10 顆以上列「異常」，低風險列「注意」；分片切除或清腸不佳至少「注意」，原本是「異常」的不降級。
    指引沒有涵蓋的大型增生性瘜肉與分片切除，依 2020 美國多學會大腸癌工作小組（USMSTF）。
    回傳 {t 間隔, g 燈號, when 建議分組, d 說明}；沒有填病理時回傳 null。 */
 function ckColonNext(){
@@ -875,15 +875,15 @@ function ckColonNext(){
   else if(h === 'hyper'){ if(mm >= 10){ t = '3 至 5 年'; d = '增生性瘜肉達 10 mm 以上'; } else neg('小於 10 mm 的增生性瘜肉，不屬於腫瘤性瘜肉'); }
   else {
     const kind = h === 'ssl' || h === 'ssldys' ? '鋸齒狀病灶' : '腺瘤';
-    if(n >= 10){ t = '1 年'; d = kind + ' 10 顆以上'; }
+    if(n >= 10){ t = '1 年'; g = 2; d = kind + ' 10 顆以上'; }
     else if(h === 'advanced' || h === 'ssldys' || mm >= 10 || n >= 3){
-      t = '3 年';
+      t = '3 年'; g = 2;
       d = '高風險：' + (h === 'advanced' ? '絨毛狀成分或高度異生變化' : h === 'ssldys' ? '鋸齒狀病灶合併分化不良' : mm >= 10 ? kind + '達 10 mm 以上' : kind + ' 3 顆以上');
     }
     else { t = '3 至 5 年'; d = '低風險：' + kind + ' 1 至 2 顆，皆小於 10 mm'; }
   }
-  if(m.cPiece === 'yes'){ t = '6 個月'; g = 1; d = '20 mm 以上分片切除，需要確認切除部位沒有殘留'; }
-  else if(m.cPrep === 'poor'){ t = '盡快重做大腸鏡'; g = 1; d = '腸道清潔不佳，可能有看不清楚的地方，指引建議儘早重新檢查'; }
+  if(m.cPiece === 'yes'){ t = '6 個月'; g = Math.max(g, 1); d = '20 mm 以上分片切除，需要確認切除部位沒有殘留'; }
+  else if(m.cPrep === 'poor'){ t = '盡快重做大腸鏡'; g = Math.max(g, 1); d = '腸道清潔不佳，可能有看不清楚的地方，指引建議儘早重新檢查'; }
   // 醫師修改的間隔優先，指引的理由仍保留在說明裡
   const ov = String(m.cNextOv || '').trim();
   if(ov){ d = (d ? d + '；' : '') + `指引建議 ${t}，醫師依個別狀況調整`; t = ov; }
@@ -909,7 +909,7 @@ const CK_EGD = {
 };
 const CK_EGDPROC = {biopsy:'切片', clo:'幽門桿菌快速尿素酶檢查', polypectomy:'瘜肉切除', hemostasis:'止血'};
 const CK_EGDPATH = {
-  chronic:{t:'慢性胃炎', g:0}, hp:{t:'幽門桿菌陽性', g:1, adv:'hp'}, im:{t:'腸上皮化生', g:1, adv:'atrophy'},
+  chronic:{t:'慢性胃炎', g:0}, hp:{t:'幽門桿菌陽性', g:2, adv:'hp'}, im:{t:'腸上皮化生', g:1, adv:'atrophy'},
   atrophy:{t:'萎縮性變化', g:1, adv:'atrophy'}, fgp:{t:'胃底腺瘜肉', g:0, d:'屬良性瘜肉'}, hyperplastic:{t:'增生性瘜肉', g:1, adv:'egdpolyp'},
   adenoma:{t:'腺瘤', g:2, adv:'egdadenoma'}, dysplasia:{t:'分化不良', g:2, adv:'egdadenoma'}, cancer:{t:'癌', g:2, adv:'egdtumor'}
 };
@@ -939,7 +939,7 @@ function ckModJudge(){
     out.push({area:'頸動脈超音波', t: (ks.map(k=> CK_CAR[k].t).join('、') || '已檢查') +(imt != null ? `（IMT ${imt} mm）` : ''), g, adv, note: m.carotidNote});
   }
   if(m.ubt === 'neg') out.push({area:'幽門桿菌', t:'碳 13 呼氣檢查陰性', g:0});
-  if(m.ubt === 'pos') out.push({area:'幽門桿菌', t:'碳 13 呼氣檢查陽性' + (ckNum(m.ubtVal) != null ? `（DOB ${ckNum(m.ubtVal)}‰）` : ''), g:1, d:'有幽門桿菌感染，建議除菌治療', adv:'hp'});
+  if(m.ubt === 'pos') out.push({area:'幽門桿菌', t:'碳 13 呼氣檢查陽性' + (ckNum(m.ubtVal) != null ? `（DOB ${ckNum(m.ubtVal)}‰）` : ''), g:2, d:'有幽門桿菌感染，建議除菌治療', adv:'hp'});
   const colonDone = !!(m.cHist || (m.cDx || []).length);
   if(m.fit === 'neg') out.push({area:'糞便潛血', t:'陰性', g:0});
   if(m.fit === 'pos') out.push(colonDone ? {area:'糞便潛血', t:'陽性', g:1, d:'本次已完成大腸鏡，依大腸鏡結果追蹤'} : {area:'糞便潛血', t:'陽性', g:2, d:'需要安排大腸鏡檢查', adv:'fitpos'});
@@ -951,7 +951,7 @@ function ckModJudge(){
     out.push({area:'胃鏡', t: k === 'other' && String(m.egdOther || '').trim() ? String(m.egdOther).trim() : x.t, g: x.g, d: x.d || '', adv: x.adv || ''});
   });
   if((m.egdProc || []).includes('clo') && m.clo)
-    out.push(m.clo === 'pos' ? {area:'胃鏡', t:'快速尿素酶檢查陽性', g:1, d:'有幽門桿菌感染，建議除菌治療', adv:'hp'} : {area:'胃鏡', t:'快速尿素酶檢查陰性', g:0});
+    out.push(m.clo === 'pos' ? {area:'胃鏡', t:'快速尿素酶檢查陽性', g:2, d:'有幽門桿菌感染，建議除菌治療', adv:'hp'} : {area:'胃鏡', t:'快速尿素酶檢查陰性', g:0});
   if((m.egd || []).length || m.egdNote || (m.egdProc || []).length){
     if(!out.some(u=> u.area === '胃鏡')) out.push({area:'胃鏡', t:'已檢查', g:0});
     info['胃鏡'] = {proc: procTxt(m.egdProc, CK_EGDPROC), note: m.egdNote};
@@ -1042,6 +1042,7 @@ const CK_ADV = {
   fib4:     {when:'m3', t:'FIB-4 落在無法判定的區間，建議做肝臟纖維化掃描（FibroScan）或超音波彈性檢查，確認肝臟硬度。'},
   fib4h:    {when:'now', t:'FIB-4 高於 2.67，晚期肝纖維化的可能性高，請回診做進一步評估。'},
   kidney:   {when:'m3', t:'請回診複查腎功能與尿液，並檢視目前服用的藥物。'},
+  kidney1:  {when:'y1', t:'eGFR 60 至 89 屬輕度偏低，尿液檢查正常時不算慢性腎臟病。請每年追蹤腎功能與尿液，避免自行長期服用止痛藥。'},
   ua:       {when:'m6', t:'多喝水，減少含糖飲料、酒精與內臟類食物；有關節紅腫熱痛再評估用藥。'},
   cbc:      {when:'m3', t:'血球數值有異常，請回診了解原因，必要時加驗鐵質與維生素。'},
   thyroid:  {when:'m3', t:'請回診複查甲狀腺功能，確認是否需要治療。'},
@@ -1055,20 +1056,20 @@ const CK_ADV = {
   underweight:{when:'m6', t:'體重過輕，建議增加蛋白質攝取與肌力訓練。'},
   bp:       {when:'m3', t:'請在家量血壓 7 天，早晚各量 2 次，帶紀錄回診確認是否為高血壓。'},
   fatty:    {when:'m6', t:'脂肪肝會隨減重改善，減少體重 7% 至 10% 效果最明顯，6 至 12 個月後追蹤肝功能與超音波。'},
-  gbstone:  {when:'y1', t:'沒有症狀的膽結石通常不需要處理；如果出現右上腹痛、發燒或黃疸，請盡快就醫。'},
+  gbstone:  {when:'day', t:'沒有症狀的膽結石通常不需要處理；如果出現右上腹痛、發燒或黃疸，請盡快就醫。'},
   gbpolyp:  {when:'m6', t:'膽囊瘜肉的追蹤間隔依大小決定，請回診確認。'},
   gbpolyp5: {when:'m6', t:'5 mm 以下的膽囊瘜肉，先在 6 個月後做超音波確認大小沒有變化，之後再依大小決定追蹤間隔。'},
   gbpolyp6: {when:'m6', t:'大於 5 mm、未達 10 mm 的膽囊瘜肉，建議 6 個月後超音波追蹤，之後每年追蹤。'},
   gbpolyp10:{when:'now', t:'膽囊瘜肉達 10 mm 以上，建議轉介外科評估手術。'},
   hemangioma:{when:'y1', t:'肝血管瘤屬良性，建議下次健檢超音波確認大小穩定。'},
-  kstone:   {when:'y1', t:'腎結石請多喝水，每天尿量 2000 mL 以上；出現腰痛或血尿請就醫。'},
+  kstone:   {when:'day', t:'腎結石請多喝水，每天尿量 2000 mL 以上；出現腰痛或血尿請就醫。'},
   nodfu:    {when:'m6', t:'甲狀腺結節建議 6 個月後超音波追蹤，比較大小與特徵。'},
   thyus:    {when:'m6', t:'甲狀腺超音波有變化，建議回診驗甲狀腺功能，並在 6 個月後超音波追蹤。'},
   thyother: {when:'m6', t:'甲狀腺或頸部超音波有其他發現，建議 6 個月後超音波追蹤。'},
   fna:      {when:'now', t:'甲狀腺結節建議安排細針穿刺，確認細胞性質。'},
   usother:  {when:'m3', t:'超音波有其他發現，請回診討論後續追蹤。'},
-  lpa:      {when:'y1', t:'Lp(a) 脂蛋白(a) 是一種主要由遺傳決定的膽固醇顆粒，一生驗一次即可；數值高的人，其他危險因子要控制得更嚴格，也建議一等親檢查。'},
-  crp:      {when:'y1', t:'hs-CRP 偏高代表血管有慢性發炎，戒菸、減重與規律運動可以降低；會和其他危險因子一起評估。'},
+  lpa:      {when:'day', t:'Lp(a) 脂蛋白(a) 是一種主要由遺傳決定的膽固醇顆粒，一生驗一次即可；數值高的人，其他危險因子要控制得更嚴格，也建議一等親檢查。'},
+  crp:      {when:'day', t:'hs-CRP 偏高代表血管有慢性發炎，戒菸、減重與規律運動可以降低；會和其他危險因子一起評估。'},
   crp10:    {when:'m3', t:'hs-CRP 明顯升高多半是急性發炎，感冒或受傷恢復 2 週後再驗一次才準確。'},
   hbvvac:   {when:'m6', t:'B 型肝炎表面抗體陰性，代表沒有保護力，可以接種 B 型肝炎疫苗。'},
   ebv:      {when:'m3', t:'EB 病毒抗體陽性和鼻咽癌有關，建議到耳鼻喉科做鼻咽內視鏡檢查。'},
@@ -1087,8 +1088,8 @@ const CK_ADV = {
   barrett:  {when:'long', t:'巴瑞特食道的追蹤依長度與病理決定：沒有分化不良時，長度小於 3 公分每 5 年、3 公分以上每 3 年做一次胃鏡（2022 年美國胃腸病學院 ACG 指引）。'},
   erosive:  {when:'m3', t:'糜爛性胃炎常和止痛藥、酒精與幽門桿菌有關，請減少止痛藥與飲酒，症狀持續請回診。'},
   egdadenoma:{when:'now', t:'胃腺瘤或分化不良屬於癌前病變，請回診討論是否需要內視鏡切除，以及之後的胃鏡追蹤時間。'},
-  hemorrhoid:{when:'y1', t:'痔瘡多數靠多喝水、多吃蔬菜與避免久坐久蹲就能改善；反覆出血或脫垂時，可以回診討論治療方式。'},
-  divert:   {when:'y1', t:'大腸憩室多數沒有症狀，不需要治療；如果出現左下腹痛合併發燒或血便，請盡快就醫。'},
+  hemorrhoid:{when:'day', t:'痔瘡多數靠多喝水、多吃蔬菜與避免久坐久蹲就能改善；反覆出血或脫垂時，可以回診討論治療方式。'},
+  divert:   {when:'day', t:'大腸憩室多數沒有症狀，不需要治療；如果出現左下腹痛合併發燒或血便，請盡快就醫。'},
   colitis:  {when:'m3', t:'大腸鏡看到發炎變化，請回診看切片結果，確認發炎的原因。'},
   colontumor:{when:'now', t:'大腸鏡看到疑似腫瘤的病灶，請盡快回診看病理報告並安排後續治療。'},
   colonother:{when:'m3', t:'大腸鏡有其他發現，請回診討論後續追蹤。'},
@@ -1099,7 +1100,26 @@ const CK_ADV = {
   ldct3:    {when:'m3', t:'肺部結節屬 Lung-RADS 4A，建議 3 個月後追蹤低劑量電腦斷層，必要時安排正子攝影。'},
   ldct4b:   {when:'now', t:'肺部結節屬 Lung-RADS 4B 以上，請轉介胸腔科，安排進一步影像或切片。'},
 };
-const CK_WHEN = {now:'盡快回診', w2:'2 週內', m1:'1 個月內', m3:'3 個月內', m6:'半年內', y1:'下次健檢', long:'長期追蹤', c:'自訂時間'};
+const CK_WHEN = {now:'盡快回診', w2:'2 週內', m1:'1 個月內', m3:'3 個月內', m6:'半年內', y1:'下次健檢', long:'長期追蹤', day:'平時注意', c:'自訂時間'};
+// 追蹤計畫每項建議前面的主題，讓病人一眼找到是哪一項；醫師自行新增的項目沒有主題
+const CK_ADV_T = {sugar1:'血糖', sugar2:'血糖', homa:'胰島素阻抗', lipid:'血脂', tg500:'三酸甘油酯', liver:'肝功能', fib4:'肝纖維化', fib4h:'肝纖維化', kidney:'腎功能', kidney1:'腎功能', ua:'尿酸',
+  cbc:'血球', thyroid:'甲狀腺功能', urine:'尿液', preg:'懷孕檢查', tumor:'腫瘤標記', hbv:'B 型肝炎', hcv:'C 型肝炎', other:'其他檢驗', weight:'體重', underweight:'體重', bp:'血壓',
+  fatty:'脂肪肝', gbstone:'膽結石', gbpolyp:'膽囊瘜肉', gbpolyp5:'膽囊瘜肉', gbpolyp6:'膽囊瘜肉', gbpolyp10:'膽囊瘜肉', hemangioma:'肝血管瘤', kstone:'腎結石', nodfu:'甲狀腺結節', fna:'甲狀腺結節',
+  thyus:'甲狀腺', thyother:'甲狀腺', usother:'超音波', lpa:'Lp(a)', crp:'hs-CRP', crp10:'hs-CRP', hbvvac:'B 肝疫苗', ebv:'EB 病毒', ecg:'心電圖', plaque:'頸動脈', carotid50:'頸動脈', carotidref:'頸動脈',
+  hp:'幽門桿菌', fitpos:'糞便潛血', gerd:'胃食道逆流', atrophy:'胃黏膜變化', ulcer:'消化性潰瘍', egdpolyp:'胃瘜肉', egdtumor:'胃鏡', egdother:'胃鏡', barrett:'巴瑞特食道', erosive:'糜爛性胃炎', egdadenoma:'胃腺瘤',
+  hemorrhoid:'痔瘡', divert:'大腸憩室', colitis:'大腸發炎', colontumor:'大腸鏡', colon:'大腸鏡', colonother:'大腸鏡', smi:'肌肉量', phase:'相位角',
+  ldct12:'肺部電腦斷層', ldct6:'肺部電腦斷層', ldct3:'肺部電腦斷層', ldct4b:'肺部電腦斷層', yearly:'年度健檢'};
+/* 優先處理事項的先後：異常在前；同一級裡先列需要盡快回診的，再列和癌症、肝病、心血管有關的，
+   生活習慣調整為主的排後面。沒列到的照報告原本順序 */
+const CK_PRI = ['ldct3', 'colon', 'hp', 'ldct6', 'fib4', 'hbv', 'hcv', 'plaque', 'ecg', 'tumor', 'ebv', 'kidney', 'thyroid', 'bp', 'sugar2', 'sugar1', 'homa', 'lipid', 'weight', 'liver', 'fatty', 'nodfu', 'gbpolyp6', 'gbpolyp', 'atrophy', 'cbc', 'ua', 'kidney1'];
+function ckPriRank(x){
+  if(/糞便潛血/.test(x.html)) return -.5;
+  if(x.adv && CK_ADV[x.adv] && CK_ADV[x.adv].when === 'now') return -1;
+  const i = CK_PRI.indexOf(x.adv);
+  return i < 0 ? CK_PRI.length : i;
+}
+// 判讀確認用的識別文字：不看空格與 µ／u 的寫法差異，舊紀錄取消勾選的項目才對得上
+function ckFinKey(s){ return String(s || '').replace(/\s/g, '').replace(/µ/g, 'u'); }
 // 追蹤時程分組：依 CK_WHEN 的順序；「自訂時間」用醫師打的文字當標題，同樣文字放在同一組，排在最後
 // 日期由健檢日期推算，印在分組標題下方（盡快、長期、自訂不推算）
 function ckPlanGroups(list){
@@ -1143,7 +1163,7 @@ function ckPrev(key, code){
 }
 function ckCollect(){
   const P = ckPatient();
-  const base = ckCurrentRows();
+  const base = ckCurrentRows().map(ckScaleFix);
   const rows = [...base, ...ckModRows(base)].map(r=> ({...r, j: ckJudge(r, P), flag: ckFlag(r)}));
   const body = ckBodyJudge(P);
   const us = ckUsJudge();
@@ -1159,9 +1179,11 @@ function ckCollect(){
   if(body.bp) add(body.bp.g, `<b>血壓 ${body.bp.s}/${body.bp.d} mmHg</b>，${body.bp.cat}`, 'bp');
   rows.forEach(r=>{
     if(r.j.g < 1) return;
+    // 同時有 CKD-EPI 與 MDRD 兩個腎絲球過濾率時，結果同級只列前者
+    if(r.key === 'mdrd' && rows.some(x=> x.key === 'egfr' && x.j.g >= r.j.g)) return;
     const name = r.key && CK_LAB_BY[r.key] ? CK_LAB_BY[r.key][2] : (r.zh || r.code);
-    const unit = /^ratio$/i.test(r.unit || '') ? '' : r.unit === '%' ? '%' : r.unit ? ' ' + r.unit : '';
-    add(r.j.g, `<b>${ckEsc(name)} ${ckEsc(r.raw)}${ckEsc(unit)}</b>，${r.j.d}`, r.j.adv);
+    const unit = /^ratio$/i.test(r.unit || '') ? '' : r.unit === '%' ? '%' : r.unit ? ' ' + (typeof kUnit === 'function' ? kUnit(r.unit) : r.unit) : '';
+    add(r.j.g, `<b>${ckEsc(name)}${/）$/.test(name) ? '' : ' '}${ckEsc(r.raw)}${ckEsc(unit)}</b>，${r.j.d}`, r.j.adv);
   });
   if(fib4 && fib4.v != null) add(fib4.g, `<b>FIB-4 ${fib4.v.toFixed(2)}</b>，${fib4.d}`, fib4.adv);
   if(body.fat) add(body.fat.g, `<b>體脂肪率 ${body.fat.v}%</b>，達${P.male ? '男' : '女'}性偏高標準 ${body.fat.cut}%`, 'weight');
@@ -1171,17 +1193,20 @@ function ckCollect(){
   us.forEach(u=> add(u.g, `<b>${u.area}超音波：${ckEsc(u.t)}</b>${u.d ? '，' + u.d : ''}`, u.adv));
   mod.forEach(u=> add(u.g, `<b>${u.area}：${ckEsc(u.t)}</b>${u.d ? '，' + u.d : ''}`, u.adv));
   findings.forEach((x, i)=> x.i = i);
-  findings.sort((a, b)=> b.g - a.g || a.i - b.i);
+  findings.forEach(x=> x.p = ckPriRank(x));
+  findings.sort((a, b)=> b.g - a.g || a.p - b.p || a.i - b.i);
   // 判讀確認：醫師在「判讀重點」取消勾選的項目不印在報告上，也不產生建議。
   // 以「項目＋數值」當識別（例如「BMI 27.5」），數值改了就要重新確認
-  const hide = CK.hide || [];
-  findings.forEach(x=>{ x.key = x.html.replace(/<[^>]+>/g, '').split('，')[0]; x.off = hide.includes(x.key); });
+  const hide = (CK.hide || []).map(ckFinKey);
+  findings.forEach(x=>{ x.key = x.html.replace(/<[^>]+>/g, '').split('，')[0]; x.off = hide.includes(ckFinKey(x.key)); });
   const findingsAll = findings.slice();
   findings.splice(0, findings.length, ...findingsAll.filter(x=> !x.off));
   // 建議事項：異常與注意項目的建議，依時間分組，同類只列一次
   const advSeen = new Set(), advice = [];
   // B 肝帶原者表面抗體本來就是陰性，不建議打疫苗
   if(rows.some(r=> r.key === 'hbsag' && r.j.g >= 1)) advSeen.add('hbvvac');
+  // 肌酸酐或尿素氮偏高時已建議 3 個月內回診複查腎功能，不再另列「每年追蹤」
+  if(findings.some(x=> x.adv === 'kidney')) advSeen.add('kidney1');
   const push = key=>{ if(key && CK_ADV[key] && !advSeen.has(key)){ advSeen.add(key); advice.push({key, ...CK_ADV[key]}); } };
   findings.forEach(x=> push(x.adv));
   us.forEach(u=>{ if(u.g < 1) push(u.adv); });
@@ -1304,12 +1329,12 @@ function ckRenderLab(){
   let sec = null, html = '';
   rows.forEach((r, i)=>{
     if(r.sec !== sec){ sec = r.sec; html += `<tr class="sec"><td colspan="${hasPrev ? 5 : 4}">${ckEsc(sec || '其他')}</td></tr>`; }
-    const j = ckJudge(r, P), f = ckFlag(r);
+    const rf = ckRefFix(r), j = ckJudge(rf, P), f = ckFlag(rf);
     const pv = hasPrev ? ckPrev(r.key, r.code) : null;
     html += `<tr><td class="nm">${ckEsc(r.zh || (CK_LAB_BY[r.key] || [])[2] || r.code)}<small>${ckEsc(r.code)}</small></td>` +
       `<td class="v"><input type="text" data-row="${i}" value="${ckEsc(r.raw)}"> <span class="${f === 'H' ? 'g2' : 'g0'}">${f === 'H' ? '↑' : f === 'L' ? '↓' : ''}</span> <small style="color:var(--k-faint)">${ckEsc(r.unit || '')}</small></td>` +
       (hasPrev ? `<td class="prev">${pv ? ckEsc(pv.raw) + ' <small>' + ckEsc(pv.date.slice(0, 7)) + '</small>' : '—'}</td>` : '') +
-      `<td class="ref">${ckEsc(r.ref || '')}</td>` +
+      `<td class="ref">${ckEsc(rf.ref || '')}</td>` +
       `<td class="g ${j.g < 0 ? 'gna' : 'g' + j.g}">${j.pill || (j.g < 0 ? '—' : ['正常', '注意', '異常'][j.g])}</td></tr>`;
   });
   box.innerHTML = `<table class="k-lab"><thead><tr><th>項目</th><th>本次</th>${hasPrev ? '<th>上次</th>' : ''}<th>參考區間</th><th>判讀</th></tr></thead><tbody>${html}</tbody></table>`;
@@ -1679,7 +1704,6 @@ async function ckAddFiles(files){
   ckInitOpts();
   ckInitAtt();
   KD.addEventListener('keydown', ckOnEsc);
-  ckEl('k-rev').textContent = '最後改版：' + CK_REVISION;
 
   KD.addEventListener('input', e=>{
     const el = e.target;
@@ -1706,7 +1730,12 @@ async function ckAddFiles(files){
     }
   });
   // 檢驗值改完離開欄位時，才重畫表格（↑↓ 與判讀），輸入中不打斷
-  KD.addEventListener('change', e=>{ if(e.target.dataset.row != null) ckRenderLab(); });
+  KD.addEventListener('change', e=>{
+    if(e.target.dataset.row == null) return;
+    const r = ckCurrentRows()[+e.target.dataset.row];
+    if(r){ const raw = ckScaleFix(r).raw; if(raw !== r.raw){ r.raw = raw; ckChanged(); } }
+    ckRenderLab();
+  });
   // 數字欄位：點進去全選、Enter 跳下一格、滾輪不改數值
   KD.addEventListener('focusin', e=>{ if(e.target.matches('input[type=number], input[type=text]')) setTimeout(()=> e.target.select(), 0); });
   KD.addEventListener('keydown', e=>{
@@ -1812,7 +1841,7 @@ async function ckAddFiles(files){
   // 判讀確認：取消勾選的項目記在 CK.hide，報告與建議都不列
   ckEl('k-find').addEventListener('change', e=>{
     const c = e.target.closest('[data-fin]'); if(!c) return;
-    CK.hide = (CK.hide || []).filter(k=> k !== c.dataset.fin);
+    CK.hide = (CK.hide || []).filter(k=> ckFinKey(k) !== ckFinKey(c.dataset.fin));
     if(!c.checked) CK.hide.push(c.dataset.fin);
     ckChanged({keepLab: true});
   });

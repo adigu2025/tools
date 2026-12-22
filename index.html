@@ -248,7 +248,7 @@ body.q-max .hub-main{height:100dvh;}
 .rep-row .rr-en{grid-area:en; align-self:start; font-size:13px; color:var(--muted); letter-spacing:.02em; white-space:nowrap;}
 .rep-row .rr-desc{grid-area:desc; font-size:15px; color:var(--muted); line-height:1.65;}
 .rep-row .rr-meta{grid-area:meta; font-size:13.5px; color:var(--muted); white-space:nowrap;}
-.rep-row .rr-arr{grid-area:arr; font-size:20px; color:var(--line-strong); text-align:right; transition:color .15s, transform .2s;}
+.rep-row .rr-arr{grid-area:arr; font-size:20px; color:var(--muted); text-align:right; transition:color .15s, transform .2s;}
 .rep-row:hover .rr-key, .rep-row:hover .rr-arr, .rep-row:focus-visible .rr-key{color:var(--acc-text);}
 @media (prefers-reduced-motion:no-preference){ .rep-row:hover .rr-arr{transform:translateX(3px);} }
 @media (max-width:860px){
@@ -297,7 +297,7 @@ body.q-max .hub-main{height:100dvh;}
 .edu-group:hover{background:var(--sunken);}
 .edu-group .n{font-size:12.5px; font-weight:400; color:var(--faint); background:var(--sunken); border-radius:999px; padding:1px 8px;}
 .edu-group[aria-pressed="true"]{background:var(--acc); border-color:var(--acc); color:var(--acc-fg);}
-.edu-group[aria-pressed="true"] .n{background:rgba(255,255,255,.18); color:#fff;}
+.edu-group[aria-pressed="true"] .n{background:rgba(255,255,255,.18); color:inherit;}
 .edu-item[aria-current="true"] .ico{color:var(--acc-text);}
 /* 系列小標（療程、認識肥胖、用藥……），對應圖卡角落的編號 */
 .edu-sec{font-size:12.5px; letter-spacing:.12em; color:var(--faint); font-weight:600; margin:12px 12px 4px;}

@@ -266,7 +266,7 @@
       li.className = 'm-item'; li.setAttribute('role', 'option'); li.dataset.i = i;
       li.setAttribute('aria-selected', String(it.id === state.openId));
       var th;
-      if(it.fda && it.fda.img){ th = document.createElement('img'); th.loading = 'lazy'; th.alt = ''; th.src = IMG + it.fda.img; }
+      if(it.fda && it.fda.img){ th = document.createElement('img'); th.loading = 'lazy'; th.alt = ''; th.addEventListener('error', thumbFail); th.src = IMG + it.fda.img; }
       else{ th = document.createElement('span'); th.textContent = it.kind === 'goods' ? '自費' : it.kind === 'inj' ? '針劑' : ''; }
       th.className = 'm-thumb';
       var nm = document.createElement('span'); nm.className = 'm-name'; nm.textContent = it.title || it.zh;
@@ -279,6 +279,8 @@
     });
     listEl.appendChild(frag);
   }
+  // 清單縮圖載入失敗（離線）：換成空白底，不留破圖圖示
+  function thumbFail(){ var s = document.createElement('span'); s.className = 'm-thumb'; this.replaceWith(s); }
   function markSel(){
     var rows = listEl.querySelectorAll('.m-item');
     rows.forEach(function(li){ li.setAttribute('aria-selected', String(+li.dataset.i === state.sel)); });

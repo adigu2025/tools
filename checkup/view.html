@@ -13,14 +13,13 @@
 @media (max-width:900px){ .k-wrap{grid-template-columns:1fr;} .k-nav{position:static !important;} .k-nav a{display:none;} }
 
 /* 左側目錄 */
-.k-nav{position:sticky; top:18px; display:flex; flex-direction:column; gap:2px;}
+.k-nav{position:sticky; top:18px; display:flex; flex-direction:column;}
 .k-nav h1{font-family:var(--k-serif); font-size:24px; letter-spacing:.06em; margin:2px 10px 12px;}
-.k-nav a{display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; color:var(--k-ink2); text-decoration:none; font-size:15px; cursor:pointer;}
+.k-nav a{display:flex; align-items:center; gap:8px; padding:5px 10px; border-radius:10px; color:var(--k-ink2); text-decoration:none; font-size:15px; cursor:pointer;}
 .k-nav a:hover{background:#EFEDE6;}
 .k-nav a .d{width:8px; height:8px; border-radius:50%; background:var(--k-line2); flex:none;}
 .k-nav a.done .d{background:var(--k-green);}
 .k-nav .k-actions{margin-top:14px; display:flex; flex-direction:column; gap:8px; padding:0 4px;}
-.k-rev{margin:16px 10px 0; font-size:12px; color:var(--k-faint);}
 
 /* 卡片 */
 .k-main{display:flex; flex-direction:column; gap:16px; min-width:0;}
@@ -32,8 +31,11 @@
 /* 欄位 */
 .k-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px 16px;}
 .k-f{display:flex; flex-direction:column; gap:4px;}
-.k-f > span{font-size:13.5px; color:var(--k-muted);}
+.k-f > span{font-size:14.5px; color:var(--k-ink2);}
 .k-f > span i{font-style:normal; color:var(--k-faint); margin-left:4px;}
+.k-info{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));}
+.k-sex .k-opts{flex-wrap:nowrap;}
+.k-sex .k-opt{flex:1 1 0; min-height:44px; padding:6px 0;}
 /* 上傳報告帶入的數值，改過就消失（和減重報告的「上傳」標籤相同） */
 .k-src{margin-left:6px; font-size:12px; font-weight:700; padding:1px 7px; border-radius:4px; background:#E7EFF2; color:#2F5566; border:1px solid #C3D5DC;}
 input[type=text], input[type=number], input[type=date], textarea{font:inherit; font-size:17px; color:var(--k-ink); background:#fff;
@@ -62,7 +64,7 @@ textarea{resize:none; line-height:1.75; min-height:120px; overflow:hidden;}
 /* 按鈕 */
 .k-btn{font:inherit; font-size:15px; padding:9px 16px; border-radius:10px; border:1.5px solid var(--k-sel); background:var(--k-sel); color:#fff; cursor:pointer; font-weight:700; min-height:42px;}
 .k-btn.ghost{background:#fff; color:var(--k-ink2); border-color:var(--k-line2); font-weight:500;}
-.k-btn.gold{background:var(--k-gold); border-color:var(--k-gold);}
+.k-btn.gold{background:#96631F; border-color:#96631F;}
 .k-btn.sm{font-size:13px; padding:3px 12px; min-height:30px; white-space:nowrap; flex-shrink:0;}
 .k-draft{position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; padding:10px 18px; background:var(--k-gold-pale); border-bottom:1px solid #E4CFA4; font-size:15px;}
 @media print{.k-draft{display:none;}}
@@ -104,6 +106,16 @@ textarea{resize:none; line-height:1.75; min-height:120px; overflow:hidden;}
 .k-rec td.act{white-space:nowrap; text-align:right;}
 .k-rec td.act .k-btn + .k-btn{margin-left:6px;}
 .k-btn.danger{color:var(--k-red); border-color:var(--k-red);}
+/* 矮螢幕（筆電 1366x768、1536x864）：目錄列距縮小、次要按鈕兩顆一列，左側按鈕不必捲動就看得到 */
+@media (min-width:901px) and (max-height:900px){
+  .k-nav{top:14px;}
+  .k-nav h1{font-size:21px; margin:0 10px 6px;}
+  .k-nav a{padding:3px 10px; font-size:14.5px; line-height:1.4;}
+  .k-nav .k-actions{margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+  .k-nav .k-actions .k-btn{grid-column:1 / -1; min-height:36px; padding:5px 6px; font-size:14.5px;}
+  .k-nav .k-actions .k-btn.ghost:not(:last-child:nth-child(odd)){grid-column:auto;}
+}
+@media (min-width:901px) and (max-height:700px){ .k-nav a{padding:2px 10px;} }
 .k-recmsg{font-size:13px; color:var(--k-muted); margin:8px 0 0; line-height:1.6;}
 .k-att{margin:8px 0 12px;}
 .k-att .k-adrop{border:1.5px dashed var(--k-line2); border-radius:10px; padding:10px 14px; font-size:14.5px; color:var(--k-muted); cursor:pointer; background:#FBFAF6;}
@@ -114,7 +126,7 @@ textarea{resize:none; line-height:1.75; min-height:120px; overflow:hidden;}
 .k-att .k-aitem img{width:38px; height:48px; object-fit:cover; border-radius:4px; border:1px solid var(--k-line);}
 .k-att .k-aitem button{font:inherit; font-size:13px; color:var(--k-red); background:none; border:0; cursor:pointer;}
 .k-att .k-amsg{margin-top:6px;}
-.k-upgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:0 12px;}
+.k-upgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr)); gap:0 12px;}
 .k-upgrid .k-att{margin:4px 0 8px;}
 .k-uph{font-size:13px; font-weight:400; color:var(--k-muted); letter-spacing:0; margin-left:8px;}
 .k-cvg{display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;}
@@ -217,7 +229,6 @@ textarea{resize:none; line-height:1.75; min-height:120px; overflow:hidden;}
       <button class="k-btn ghost" id="k-new">下一位病人</button>
     </div>
     <p class="k-recmsg" id="k-rec-msg" hidden></p>
-    <div class="k-rev" id="k-rev"></div>
   </nav>
 
   <main class="k-main">
@@ -243,14 +254,14 @@ textarea{resize:none; line-height:1.75; min-height:120px; overflow:hidden;}
 
     <section class="k-card" id="k-sec-info">
       <h2>基本資料</h2>
-      <div class="k-grid">
+      <div class="k-grid k-info">
         <label class="k-f"><span>姓名</span><input type="text" data-k="info.name"></label>
         <label class="k-f"><span>病歷號</span><input type="text" data-k="info.chart"></label>
+        <div class="k-f k-sex"><span>性別</span><div class="k-opts" data-k="info.sex" data-opts="M:男|F:女"></div></div>
         <label class="k-f"><span>出生日期</span><input type="date" data-k="info.birth"></label>
         <label class="k-f"><span>年齡<i>歲</i></span><input type="number" inputmode="decimal" data-k="info.age"></label>
         <label class="k-f"><span>檢查日期</span><input type="date" data-k="info.date"></label>
       </div>
-      <div class="k-row" style="margin-top:12px; border-top:1px solid var(--k-line)"><b>性別</b><div class="k-opts" data-k="info.sex" data-opts="M:男|F:女"></div></div>
     </section>
 
     <section class="k-card" id="k-sec-body">

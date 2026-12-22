@@ -32,15 +32,15 @@ const CK_LAB = [
   ['mdrd',   /^MDRD/,                    '腎絲球過濾率（MDRD）', '腎臟功能', 'mL/min/1.73m²'],
   ['egfr',   /^CKD-?EPI|^EGFR/,          '腎絲球過濾率',     '腎臟功能', 'mL/min/1.73m²'],
   ['ua',     /^URICACID|^UA$/,           '尿酸',             '腎臟功能', 'mg/dL'],
-  ['wbc',    /^WBC/,                     '白血球',           '血液常規', '/uL'],
-  ['rbc',    /^RBC/,                     '紅血球',           '血液常規', '10⁶/uL'],
+  ['wbc',    /^WBC/,                     '白血球',           '血液常規', '/µL'],
+  ['rbc',    /^RBC/,                     '紅血球',           '血液常規', '10⁶/µL'],
   ['hgb',    /^HGB|^HB$/,                '血色素',           '血液常規', 'g/dL'],
   ['hct',    /^HCT/,                     '血球容積比',       '血液常規', '%'],
   ['mcv',    /^MCV/,                     '平均紅血球容積',   '血液常規', 'fL'],
   ['mch',    /^MCH$/,                    '平均紅血球血紅素量', '血液常規', 'pg'],
   ['mchc',   /^MCHC/,                    '平均紅血球血紅素濃度', '血液常規', 'g/dL'],
-  ['plt',    /^PLATELET|^PLT/,           '血小板',           '血液常規', '10³/uL'],
-  ['tsh',    /^TSH/,                     '甲狀腺刺激素',     '甲狀腺',   'uIU/mL'],
+  ['plt',    /^PLATELET|^PLT/,           '血小板',           '血液常規', '10³/µL'],
+  ['tsh',    /^TSH/,                     '甲狀腺刺激素',     '甲狀腺',   'µIU/mL'],
   ['ft4',    /^FREET4|^FT4/,             '游離甲狀腺素',     '甲狀腺',   'ng/dL'],
   ['uapp',   /^APPEARANCE/,              '尿液外觀',         '尿液',     ''],
   ['uph',    /^PH$/,                     '尿液酸鹼度',       '尿液',     ''],
@@ -85,7 +85,7 @@ const CK_MANUAL_KEYS = ['ast','alt','tc','tg','hdl','ldl','glu','a1c','bun','cr'
 // 手動輸入時的參考區間，照優品報告上的數值；[男, 女]
 const CK_MANUAL_REF = {
   ast:['≦50','≦35'], alt:['≦50','≦35'], tc:'<200', tg:'<150', hdl:['>40','>50'], ldl:'<130', glu:'70-99', a1c:'<5.7',
-  bun:'6-20', cr:['0.7-1.20','0.5-0.90'], egfr:'≧60', ua:['3.4-7.0','2.4-5.7'], wbc:'4000-11000', hgb:['13-17','12-16'],
+  bun:'6-20', cr:['0.7-1.20','0.5-0.90'], egfr:'≧90', ua:['3.4-7.0','2.4-5.7'], wbc:'4000-11000', hgb:['13-17','12-16'],
   plt:'140-440', tsh:'0.270-4.20', ft4:'0.92-1.68'
 };
 
@@ -240,6 +240,23 @@ function ckFlag(r){
   if(rg.lo != null && (rg.strict && rg.hi == null ? v <= rg.lo : v < rg.lo)) return 'L';
   return '';
 }
+/* 優品報告的腎絲球過濾率參考值印「≧60」，判讀以 90 為正常下限，參考區間也換成 90，↓ 才會一致。
+   只報「>60」的看不出有沒有到 90，參考區間維持 60。 */
+function ckEgfrOnly60(raw){ return /^\s*[>≧≥]/.test(String(raw || '')) && ckNum(raw) < 90; }
+function ckRefFix(r){
+  if(r.key !== 'egfr' && r.key !== 'mdrd') return r;
+  const ref = ckEgfrOnly60(r.raw) ? '≧60' : '≧90';
+  return r.ref === ref ? r : Object.assign({}, r, {ref});
+}
+/* 白血球、血小板換成和參考區間相同的單位：填 7.8（10³/µL）而參考區間是 4000 至 11000 時換成 7800，
+   血小板填 240000 而參考區間是 140 至 440 時換成 240。檢驗所本來就用另一種單位的不動。 */
+function ckScaleFix(r){
+  r = ckRefFix(r);
+  const v = ckNum(r.raw), rg = ckRefRange(r.ref);
+  if(v == null || !rg || rg.hi == null) return r;
+  const k = r.key === 'wbc' && v > 0 && v < 100 && rg.hi > 1000 ? 1000 : r.key === 'plt' && v >= 5000 && rg.hi < 2000 ? .001 : 0;
+  return k ? Object.assign({}, r, {raw: String(Math.round(v * k))}) : r;
+}
 function ckNeg(raw){ return /^\s*(\(?\s*-\s*\)?|neg(ative)?|normal|陰性|clear|nil)\s*$/i.test(String(raw || '')); }
 
 /* 每一列的判讀：g 0 正常、1 注意、2 異常、-1 沒有數值；d 是一句說明；adv 是建議分類（見 CK_ADV）；
@@ -265,7 +282,7 @@ function ckJudge(r, P){
       return v < 200 ? R(0) : v < 240 ? R(1, '高於 200', 'lipid') : R(2, '達 240 以上', 'lipid');
     case 'tg':
       if(v == null) break;
-      return v < 150 ? R(0) : v < 500 ? R(1, '高於 150', 'lipid') : R(2, '達 500 以上，有急性胰臟炎風險', 'tg500');
+      return v < 150 ? R(0) : v < 200 ? R(1, '高於 150', 'lipid') : v < 500 ? R(2, '達 200 以上', 'lipid') : R(2, '達 500 以上，有急性胰臟炎風險', 'tg500');
     case 'hdl': {
       if(v == null) break;
       const cut = P.male ? 40 : 50;
@@ -283,10 +300,12 @@ function ckJudge(r, P){
       const rg = ckRefRange(r.ref), uln = rg && rg.hi != null ? rg.hi : 40;
       return v <= uln ? R(0) : v <= uln * 3 ? R(1, `高於正常上限 ${uln}`, 'liver') : R(2, `超過正常上限 3 倍（${uln * 3}）`, 'liver');
     }
-    case 'egfr':
+    case 'egfr': case 'mdrd':
       if(v == null) break;
-      return v >= 60 ? R(0) : v >= 45 ? R(1, '低於 60，腎功能輕中度下降', 'kidney') : R(2, '低於 45，腎功能中度以上下降', 'kidney');
-    case 'mdrd': return R(0);
+      // 有的檢驗所只報「>60」，看不出有沒有到 90，不列注意；「<60」則一定是異常
+      if(v >= 60 && ckEgfrOnly60(r.raw)) return R(0);
+      if(v < 60 || (v === 60 && /^\s*</.test(r.raw))) return R(2, v < 45 ? '低於 45，腎功能中度以上下降' : '低於 60，腎功能輕中度下降', 'kidney');
+      return v < 90 ? R(1, '低於 90，腎功能輕度偏低', 'kidney1') : R(0);
     case 'cr': case 'bun': return f === 'H' ? R(1, '偏高', 'kidney') : R(0);
     case 'ua': return f === 'H' ? (v >= 9 ? R(2, '達 9 以上', 'ua') : R(1, '偏高', 'ua')) : R(0);
     case 'hgb': {
@@ -354,7 +373,7 @@ function ckBarDef(key, P, r){
     case 'a1c':    return {scale:[4, 8],    cuts:[[5.7, 0], [6.5, 1], [I, 2]]};
     case 'homa':   return {scale:[0, 5],    cuts:[[1.45, 0], [I, 1]]};
     case 'tc':     return {scale:[100, 300],cuts:[[200, 0], [240, 1], [I, 2]]};
-    case 'tg':     return {scale:[0, 400],  cuts:[[150, 0], [500, 1], [I, 2]]};
+    case 'tg':     return {scale:[0, 400],  cuts:[[150, 0], [200, 1], [I, 2]]};
     case 'hdl':    return {scale:[20, 100], cuts:[[P.male ? 40 : 50, 1], [I, 0]]};
     case 'ldl':    return {scale:[50, 220], cuts:[[130, 0], [160, 1], [I, 2]]};
     case 'nonhdl': return {scale:[80, 250], cuts:[[160, 0], [190, 1], [I, 2]]};
@@ -362,7 +381,7 @@ function ckBarDef(key, P, r){
       const rg = ckRefRange(r && r.ref), u = rg && rg.hi != null ? rg.hi : 40;
       return {scale:[0, u * 4], cuts:[[u + 1e-9, 0], [u * 3 + 1e-9, 1], [I, 2]]};
     }
-    case 'egfr':   return {scale:[15, 130], cuts:[[45, 2], [60, 1], [I, 0]]};
+    case 'egfr': case 'mdrd': return r && ckEgfrOnly60(r.raw) ? null : {scale:[15, 130], cuts:[[60, 2], [90, 1], [I, 0]]};
   }
   return null;
 }

@@ -22,7 +22,7 @@
 @media (max-width:700px){ .c-body{padding:10px !important;} }
 .card{max-width:none !important;}
 .footer{display:none !important;}
-.body{min-height:0 !important; padding:16px 24px 18px !important;}
+.body{min-height:0 !important; padding:13px 22px 13px !important;}
 .tabs-wrap{background:rgba(250,249,245,.95) !important;}
 /* 寬螢幕：分類與工具改成左側目錄（風格比照「製作報告」入口：襯線標題、細框線、不用有色陰影）。
    分類標題底下直接列出該分類的工具，選取的工具是一張白色小卡加左側色條；上方不再佔兩列分頁的高度 */
@@ -47,7 +47,7 @@
     font-family:var(--serif,"Noto Serif TC",serif) !important; font-size:14.5px !important; font-weight:600 !important; letter-spacing:.24em; color:#3A3833 !important;}
   .group-btn:hover{background:rgba(31,30,29,.04); color:#1F1E1D !important;}
   .group-btn[aria-selected="true"]{color:#1F1E1D !important;}
-  .group-btn .group-count{margin-left:auto !important; font-size:12px !important; font-weight:600; color:#9C978C !important;
+  .group-btn .group-count{margin-left:auto !important; font-size:13px !important; font-weight:600; color:#9C978C !important;
     letter-spacing:0; font-variant-numeric:tabular-nums;}
   .group-btn::after{content:""; width:6px; height:6px; flex:none; border:solid #9C978C; border-width:0 1.5px 1.5px 0;
     transform:rotate(-45deg); transition:transform .2s;}
@@ -56,7 +56,7 @@
   .tab{position:relative; width:100%; align-items:flex-start; gap:2px !important; border:0 !important; border-radius:9px !important;
     background:transparent !important; padding:9px 12px 9px 16px !important; font-size:15px !important; font-weight:600 !important;
     color:#3A3833 !important; white-space:normal; text-align:left; line-height:1.3;}
-  .tab .tab-en{font-size:12.5px !important; font-weight:500 !important; letter-spacing:0 !important; text-transform:none !important;
+  .tab .tab-en{font-size:13.2px !important; font-weight:500 !important; letter-spacing:0 !important; text-transform:none !important;
     opacity:1 !important; color:#9C978C;}
   .tab:hover{background:rgba(31,30,29,.045) !important;}
   .tab[aria-selected="true"]{background:#fff !important; color:var(--teal-dark) !important;
@@ -82,7 +82,7 @@
 .result,.ideal-box,.target-box,.section-box,.stat,.edu-wrap,.summary-item,.rx-section{border-width:1px !important;}
 .bmi-display{border:1px solid #E6E3DA;}
 /* 收緊垂直間距 */
-.panel-head{margin-bottom:14px !important; padding-bottom:8px !important;}
+.panel-head{margin-bottom:10px !important; padding-bottom:6px !important;}
 .formula{margin-bottom:14px !important; line-height:1.65 !important; padding:10px 14px !important;}
 .grid-2,.grid-4{margin-bottom:14px !important; gap:14px !important;}
 .empty-hint{padding-top:22px !important; padding-bottom:22px !important;}
@@ -107,15 +107,18 @@
   main.body > #summary-zone:not([hidden]){grid-column:2; grid-row:1; margin-top:0 !important;
     align-self:stretch; height:0; min-height:100%; overflow:auto;}
 }
+/* 勾選題：方塊放大到 18px，好點 */
+.flag{font-size:14px;}
+.flag input{width:18px; height:18px; margin-top:2px;}
 /* 原本偏小的字（欄位名稱、單位、英文副標）放大一級 */
 .field-head label{font-size:14.5px !important;}
 /* 日期欄位與工作台其他欄位同字級（數字欄 18px）；標籤與欄位標題同 14.5px */
 .date-field{font-size:14.5px !important;}
 .date-field input{font-size:17px !important; min-height:44px;}
-.field-unit{font-size:12.5px !important;}
+.field-unit{font-size:13px !important;}
 .field-err{font-size:13px !important;}
-.panel-title small{font-size:12.5px !important;}
-.tab .tab-en{font-size:12px !important;}
+.panel-title small{font-size:13px !important;}
+.tab .tab-en{font-size:13.2px !important;}
 .group-btn{font-size:15px !important;}
 @media (min-width:1100px){
   .tool-panel.hub-split.active{display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
@@ -256,11 +259,12 @@
   .tool-panel.hub-split:not(.rx-panel):not(#panel-bristol) > .hub-in{
     padding:18px 18px 16px; background:#FAF9F5; border:1px solid #EEEBE3; border-radius:14px; gap:16px;}
   .hub-in .grid-2, .hub-in .grid-4{gap:14px 12px !important;}
-  .hub-in .field :is(input,select){min-height:48px; font-size:18px !important; font-variant-numeric:tabular-nums;}
+  .hub-in .field :is(input,select){height:44px; min-height:0; font-size:18px !important; font-variant-numeric:tabular-nums;}
+  .hub-in .field select{padding-top:0 !important; padding-bottom:0 !important;}
   .hub-in .field select{font-size:15.5px !important;}
   .hub-in .field-head label{font-size:14px !important; font-weight:700;}
   /* 公式移到輸入欄最下方，縮成說明字級 */
-  .hub-in > .formula{order:90; font-size:12.5px !important; line-height:1.7 !important; color:var(--muted);
+  .hub-in > .formula{order:90; font-size:13px !important; line-height:1.7 !important; color:var(--muted);
     background:transparent !important; border-left-width:2px !important; padding:2px 0 2px 12px !important;}
   .hub-in > .formula strong{color:#3A3833;}
   .hub-in > .notes{order:99;}
@@ -274,7 +278,7 @@
   .hub-out > [id$="-hint"]:not(.ov-note){flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:0 !important;}
   .hub-out > [id$="-hint"] p{font-size:15px;}
   .hub-out > .ref-table{font-size:13.5px;}
-  .hub-out > .ref-table th{font-size:12.5px;}
+  .hub-out > .ref-table th{font-size:13px;}
 
   /* ---------- BMI ---------- */
   #panel-bmi .target-field{max-width:none; margin:0;}
@@ -294,7 +298,7 @@
   #panel-bmi .bar-track{height:18px; border-radius:9px; margin-bottom:12px;}
   #panel-bmi .bar-marker{width:30px; height:30px; top:-6px; border-width:4px;}
   #panel-bmi .bar-marker:hover, #panel-bmi .bar-marker:focus-visible{width:34px; height:34px; top:-8px;}
-  #panel-bmi .bar-bands{font-size:12.5px;}
+  #panel-bmi .bar-bands{font-size:13px;}
   #panel-bmi .bar-bands b{font-size:14px; color:#6F6B63;}
   #panel-bmi .bar-bands span.on b{color:var(--text);}
   #bmi-result > .ideal-box, #bmi-result > .target-box{padding:18px 20px !important; background:#fff; border:1px solid var(--line);
@@ -303,7 +307,7 @@
   #panel-bmi .ideal-range{font-size:30px !important;}
   #panel-bmi .ideal-note, #panel-bmi .target-detail, #panel-bmi .target-empty{font-size:13.5px !important; line-height:1.7 !important; margin-top:6px;}
   #panel-bmi .target-pct{font-size:30px !important; padding:0 !important; background:none !important;}
-  #panel-bmi .target-pct-label{font-size:12.5px !important;}
+  #panel-bmi .target-pct-label{font-size:13px !important;}
 
   /* ---------- BMR／TDEE ---------- */
   #tdee-result:not([style*="none"]){flex:1 1 auto; display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
@@ -331,7 +335,7 @@
   #tdee-result .edu-card{padding:0 !important; border:0 !important; background:none !important;}
   #tdee-result .edu-icon{display:none !important;}
   #tdee-result .edu-title{font-size:13px !important; margin-bottom:2px !important;}
-  #tdee-result .edu-text{font-size:12px !important; line-height:1.55 !important;}
+  #tdee-result .edu-text{font-size:13px !important; line-height:1.55 !important;}
   #tdee-timeline:empty{min-height:var(--hub-tl, 70px);}
   #tdee-macros:empty{min-height:var(--hub-mac, 70px);}
   #tdee-energy:empty{min-height:48px;}
@@ -370,24 +374,39 @@
   #stoolcolor-body .swatch-hint{font-size:clamp(12.5px, min(11cqh, 4.5cqw), 15px);}
 }
 @media (min-width:1100px){
-  /* 左側目錄壓縮：目錄比工具內容高時，會拉低所有工具共用的倍率（字變小），所以列距收緊 */
-  .tabs-wrap{padding:16px 12px 12px !important;}
-  .tabs-wrap::before{padding-bottom:12px !important;}
-  .group-btn{padding:7px 10px !important; margin-top:4px !important;}
-  .tab{padding:7px 12px 7px 16px !important; line-height:1.25 !important;}
-  .tab[aria-selected="true"]::before{top:9px !important; bottom:9px !important;}
-  .tabs{padding:0 0 6px !important;}
+  /* 左側目錄一項一行：目錄比工具內容高時，會拉低所有工具共用的倍率（字變小）。
+     2026-12-22 之前說明另起一行，展開「臨床判讀」高 923px，1366x768 的倍率被壓到 0.8；改成名稱與說明同一行後約 600px。
+     新增工具時名稱加說明要排得進一行（約 220px），排不進就縮短說明 */
+  .card{grid-template-columns:268px minmax(0,1fr); background:linear-gradient(to right,#F6F5F0 267px,#E6E3DA 267px 268px,#fff 268px) !important;}
+  .tabs-wrap{padding:12px 10px 6px !important;}
+  .tabs-wrap::before{padding-bottom:7px !important; margin-bottom:2px !important;}
+  .group-btn{padding:4px 10px !important; margin-top:1px !important;}
+  .tabs{padding:2px 0 3px !important; gap:0 !important;}
+  .tab{flex-direction:row !important; align-items:baseline !important; gap:8px !important; padding:4px 8px 4px 16px !important; line-height:1.35 !important; white-space:nowrap !important;}
+  .tab .tab-en{margin-left:auto; font-size:13.2px !important; color:#6F6B63;}
+  .group-btn .group-count{font-size:14px !important; color:#6F6B63 !important;}
+  .tab[aria-selected="true"]::before{top:7px !important; bottom:7px !important;}
+  /* 欄位最多的三個工具（檢驗總覽、心血管風險、代謝症候群）：輸入區加寬排三欄，高度才跟其他工具差不多 */
+  :is(#panel-overview,#panel-cvrisk,#panel-mets).tool-panel.hub-split.active:not(.rx-panel):not(#panel-bristol){
+    grid-template-columns:minmax(0,.9fr) minmax(0,1fr) !important; column-gap:24px !important;}
+  :is(#panel-overview,#panel-cvrisk,#panel-mets) > .hub-in{padding:14px 16px 12px !important; gap:12px !important;}
+  :is(#panel-overview,#panel-cvrisk,#panel-mets) > .hub-in .grid-4{grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:10px 12px !important;}
+  /* 檢驗總覽：判讀按鈕跟標題同一行，病史三欄 */
+  .ov-paste{display:grid !important; grid-template-columns:1fr auto; align-items:center; gap:6px 12px; margin:0 !important;}
+  .ov-paste textarea{grid-column:1 / -1; grid-row:2; height:46px; min-height:46px; display:block;}
+  .ov-paste .act{margin:0 !important;}
+  #panel-overview .flags{grid-template-columns:auto auto auto; column-gap:18px;}
 }
 @media (min-width:1100px){
   /* 文獻附註在右欄最下方，說明字級 */
-  .hub-out > .notes{font-size:12px !important; line-height:1.65 !important; color:var(--faint); margin:0 !important;}
+  .hub-out > .notes{font-size:13px !important; line-height:1.65 !important; color:var(--faint); margin:0 !important;}
   /* Child-Pugh 的選單文字較長，輸入欄放寬 */
   #panel-childpugh.hub-split.active{grid-template-columns:minmax(0,.66fr) minmax(0,1fr) !important;}
   #panel-bristol .bristol-card{min-height:46px;}
   /* TDEE：時程與營養素改成「標籤一列、數值與單位同一列」 */
   #tdee-result .mini{display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline; column-gap:3px;}
   #tdee-result .mini-label{width:100%; margin-bottom:1px !important;}
-  #tdee-result .section-box .notes{font-size:12px !important;}
+  #tdee-result .section-box .notes{font-size:13px !important;}
   #tdee-result .section-title{margin-bottom:8px !important;}
   #tdee-result .stat{min-height:104px;}
 }
@@ -400,21 +419,21 @@
   /* TDEE 衛教：標題接在內文前面（run-in），少一行 */
   #tdee-result .edu-card{display:block !important;}
   #tdee-result .edu-title{display:inline; margin-right:6px;}
-  #tdee-result .edu-text{display:inline; font-size:12px !important;}
+  #tdee-result .edu-text{display:inline; font-size:13px !important;}
   #tdee-result .edu-grid{gap:8px 16px !important; padding:8px 12px 10px !important;}
 }
 @media (min-width:1100px){
   /* TDEE 衛教重點是通用內容：預設收合成一列，點標題展開 */
   #tdee-result .edu-head{cursor:pointer !important; display:flex !important; align-items:center; justify-content:space-between;
     background:#F3F1EA !important; color:var(--teal-dark) !important;}
-  #tdee-result .edu-head::after{content:"展開 6 項 ▾"; font-size:12px; font-weight:600; color:var(--muted);}
+  #tdee-result .edu-head::after{content:"展開 6 項 ▾"; font-size:13px; font-weight:600; color:var(--muted);}
   #tdee-result .edu-wrap.open .edu-head::after{content:"收合 ▴";}
   #tdee-result .edu-wrap:not(.open) .edu-grid{display:none !important;}
   #tdee-result .edu-wrap{border-color:#E6E3DA !important;}
 }
 @media (min-width:1100px){
   /* 截圖辨識提示：輸入欄較窄，縮成說明字級 */
-  .hub-in > .rx-ocr{font-size:12px !important; line-height:1.6 !important; padding:8px 12px !important; margin:0 !important;}
+  .hub-in > .rx-ocr{font-size:13px !important; line-height:1.6 !important; padding:8px 12px !important; margin:0 !important;}
   /* Child-Pugh 的公式只是列出五個欄位，與下方選單重複，工作台不顯示 */
   #panel-childpugh .hub-in > .formula{display:none;}
   .hub-out > .notes{order:99;}
@@ -422,7 +441,7 @@
 }
 @media (min-width:1100px){
   #rfactor-result{min-height:200px !important;}
-  #rfactor-table{font-size:12.5px !important;}
+  #rfactor-table{font-size:13px !important;}
   #bmi-result > .bmi-display{min-height:150px;}
   #panel-bristol .bristol-card{min-height:44px;}
 }
@@ -431,7 +450,7 @@
   #tdee-result > .section-box:nth-child(3){grid-column:1;}
   #tdee-result{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) !important;}
   #tdee-result .mini-label, #tdee-result .mini-val{white-space:nowrap;}
-  #tdee-result .mini-label{font-size:12px !important;}
+  #tdee-result .mini-label{font-size:13px !important;}
   #tdee-bmr, #tdee-val{color:#2F3A33 !important;}
   #tdee-target{color:var(--teal-dark) !important;}
   #tdee-result .stat.accent{background:var(--teal-soft) !important; border-color:#C9D8CD !important;}
@@ -441,8 +460,8 @@
 @media (min-width:1100px){
   /* 輸入欄下方的參考資訊：白底、說明字級，窄欄也放得下 */
   .hub-in > .side-wrap > .side-info{background:#fff; padding:10px 12px;}
-  .hub-in .si-title{font-size:12.5px; margin-bottom:6px;}
-  .hub-in :is(.si-grid,.si-quad,.si-list){font-size:12.5px; line-height:1.45;}
+  .hub-in .si-title{font-size:13px; margin-bottom:6px;}
+  .hub-in :is(.si-grid,.si-quad,.si-list){font-size:13px; line-height:1.45;}
   .hub-in .si-grid{gap:4px 10px;}
   .hub-in .si-list li+li{margin-top:3px;}
 }
@@ -479,7 +498,7 @@
   #fib4-result > .scale{grid-area:scale;}
 }
 @media (min-width:1100px){
-  .hub-out > .notes{font-size:12px !important; line-height:1.55 !important;}
+  .hub-out > .notes{font-size:13px !important; line-height:1.55 !important;}
   .tool-panel.hub-split:not(.rx-panel) > .hub-out{gap:12px;}
   #fib4-result, #rfactor-result, #childpugh-result,#meld-result,#gbs-result{padding:16px 24px !important;}
   :is(#rfactor-result,#childpugh-result,#meld-result,#gbs-result) .scale{padding-top:12px;}
@@ -491,11 +510,11 @@
   #panel-bristol .bristol-card{container-type:inline-size !important; min-height:0 !important; grid-template-columns:52px 120px minmax(0,1fr) !important; gap:12px !important;}
   #panel-bristol .bristol-label{font-size:clamp(15px, 3.6cqw, 19px) !important;}
   #panel-bristol .bristol-desc{font-size:clamp(12.5px, 2.9cqw, 15px) !important;}
-  #panel-bristol .bristol-num{font-size:clamp(11.5px, 2.6cqw, 13.5px) !important;}
-  #panel-bristol .bristol-tag{font-size:clamp(11.5px, 2.6cqw, 13px) !important;}
+  #panel-bristol .bristol-num{font-size:clamp(13px, 2.6cqw, 14px) !important;}
+  #panel-bristol .bristol-tag{font-size:13px !important;}
   #stoolcolor-body .swatch-item{container-type:inline-size !important; min-height:0 !important;}
   #stoolcolor-body .swatch-name{font-size:clamp(15px, 5.4cqw, 19px) !important;}
-  #stoolcolor-body .swatch-hint{font-size:clamp(12.5px, 4cqw, 14.5px) !important;}
+  #stoolcolor-body .swatch-hint{font-size:clamp(13px, 4cqw, 14.5px) !important;}
   main.body > .tool-panel.active:not(.hub-split) .check-item{container-type:inline-size !important; min-height:0 !important;}
   main.body > .tool-panel.active:not(.hub-split) .check-label{font-size:clamp(16px, 4.2cqw, 21px) !important;}
   main.body > .tool-panel.active:not(.hub-split) .check-desc{font-size:clamp(13px, 3.1cqw, 15.5px) !important;}
@@ -551,7 +570,7 @@
 @media (min-width:1100px){
   /* 時程四格較窄：單位改接在數值後面的小字，四格與營養素同樣兩列 */
   #tdee-timeline .mini-unit{display:none;}
-  #tdee-timeline .mini-val::after{content:" kg"; font-size:12px; font-weight:600; color:var(--faint);}
+  #tdee-timeline .mini-val::after{content:" kg"; font-size:13px; font-weight:600; color:var(--faint);}
 }
 @media (min-width:1100px){
   /* Child-Pugh：總分與分級並排，臨床意義改成整列寬，行數較少 */
@@ -571,7 +590,7 @@
   #rfactor-table td:nth-child(2){white-space:nowrap;}
 }
 @media (min-width:1100px){
-  .hub-in > .notes{font-size:12px !important; line-height:1.55 !important; padding-top:10px !important;}
+  .hub-in > .notes{font-size:13px !important; line-height:1.55 !important; padding-top:10px !important;}
   #panel-childpugh > .hub-in{gap:12px !important;}
 }
 
@@ -596,7 +615,7 @@
     justify-content:center; border:1px dashed #DEDBD1; border-radius:14px; background:#FBFAF7; color:var(--faint); font-size:15px;}
 
   /* ---------- 左欄：題目式 ---------- */
-  main.body > .tool-panel.as-split.active:not(.hub-split) .quiz-step{margin-bottom:8px; font-size:12.5px;}
+  main.body > .tool-panel.as-split.active:not(.hub-split) .quiz-step{margin-bottom:8px; font-size:13px;}
   main.body > .tool-panel.as-split.active:not(.hub-split) .quiz-tag{align-self:flex-start; margin-bottom:8px;}
   main.body > .tool-panel.as-split.active:not(.hub-split) .quiz-q{font-size:19px !important; line-height:1.55 !important; margin-bottom:14px; min-height:3.1em;}
   main.body > .tool-panel.as-split.active:not(.hub-split) [id$="-body"] > .opt-list{flex:none; display:flex !important; flex-direction:column; gap:7px !important; counter-reset:none;}
@@ -613,8 +632,8 @@
   main.body > .tool-panel.as-split.active:not(.hub-split) [id$="-body"] > .quiz-nav{margin-top:auto;}
   main.body > .tool-panel.as-split.active:not(.hub-split) .check-item{container-type:normal; flex:none; min-height:0; padding:7px 14px !important; align-items:center !important;}
   main.body > .tool-panel.as-split.active:not(.hub-split) .check-label{font-size:16px !important;}
-  main.body > .tool-panel.as-split.active:not(.hub-split) .check-desc{font-size:12px !important; line-height:1.45 !important;}
-  main.body > .tool-panel.as-split.active:not(.hub-split) .check-tag{font-size:12px !important;}
+  main.body > .tool-panel.as-split.active:not(.hub-split) .check-desc{font-size:13px !important; line-height:1.45 !important;}
+  main.body > .tool-panel.as-split.active:not(.hub-split) .check-tag{font-size:13px !important;}
   main.body > .tool-panel.as-split.active:not(.hub-split) [id$="-body"] > .quiz-nav{padding-top:10px;}
   main.body > .tool-panel.as-split.active:not(.hub-split) [data-submit]{width:100%; min-height:42px; font-size:15px !important;}
   #scope-body .quiz-nav{display:none;}
@@ -643,9 +662,9 @@
   .rc-mark{position:absolute; top:1px; width:24px; height:24px; margin-left:-12px; border-radius:50%; background:#fff; border:4px solid var(--text);
     box-shadow:0 1px 4px rgba(0,0,0,.18); transition:left .25s ease;}
   .tone-none .rc-mark{border-color:#B5B1A7;}
-  .rc-bands{display:flex; margin-top:8px; font-size:12.5px; font-weight:600; color:var(--muted);}
+  .rc-bands{display:flex; margin-top:8px; font-size:13px; font-weight:600; color:var(--muted);}
   .rc-bands span{text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px;}
-  .rc-ticks{position:relative; height:16px; margin-top:2px; font-size:12px; color:var(--faint); font-variant-numeric:tabular-nums;}
+  .rc-ticks{position:relative; height:16px; margin-top:2px; font-size:13px; color:var(--faint); font-variant-numeric:tabular-nums;}
   .rc-ticks span{position:absolute; transform:translateX(-50%);}
   .rc-ticks span:first-child{transform:none;} .rc-ticks span:last-child{transform:translateX(-100%);}
   /* 代謝症候群五項 */
@@ -661,7 +680,7 @@
   #metsyn-result .info-box{padding:10px 14px !important;}
   .rc-extra .info-body{font-size:13px !important; line-height:1.75 !important;}
   /* 作答紀錄：點一列可跳回那一題 */
-  .rc-sheet{list-style:none; margin:0; padding:8px 0 0; border-top:1px dashed #DEDBD1; display:grid; gap:0; font-size:12.5px;}
+  .rc-sheet{list-style:none; margin:0; padding:8px 0 0; border-top:1px dashed #DEDBD1; display:grid; gap:0; font-size:13px;}
   .rc-sheet li{display:grid; grid-template-columns:22px minmax(0,1fr) auto 30px; gap:10px; align-items:center; padding:3px 8px; border-radius:7px; cursor:pointer; line-height:1.5;}
   .rc-sheet li:hover{background:rgba(255,255,255,.7);}
   .rc-sheet li.cur{background:#fff; box-shadow:inset 0 0 0 1px #DEDBD1;}
@@ -671,7 +690,7 @@
   .rc-sheet b{text-align:right; font-variant-numeric:tabular-nums; color:var(--muted);}
   .rc-sheet li.todo .a{color:var(--faint); font-weight:500;}
   .rc-sheet li.flag .a, .rc-sheet li.flag b{color:var(--red);}
-  :is(.as-split > .assess-result, #waist-result) .notes{margin-top:auto !important; font-size:12px !important; line-height:1.55 !important;}
+  :is(.as-split > .assess-result, #waist-result) .notes{margin-top:auto !important; font-size:13px !important; line-height:1.55 !important;}
   /* 內視鏡疑慮：說明卡兩欄 */
   #scope-result .result-card > div:nth-child(2){display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px;}
   #scope-result .solution-card{margin:0 !important;}
@@ -693,14 +712,14 @@
   #waist-body details.waist-how .si-list{margin-top:8px;}
   #panel-waist > #waist-body{display:flex; flex-direction:column; padding:16px 16px 14px; background:#FAF9F5; border:1px solid #EEEBE3; border-radius:14px;}
   #waist-body .grid-2{grid-template-columns:1fr !important; gap:14px !important;}
-  #waist-body .field :is(input,select){min-height:48px; font-size:18px !important;}
+  #waist-body .field :is(input,select){height:44px; font-size:18px !important;}
   #waist-body .field select{font-size:15.5px !important;}
   #waist-body .waist-how{flex:none !important; margin-top:auto !important; background:transparent !important; border:0 !important; border-top:1px dashed #E6E3DA !important;
     border-radius:0 !important; padding:12px 0 0 !important;}
-  #waist-body .waist-how .si-title{font-size:12.5px !important;}
-  #waist-body .waist-how .si-list{flex:none !important; display:block !important; font-size:12.5px !important; line-height:1.65 !important;}
+  #waist-body .waist-how .si-title{font-size:13px !important;}
+  #waist-body .waist-how .si-list{flex:none !important; display:block !important; font-size:13px !important; line-height:1.65 !important;}
   #panel-waist > #waist-result{container-type:size;}
-  #waist-ref .si-grid{font-size:12.5px !important;}
+  #waist-ref .si-grid{font-size:13px !important;}
   #waist-ref .si-grid.hit > :nth-child(-n+2){color:var(--red); font-weight:700;}
 }
 /* ===== 說明小字精簡（2026-11-11）=====
@@ -715,26 +734,26 @@
   .rx-panel .rx-cols .rx-section{padding:8px 10px !important;}
   .rx-panel .panel-head{margin-bottom:10px !important;}
   .rx-panel .rx-cards{gap:8px !important;}
-  .rx-panel .rx-card{padding:10px 14px !important;}
+  .rx-panel .rx-card{padding:8px 12px !important;}
   .rx-panel .rx-card-head{margin-bottom:4px !important;}
-  .rx-panel .rx-card p{line-height:1.6 !important;}
-  .rx-panel .rx-card .rx-why{line-height:1.6 !important; margin-top:4px !important;}
+  .rx-panel .rx-card p{line-height:1.5 !important;}
+  .rx-panel .rx-card .rx-why{line-height:1.5 !important; margin-top:3px !important;}
   .rx-panel .rx-calc{margin-bottom:8px !important;}
 }
 @media (min-width:1100px){
   /* 藥品清單：品名與劑量排同一行 */
   .rx-panel .drugs{gap:4px 5px !important; margin-top:4px !important;}
-  .rx-panel .drug{flex-direction:row !important; align-items:baseline; gap:5px; padding:2px 8px !important; font-size:12px !important;}
+  .rx-panel .drug{flex-direction:row !important; align-items:baseline; gap:5px; padding:2px 8px !important; font-size:13px !important;}
   .rx-panel .field-head{white-space:nowrap;}
-  .rx-panel .field-unit{font-size:12px !important;}
+  .rx-panel .field-unit{font-size:13px !important;}
   .rx-panel .rx-rule{padding:6px 0 !important;}
   /* 降血脂：結果卡片多，結果欄放寬並排成兩欄；風險等級橫跨兩欄 */
-  #panel-lipidrx.hub-split.active{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; column-gap:18px !important;}
+  #panel-lipidrx.hub-split.active{grid-template-columns:minmax(0,.86fr) minmax(0,1fr) !important; column-gap:18px !important;}
   #lipidrx-result{display:block !important; columns:2; column-gap:8px;}
   #lipidrx-result > .rx-card{break-inside:avoid; margin:0 0 8px !important;}
   #lipidrx-result > .rx-card.lead{column-span:all;}
   .hub-in > .gx-fields{margin-bottom:8px !important;}
-  #panel-lipidrx .rx-cols .flag, #panel-glucoserx .rx-cols .flag{font-size:12.5px !important;}
+  #panel-lipidrx .rx-cols .flag, #panel-glucoserx .rx-cols .flag{font-size:13px !important;}
   /* 這兩個工具的結果欄不再限高捲動，倍率由 rxZoom 依內容決定 */
   .rx-panel .hub-out{overflow:visible !important;}
 }

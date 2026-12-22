@@ -95,7 +95,7 @@ main{max-width:1080px; margin:0 auto; padding:30px 24px 90px;}
   padding:9px 13px; border:1.5px solid var(--border); border-radius:12px; background:#FAF9F6; color:var(--navy);
   font-family:inherit; text-align:left; cursor:pointer; transition:border-color .15s, background .15s, box-shadow .15s;}
 .choice-btn .t{font-size:15.5px; font-weight:700; line-height:1.3;}
-.choice-btn .s{font-size:12.5px; color:var(--muted); line-height:1.35;}
+.choice-btn .s{font-size:13px; color:var(--muted); line-height:1.35;}
 .choice-btn:hover{border-color:#CFC6B6; background:#fff;}
 .choice-btn.on{border-color:var(--primary); background:var(--primary-pale); box-shadow:inset 0 0 0 1px var(--primary);}
 .choice-btn.on .t{color:var(--primary-dark);}
@@ -105,7 +105,7 @@ main{max-width:1080px; margin:0 auto; padding:30px 24px 90px;}
 .choice-grid .ms-item{position:relative; flex-direction:column; gap:2px; margin:0; padding:10px 12px; cursor:pointer;}
 .choice-grid .ms-item input[type=radio]{position:absolute; opacity:0; pointer-events:none;}
 .choice-grid .ms-item .ms-title{font-size:15px; line-height:1.3;}
-.choice-grid .ms-item .ms-desc{font-size:12.5px; margin-top:2px; line-height:1.45;}
+.choice-grid .ms-item .ms-desc{font-size:13px; margin-top:2px; line-height:1.45;}
 .choice-grid .ms-item:hover{border-color:#CFC6B6; background:#fff;}
 .choice-grid .ms-item:has(input:checked){box-shadow:inset 0 0 0 1px var(--primary);}
 .choice-grid .ms-item:has(input:focus-visible){box-shadow:0 0 0 4px rgba(188,127,48,.2);}
@@ -181,7 +181,7 @@ table.dtable th{background:var(--primary-pale); color:var(--navy);}
 .edu-page h3{margin-top:16px;}
 
 .flag{font-weight:700; padding:3px 10px; border-radius:5px; font-size:14px; display:inline-block;}
-.flag.low{background:var(--green-pale); color:var(--green);}
+.flag.low{background:var(--green-pale); color:#2C5A3A;}
 .flag.mid{background:var(--amber-pale); color:#946a1c;}
 .flag.high{background:var(--red-pale); color:var(--red);}
 
@@ -275,7 +275,10 @@ table.dtable th{background:var(--primary-pale); color:var(--navy);}
 /* 檢驗數值輸入：分組小標、單位、偏高偏低標籤 */
 .lab-group + .lab-group{margin-top:6px;}
 .lab-group h3{margin:16px 0 8px;}
-.field label .unit{font-size:12.5px; color:var(--muted); opacity:.8; margin-left:2px;}
+.field label .unit{font-size:13.5px; color:#6F6B63; margin-left:3px;}
+.field label{font-size:14.5px; color:var(--w-ink2);}
+#p-gender + .choice-row{grid-template-columns:1fr 1fr; margin-top:0;}
+#p-gender + .choice-row .choice-btn{min-height:46px; padding:6px 0; align-items:center; border-radius:10px;}
 .lab-flag{margin-left:6px; font-size:12px; font-weight:700; padding:1px 8px; border-radius:999px; vertical-align:1px;}
 .lab-flag:empty{display:none;}
 .lab-flag.hi{background:#F7E6E4; color:#B3413B;}
@@ -311,16 +314,30 @@ table.dtable th{background:var(--primary-pale); color:var(--navy);}
   --w-serif:"Noto Serif TC","Source Han Serif TC","PMingLiU",serif; --w-line2:#D6D2C6; --w-ink2:#3A3935; --w-faint:#6F6B63; --w-green:#4C7A5A; --w-gold:#BC7F30;}
 .w-wrap{max-width:1320px; margin:0 auto; padding:18px 18px 80px; display:grid; grid-template-columns:200px 1fr; gap:20px; align-items:start;}
 @media (max-width:900px){ .w-wrap{grid-template-columns:1fr;} .w-nav{position:static !important;} .w-nav a{display:none;} }
-.w-nav{position:sticky; top:18px; display:flex; flex-direction:column; gap:2px;}
+.w-nav{position:sticky; top:18px; display:flex; flex-direction:column;}
 .w-nav h1{font-family:var(--w-serif); font-size:24px; letter-spacing:.06em; margin:2px 10px 12px; font-weight:700; color:var(--text);}
-.w-nav a{display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; color:var(--w-ink2); text-decoration:none; font-size:15px; cursor:pointer;}
+.w-nav a{display:flex; align-items:center; gap:8px; padding:5px 10px; border-radius:10px; color:var(--w-ink2); text-decoration:none; font-size:15px; cursor:pointer;}
 .w-nav a:hover{background:#EFEDE6;}
 .w-nav a .d{width:8px; height:8px; border-radius:50%; background:var(--w-line2); flex:none;}
 .w-nav a.done .d{background:var(--w-green);}
 .w-nav .w-actions{margin-top:14px; display:flex; flex-direction:column; gap:8px; padding:0 4px;}
 .w-nav .w-actions .btn{border-radius:10px; font-size:15px; padding:9px 16px; min-height:42px;}
-.w-nav .w-actions .btn.w-gold{background:var(--w-gold) !important;}
+.w-nav .w-actions .btn.w-gold{background:#96631F !important;}
 .w-nav .w-actions .btn.outline{color:var(--w-ink2); border-color:var(--w-line2); font-weight:500;}
+/* 矮螢幕（筆電 1366x768、1536x864）：目錄列距縮小、次要按鈕兩顆一列，左側按鈕不必捲動就看得到 */
+@media (min-width:901px) and (max-height:900px){
+  .w-nav{top:14px;}
+  .w-nav h1{font-size:21px; margin:0 10px 6px;}
+  .w-nav a{padding:3px 10px; font-size:14.5px; line-height:1.4;}
+  .w-nav .w-actions{margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+  .w-nav .w-actions .btn{grid-column:1 / -1; min-height:36px; padding:5px 6px; font-size:14.5px;}
+  .w-nav .w-actions .btn.outline:not(:last-child:nth-child(odd)){grid-column:auto;}
+}
+@media (min-width:901px) and (max-height:700px){ .w-nav a{padding:2px 10px;} }
+.w-up2{display:grid; grid-template-columns:1fr 1fr; gap:0 22px;}
+.w-up2 > div{min-width:0;}
+.w-up2 h3{margin-top:0;}
+@media (max-width:760px){ .w-up2{grid-template-columns:1fr;} .w-up2 > div + div h3{margin-top:18px;} }
 main.w-main{max-width:none; margin:0; padding:0 !important; min-width:0; display:flex; flex-direction:column; gap:16px;}
 .screen, .screen.active{display:flex; flex-direction:column; gap:16px; animation:none;}
 .screen .card, .image-cols .card{margin:0; border-radius:14px; padding:20px 22px 22px; box-shadow:none;}
@@ -344,6 +361,10 @@ main.w-main{max-width:none; margin:0; padding:0 !important; min-width:0; display
 
 /* ══ 2026-11 選項一律按鈕式：勾選框與單選鈕都藏起來，整塊是按鈕，選取用深灰底白字 ══ */
 .w-vitals{grid-template-columns:1fr 1fr 1fr 1.7fr 1fr !important;}
+@media (min-width:1200px){
+  .w-basic{grid-template-columns:1fr 1fr 1fr 214px 1.1fr .7fr !important;}
+  .w-tanita{grid-template-columns:repeat(5,minmax(0,1fr)) !important; align-items:end;}
+}
 @media (max-width:760px){ .w-vitals{grid-template-columns:1fr 1fr !important;} }
 .chk-grid{display:flex; flex-wrap:wrap; gap:8px;}
 .chk-row{position:relative; display:flex; align-items:center; gap:8px; margin:0; padding:0;}
@@ -369,6 +390,12 @@ main.w-main{max-width:none; margin:0; padding:0 !important; min-width:0; display
 .choice-grid{grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);}
 @media (max-width:760px){ .choice-grid{grid-auto-flow:row; grid-template-columns:1fr 1fr;} }
 #diet-category-group h3:first-child, #activity-category-group h3:first-child{margin-top:0;}
+/* 家族史與社會支持：和其他勾選項目同一種按鈕 */
+.tag-box{display:flex; flex-wrap:wrap; gap:8px; padding:0; margin:0; background:none; border:0; border-radius:0;}
+.tag{display:inline-flex; align-items:center; min-height:42px; margin:0; padding:8px 15px; border:1.5px solid var(--border); border-radius:10px; background:#FAF9F6; font-size:15px; line-height:1.35;}
+.tag:hover{border-color:#CFC6B6; background:#fff;}
+/* 檢驗數值：每一組都用同樣的欄寬，欄位上下對得齊 */
+#screen-lab .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));}
 .scale-row{gap:14px;}
 .scale-opts{gap:6px; flex:none;}
 .scale-opts label{font-size:14px; color:var(--navy); padding:8px 12px; border-radius:10px; border-width:1.5px; background:#FAF9F6; white-space:nowrap; transition:.15s;}
@@ -428,13 +455,17 @@ input.ro{background:#F4F2EE;}
 <section class="screen" id="screen-upload">
   <div class="card">
     <h2>上傳報告</h2>
-    <h3 style="margin-top:4px">優品檢驗</h3>
+    <div class="w-up2">
+    <div>
+    <h3>優品檢驗</h3>
     <div class="upload-zone" id="lab-drop" onclick="WD.getElementById('lab-file').click()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.14em;display:inline-block" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg> 點擊或拖曳上傳（PDF、JPG、PNG）
       <input type="file" id="lab-file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple style="display:none">
     </div>
     <div class="file-list" id="lab-filelist"></div>
     <div class="btnrow" id="lab-btns"><button class="btn outline" disabled onclick="fillCurrentLabFieldsFromUpload()">重新帶入欄位</button><button class="btn outline" disabled onclick="extractFromUploads('lab')">加入追蹤紀錄</button></div>
+    </div>
+    <div>
     <h3>TANITA</h3>
     <div class="upload-zone" id="tanita-drop" onclick="WD.getElementById('tanita-file').click()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.14em;display:inline-block" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg> 點擊或拖曳上傳（PDF、JPG、PNG）
@@ -442,6 +473,8 @@ input.ro{background:#F4F2EE;}
     </div>
     <div class="file-list" id="tanita-filelist"></div>
     <div class="btnrow" id="tanita-btns"><button class="btn outline" disabled onclick="fillCurrentBodyFieldsFromUpload()">重新帶入欄位</button><button class="btn outline" disabled onclick="extractFromUploads('tanita')">加入追蹤紀錄</button></div>
+    </div>
+    </div>
     <div class="chk-grid" style="margin-top:16px"><div class="chk-row"><input type="checkbox" id="rpt-att"><label for="rpt-att">報告最後附上原始報告</label></div></div>
   </div>
 </section>
@@ -450,10 +483,10 @@ input.ro{background:#F4F2EE;}
 <section class="screen" id="screen-basic">
   <div class="card">
     <h2>基本資料</h2>
-    <div class="grid">
+    <div class="grid w-basic">
       <div class="field"><label for="p-name">姓名</label><input id="p-name"></div>
       <div class="field"><label for="p-chart">病歷號</label><input id="p-chart" type="text"></div>
-      <div class="field"><label for="p-gender">性別</label><select id="p-gender"><option value="" selected></option><option value="M">男</option><option value="F">女</option></select></div>
+      <div class="field"><label for="p-gender">性別</label><select id="p-gender" class="as-buttons"><option value="" selected></option><option value="M">男</option><option value="F">女</option></select></div>
       <div class="field"><label for="p-birth-y">出生年月日（西元）</label>
         <div style="display:flex; gap:4px; align-items:center">
           <input id="p-birth-y" type="text" inputmode="numeric" maxlength="4" style="width:78px">
@@ -471,14 +504,14 @@ input.ro{background:#F4F2EE;}
   <div class="card">
     <h2>身高體重、腰圍、血壓、心跳</h2>
     <div class="grid w-vitals">
-      <div class="field"><label for="b-height">身高 (cm)</label><input id="b-height" type="number" inputmode="decimal" min="100" max="250" step="0.1"></div>
-      <div class="field"><label for="b-weight">體重 (kg)</label><input id="b-weight" type="number" inputmode="decimal" min="20" max="400" step="0.1"></div>
-      <div class="field"><label for="b-waist">腰圍 (cm)</label><input id="b-waist" type="number" inputmode="decimal" min="40" max="250" step="0.1"></div>
-      <div class="field"><label for="b-sbp">血壓 收縮／舒張 (mmHg)</label><div style="display:flex; gap:6px"><input id="b-sbp" aria-label="收縮壓" type="number" inputmode="decimal" min="60" max="300"><input id="b-dbp" aria-label="舒張壓" type="number" inputmode="decimal" min="30" max="200"></div></div>
-      <div class="field"><label for="b-hr">心跳 (次/分)</label><input id="b-hr" type="number" inputmode="decimal" min="30" max="220" step="1"></div>
+      <div class="field"><label for="b-height">身高 <span class="unit">cm</span></label><input id="b-height" type="number" inputmode="decimal" min="100" max="250" step="0.1"></div>
+      <div class="field"><label for="b-weight">體重 <span class="unit">kg</span></label><input id="b-weight" type="number" inputmode="decimal" min="20" max="400" step="0.1"></div>
+      <div class="field"><label for="b-waist">腰圍 <span class="unit">cm</span></label><input id="b-waist" type="number" inputmode="decimal" min="40" max="250" step="0.1"></div>
+      <div class="field"><label for="b-sbp">血壓 收縮／舒張 <span class="unit">mmHg</span></label><div style="display:flex; gap:6px"><input id="b-sbp" aria-label="收縮壓" type="number" inputmode="decimal" min="60" max="300"><input id="b-dbp" aria-label="舒張壓" type="number" inputmode="decimal" min="30" max="200"></div></div>
+      <div class="field"><label for="b-hr">心跳 <span class="unit">次/分</span></label><input id="b-hr" type="number" inputmode="decimal" min="30" max="220" step="1"></div>
     </div>
     <div class="grid" style="margin-top:14px">
-      <div class="field"><label for="b-target-weight">目標體重 (kg)</label><input id="b-target-weight" type="number" inputmode="decimal" min="20" max="400" step="0.1"></div>
+      <div class="field"><label for="b-target-weight">目標體重 <span class="unit">kg</span></label><input id="b-target-weight" type="number" inputmode="decimal" min="20" max="400" step="0.1"></div>
       <div class="field"><label for="target-loss-pct">預計減重比例</label><input id="target-loss-pct" readonly class="ro"></div>
       <div class="field"><label for="standard-weight-range">標準體重範圍（BMI 18.5 至 24）</label><input id="standard-weight-range" readonly class="ro"></div>
     </div>
@@ -515,15 +548,15 @@ input.ro{background:#F4F2EE;}
 <section class="screen" id="screen-body">
   <div class="card">
     <h2>身體組成數值</h2>
-    <div class="grid">
-      <div class="field"><label for="t-fat">體脂肪率 (%)</label><input id="t-fat" type="number" inputmode="decimal" min="1" max="80" step="0.1"></div>
-      <div class="field"><label for="t-muscle">肌肉量 (kg)</label><input id="t-muscle" type="number" inputmode="decimal" min="5" max="150" step="0.1"></div>
+    <div class="grid w-tanita">
+      <div class="field"><label for="t-fat">體脂肪率 <span class="unit">%</span></label><input id="t-fat" type="number" inputmode="decimal" min="1" max="80" step="0.1"></div>
+      <div class="field"><label for="t-muscle">肌肉量 <span class="unit">kg</span></label><input id="t-muscle" type="number" inputmode="decimal" min="5" max="150" step="0.1"></div>
       <div class="field"><label for="t-visceral">內臟脂肪等級</label><input id="t-visceral" type="number" inputmode="decimal" min="1" max="60" step="1"></div>
-      <div class="field"><label for="t-fatmass">體脂肪量 (kg)</label><input id="t-fatmass" type="number" inputmode="decimal" min="1" max="250" step="0.1"></div>
-      <div class="field"><label for="t-water">身體水分率 (%)</label><input id="t-water" type="number" inputmode="decimal" min="10" max="90" step="0.1"></div>
-      <div class="field"><label for="t-bmr">基礎代謝量 BMR（機器實測, kcal）</label><input id="t-bmr" type="number" inputmode="decimal" min="500" max="5000" step="1"></div>
+      <div class="field"><label for="t-fatmass">體脂肪量 <span class="unit">kg</span></label><input id="t-fatmass" type="number" inputmode="decimal" min="1" max="250" step="0.1"></div>
+      <div class="field"><label for="t-water">身體水分率 <span class="unit">%</span></label><input id="t-water" type="number" inputmode="decimal" min="10" max="90" step="0.1"></div>
+      <div class="field"><label for="t-bmr">基礎代謝（機器實測） <span class="unit">kcal</span></label><input id="t-bmr" type="number" inputmode="decimal" min="500" max="5000" step="1"></div>
       <div class="field"><label for="t-bodyage">身體年齡</label><input id="t-bodyage" type="number" inputmode="decimal" min="10" max="120" step="1"></div>
-      <div class="field"><label for="t-smi">四肢骨骼肌指數 SMI (kg/m²)</label><input id="t-smi" type="number" inputmode="decimal" min="2" max="20" step="0.1"></div>
+      <div class="field"><label for="t-smi">四肢骨骼肌指數 SMI <span class="unit">kg/m²</span></label><input id="t-smi" type="number" inputmode="decimal" min="2" max="20" step="0.1"></div>
       <div class="field"><label for="t-phaseangle">相位角 Phase Angle</label><input id="t-phaseangle" type="number" inputmode="decimal" min="1" max="15" step="0.1"></div>
     </div>
     <div class="field" style="margin-top:14px"><label for="body-note">身體組成備註</label><textarea id="body-note"></textarea></div>
@@ -728,7 +761,7 @@ input.ro{background:#F4F2EE;}
     </div>
     <div class="btnrow" style="margin-top:4px"><button class="btn outline" onclick="resetMsAuto()">依實測值重新帶入</button></div>
     <div class="ms-divider">糖尿病前期</div>
-    <div class="field" style="max-width:280px"><label for="ms-hba1c">糖化血紅素 HbA1c (%)</label><input id="ms-hba1c" type="number" inputmode="decimal" min="3" max="20" step="0.1"></div>
+    <div class="field" style="max-width:280px"><label for="ms-hba1c">糖化血色素 HbA1c <span class="unit">%</span></label><input id="ms-hba1c" type="number" inputmode="decimal" min="3" max="20" step="0.1"></div>
     <div class="hint" id="ms-hba1c-readout" style="margin-top:8px"></div>
     <div class="summary-box" id="metabolic-result" style="margin-top:14px; display:none"></div>
   </div>
@@ -748,7 +781,7 @@ input.ro{background:#F4F2EE;}
     <h2>腹部超音波檢查</h2>
     <div class="field"><label for="us-fatty">脂肪肝分級</label>
       <select id="us-fatty" class="as-buttons">
-        <option value="">未檢查 / 無</option>
+        <option value="">未檢查</option>
         <option value="無脂肪肝">無脂肪肝</option>
         <option value="輕度脂肪肝">輕度脂肪肝</option>
         <option value="中度脂肪肝">中度脂肪肝</option>
@@ -791,7 +824,7 @@ input.ro{background:#F4F2EE;}
     <input type="hidden" id="tx-tier">
     <div class="ladder" id="tier-ladder" style="margin-top:12px">
       <button type="button" class="ladder-step" data-tier="1"><h4>第一層｜生活型態介入</h4><p>飲食調整＋運動＋行為改變＋睡眠管理（所有患者皆須進行，貫穿全程）</p></button>
-      <div class="ladder-arrow">↓ 3 至 6 個月效果不足，或 BMI ≥ 27、BMI ≥ 24 合併代謝問題</div>
+      <div class="ladder-arrow">↓ BMI ≥ 30，或 BMI ≥ 27 合併共病；<br>BMI 24 至 27、腰圍超標且有共病者，生活調整 3 至 6 個月未達標再評估</div>
       <button type="button" class="ladder-step" data-tier="2"><h4>第二層｜藥物治療</h4><p>GLP-1／GIP 受體促效劑為目前首選</p></button>
       <div class="ladder-arrow">↓ 最大劑量使用 3 個月，減重未達初始體重 5%，或無法用藥</div>
       <button type="button" class="ladder-step" data-tier="3"><h4>第三層｜內視鏡輔助減重</h4><p>胃內肉毒桿菌注射／胃內水球置放／內視鏡縮胃術（ESG），自費項目，需完整告知效果、風險與費用</p></button>
@@ -859,9 +892,9 @@ input.ro{background:#F4F2EE;}
       <select id="cal-goal" class="as-buttons">
         <option value=""></option>
         <option value="0">維持體重（不設熱量赤字）</option>
-        <option value="300">溫和減重（每日 -300 kcal，約每週 -0.3kg）</option>
-        <option value="500">建議減重（每日 -500 kcal，約每週 -0.5kg）</option>
-        <option value="750">積極減重（每日 -750 kcal，約每週 -0.75kg，建議醫療監督）</option>
+        <option value="300">溫和減重（每日 -300 kcal，約每週 -0.3 kg）</option>
+        <option value="500">建議減重（每日 -500 kcal，約每週 -0.5 kg）</option>
+        <option value="750">積極減重（每日 -750 kcal，約每週 -0.75 kg，建議醫療監督）</option>
       </select>
     </div>
     <div class="btnrow"><button class="btn" onclick="calcCalorie()">計算熱量建議</button></div>

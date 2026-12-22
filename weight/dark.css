@@ -2,7 +2,7 @@
    來源：weight/view.html。只在工作台切到深色時生效（外框帶 data-theme="dark"），列印不受影響。 */
 @media screen{
 :host([data-theme="dark"]) .w-body{outline:none;}
-:host([data-theme="dark"]){--primary:#d2994f; --primary-dark:#e1af6d; --primary-pale:#25231f; --navy:#c4dbe6; --teal:#87b2c3; --teal-pale:#1e2224; --green:#8ab697; --green-pale:#1e231f; --red:#c85d57; --red-pale:#231f1e; --amber-pale:#23211e; --bg:#25231f; --surface:#292724; --text:#d8d5d2; --muted:#a19c95; --border:#4d4942; --shadow-sm:0 1px 4px rgba(0,0,0,0.2); --shadow-md:0 4px 18px rgba(0,0,0,0.26); --shadow-lg:0 10px 32px rgba(0,0,0,0.36);}
+:host([data-theme="dark"]){--primary:#d2994f; --primary-dark:#e1af6d; --primary-pale:#25231f; --navy:#c4dbe6; --teal:#87b2c3; --teal-pale:#1e2224; --green:#8ab697; --green-pale:#1e231f; --red:#d07671; --red-pale:#231f1e; --amber-pale:#23211e; --bg:#25231f; --surface:#292724; --text:#d8d5d2; --muted:#a19c95; --border:#4d4942; --shadow-sm:0 1px 4px rgba(0,0,0,0.2); --shadow-md:0 4px 18px rgba(0,0,0,0.26); --shadow-lg:0 10px 32px rgba(0,0,0,0.36);}
 :host([data-theme="dark"]) .w-body{background:var(--bg); color:var(--text);}
 :host([data-theme="dark"]) .banner{background:linear-gradient(130deg, var(--primary-dark) 0%, var(--primary) 55%, #b97f2b 100%); box-shadow:0 2px 16px rgba(0,0,0,0.48);}
 :host([data-theme="dark"]) .banner-name{color:#292724;}
@@ -86,7 +86,7 @@
 :host([data-theme="dark"]) table.dtable td{border:1px solid var(--border);}
 :host([data-theme="dark"]) table.dtable th{background:var(--primary-pale); color:var(--navy);}
 :host([data-theme="dark"]) .edu-p{color:var(--text);}
-:host([data-theme="dark"]) .flag.low{background:var(--green-pale); color:var(--green);}
+:host([data-theme="dark"]) .flag.low{background:var(--green-pale); color:#a3d2b1;}
 :host([data-theme="dark"]) .flag.mid{background:var(--amber-pale); color:#e4bb6f;}
 :host([data-theme="dark"]) .flag.high{background:var(--red-pale); color:var(--red);}
 :host([data-theme="dark"]) .chk-row.chk-other .other-text{border:1.5px solid var(--border); border-radius:var(--radius-sm); color:var(--text); background:var(--surface);}
@@ -133,8 +133,9 @@
 :host([data-theme="dark"]) .rpt-att-opt{color:var(--navy);}
 :host([data-theme="dark"]) .rpt-att-opt input{accent-color:var(--primary);}
 :host([data-theme="dark"]) .rpt-overlay iframe{border:0; background:#1f1d1b;}
-:host([data-theme="dark"]) .field label .unit{color:var(--muted);}
-:host([data-theme="dark"]) .lab-flag.hi{background:#231f1e; color:#c85d57;}
+:host([data-theme="dark"]) .field label .unit{color:#a19d95;}
+:host([data-theme="dark"]) .field label{color:var(--w-ink2);}
+:host([data-theme="dark"]) .lab-flag.hi{background:#231f1e; color:#d07671;}
 :host([data-theme="dark"]) .lab-flag.lo{background:#1e2124; color:#79a6d2;}
 :host([data-theme="dark"]) .field input.lab-abn{border-color:#702e27; background:#282422;}
 :host([data-theme="dark"]){--primary:#c6bbb3 !important; --primary-dark:#c6bbb3 !important; --primary-pale:#201f1b !important; --navy:#c6bbb3 !important; --teal:#b2a498 !important; --teal-pale:#201f1b !important; --bg:#25241f !important; --border:#4a4841 !important; --text:#dcdad7 !important; --muted:#a19d95 !important; --shadow-sm:0 1px 2px rgba(0,0,0,0.16) !important; --shadow-md:0 1px 2px rgba(0,0,0,0.16), 0 6px 24px rgba(0,0,0,0.2) !important; --shadow-lg:0 2px 4px rgba(0,0,0,0.18), 0 12px 32px rgba(0,0,0,0.26) !important;}
@@ -144,7 +145,7 @@
 :host([data-theme="dark"]) .w-nav a:hover{background:#22211d;}
 :host([data-theme="dark"]) .w-nav a .d{background:var(--w-line2);}
 :host([data-theme="dark"]) .w-nav a.done .d{background:var(--w-green);}
-:host([data-theme="dark"]) .w-nav .w-actions .btn.w-gold{background:var(--w-gold) !important;}
+:host([data-theme="dark"]) .w-nav .w-actions .btn.w-gold{background:#e1af6d !important;}
 :host([data-theme="dark"]) .w-nav .w-actions .btn.outline{color:var(--w-ink2); border-color:var(--w-line2);}
 :host([data-theme="dark"]) .screen .card,
 :host([data-theme="dark"]) .image-cols .card{box-shadow:none;}
@@ -165,7 +166,7 @@
 :host([data-theme="dark"]) .w-lab td.ref{color:var(--muted);}
 :host([data-theme="dark"]) .w-lab .g0{color:#93c1a1;}
 :host([data-theme="dark"]) .w-lab .g1{color:#e1b678;}
-:host([data-theme="dark"]) .w-lab .g2{color:#d26560;}
+:host([data-theme="dark"]) .w-lab .g2{color:#d6716c;}
 :host([data-theme="dark"]) .w-lab-empty{color:var(--muted);}
 :host([data-theme="dark"]) .chk-row label{border:1.5px solid var(--border); border-radius:10px; background:#272521; color:var(--navy);}
 :host([data-theme="dark"]) .chk-row label:hover{border-color:#625540; background:#292724;}
@@ -175,6 +176,9 @@
 :host([data-theme="dark"]) .chk-row.auto input:checked + label,
 :host([data-theme="dark"]) .chk-row.auto input:checked + label:hover{background:var(--sel); border-color:var(--sel);}
 :host([data-theme="dark"]) .ms-item:hover{border-color:#625540; background:#292724;}
+:host([data-theme="dark"]) .tag-box{background:none; border:0; border-radius:0;}
+:host([data-theme="dark"]) .tag{border:1.5px solid var(--border); border-radius:10px; background:#272521;}
+:host([data-theme="dark"]) .tag:hover{border-color:#625540; background:#292724;}
 :host([data-theme="dark"]) .scale-opts label{color:var(--navy); background:#272521;}
 :host([data-theme="dark"]) .scale-opts label:hover{border-color:#625540; background:#292724;}
 :host([data-theme="dark"]) .scale-opts input:checked + span{background:transparent; color:#292724;}

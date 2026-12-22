@@ -271,7 +271,7 @@ const REPORT_CSS = `
 @page{size:A4; margin:0;}
 *{box-sizing:border-box; margin:0; padding:0; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
 html,body{background:#fff;}
-body{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif; color:#24292B; font-size:13px; line-height:1.8;
+body{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif; color:#24292B; font-size:14px; line-height:1.75;
   text-wrap:pretty; line-break:strict; -webkit-font-smoothing:antialiased;}
 .serif,.rc-head h2,.rb-h,.rb-no,.toc .no,.toc .t,.toc .p,.kcal .v,.goal .w,.find .i,.big,.co-l,.tier h5,.tl-when,.nv-when,.rpt-hd b,.toc-head h2{
   font-family:"Noto Serif TC","Source Han Serif TC","PMingLiU",serif;}
@@ -288,18 +288,18 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
   padding:0 64px; break-after:page; page-break-after:always;}
 .rpt-page:last-child{break-after:auto; page-break-after:auto;}
 .rpt-hd{flex:none; height:76px; display:flex; align-items:flex-end; justify-content:space-between; padding-bottom:4px;
-  font-size:11.5px; color:#6F6A62; letter-spacing:.2em;}
+  font-size:12px; color:#6F6A62; letter-spacing:.2em;}
 .rpt-hd .r{letter-spacing:.12em; color:#3B3A36;}
 .rpt-hd b{color:#9A6E2A; font-size:16px; font-weight:700; letter-spacing:.04em; margin-left:8px;}
 .rpt-body{flex:1; min-height:0; overflow:hidden; padding-top:26px;}
 .rpt-ft{flex:none; height:70px; display:flex; justify-content:space-between; align-items:flex-start; padding-top:12px;
-  border-top:1px solid #E6E1D8; font-size:10.5px; color:#6F6A62; line-height:1.7; letter-spacing:.04em;}
+  border-top:1px solid #E6E1D8; font-size:11.5px; color:#6F6A62; line-height:1.65; letter-spacing:.04em;}
 .rpt-ft .pg{font-variant-numeric:tabular-nums; color:#3B3A36; letter-spacing:.08em; padding-top:2px;}
 
 /* 章首：襯線大標＋一句說明＋深色細線 */
 .rc-head{padding-bottom:20px; margin-bottom:26px; border-bottom:1px solid #24292B;}
 .rc-head h2{font-size:42px; color:#1F262A; letter-spacing:.04em; line-height:1.2; font-weight:700;}
-.rc-head .lead{font-size:14.5px; color:#55524B; margin-top:12px; line-height:1.7;}
+.rc-head .lead{font-size:15px; color:#55524B; margin-top:12px; line-height:1.7;}
 
 /* 段落：左欄金色序號＋襯線小標，右欄內容，段落之間淡色細線 */
 .rb{display:grid; grid-template-columns:150px 1fr; border-top:1px solid #E6E1D8; padding-top:22px; margin-top:22px;}
@@ -307,13 +307,25 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 .rb-l{padding-right:16px;}
 .rb-no{font-size:13px; color:#9A6E2A; letter-spacing:.14em; line-height:1.4; font-weight:700;}
 .rb-no:empty{display:none;}
-.rb-h{font-size:17.5px; font-weight:700; color:#1F262A; line-height:1.45; letter-spacing:.04em; margin-top:2px;}
-.rb-h .cont{display:block; font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-style:normal; font-size:11.5px; font-weight:400; color:#77716A; letter-spacing:.06em;}
+.rb-h{font-size:18px; font-weight:700; color:#1F262A; line-height:1.45; letter-spacing:.04em; margin-top:2px;}
+.rb-h .cont{display:block; font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-style:normal; font-size:12px; font-weight:400; color:#77716A; letter-spacing:.06em;}
 .rb-r{min-width:0;}
-.muted{color:#66615A;} .small{font-size:11.5px;}
+/* 一章只差幾行就能少一頁時用的緊排（rLayChapter） */
+.rb.tight{padding-top:17px; margin-top:17px;}
+.rb.tight :is(.find,.find2){padding:4.5px 0;}
+.rb.tight :is(.find,.find2) + .find-g{padding-top:13px;}
+.rb.tight .rt:not(.kv) td{padding-top:5px; padding-bottom:5px;}
+.rb.tight .rt.kv :is(th,td){padding-top:6px; padding-bottom:6px;}
+.rb.tight .rich{line-height:1.65;}
+.rb.tight .pub-row{padding:6px 0;}
+.rb.tight .tl-row{padding:8px 0;}
+.rb.tight .tl-row .what{line-height:1.6;}
+.rb.tight .tl-row .what + .what{margin-top:4px;}
+.rb.tight2{zoom:.96;}
+.muted{color:#66615A;} .small{font-size:12.5px;}
 .na{color:#8A847A; font-weight:400;}
-.empty{font-size:12.5px; color:#77716A;}
-.note-line{font-size:12px; color:#5F5A53; margin-top:10px; line-height:1.75;}
+.empty{font-size:13.5px; color:#77716A;}
+.note-line{font-size:13px; color:#5F5A53; margin-top:10px; line-height:1.7;}
 .nw{white-space:nowrap;}
 /* 心血管章旁列的 10 年數字：列距收窄，整章盡量排在同一頁 */
 .rt.kv.cvkv th,.rt.kv.cvkv td{padding-top:5px; padding-bottom:5px;}
@@ -322,13 +334,13 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 /* 提示框：米色（一般）與淡紅（就醫），左側襯線標籤 */
 .rb.callout{grid-template-columns:118px 1fr; background:#F7F4EC; padding:18px 22px 18px 24px; border-top:0;}
 .rb.callout.red{background:#FAEDEA;}
-.co-l{font-size:16px; font-weight:700; color:#9A6E2A; letter-spacing:.1em; line-height:1.75;}
+.co-l{font-size:16.5px; font-weight:700; color:#9A6E2A; letter-spacing:.1em; line-height:1.75;}
 .callout.red .co-l{color:#A3362F;}
-.co-r{font-size:13.5px; color:#2F3436;}
+.co-r{font-size:14px; color:#2F3436;}
 
 /* 判讀：字前加色點（正常實心、注意半實心），異常改實心底色小標籤；黑白列印與色弱也分得出來。
    padding 只加在行內元素左右與上下，不改變行高 */
-.pill{font-size:11.5px; font-weight:700; letter-spacing:.12em; white-space:nowrap;}
+.pill{font-size:12.5px; font-weight:700; letter-spacing:.1em; white-space:nowrap;}
 .g0{color:#3F6E4D;} .g1{color:#8A5F1F;} .g2{color:#A8352F;} .gna{color:#77716A; font-weight:400;}
 .pill::before{content:''; display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; vertical-align:1px; box-sizing:border-box;}
 .pill.g0::before{background:currentColor;}
@@ -336,49 +348,58 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 .pill.gna::before{border:1px solid currentColor;}
 .pill.g2{background:#BB5548; color:#fff; padding:1px 5px 1px 7px; border-radius:2px; letter-spacing:.1em;}
 .pill.g2::before{display:none;}
-.src{font-size:10.5px; color:#3E6A7C; margin-left:5px; letter-spacing:.08em; font-weight:500; white-space:nowrap; vertical-align:1px;}
+.src{font-size:11.5px; color:#3E6A7C; margin-left:5px; letter-spacing:.08em; font-weight:500; white-space:nowrap; vertical-align:1px;}
 .src::before{content:'／';  color:#B9C9CF; margin-right:2px;}
 .arrow{font-weight:700; margin-left:3px;}
 .arrow.hi{color:#B3413B;} .arrow.lo{color:#2F5D8A;}
 
 /* 表格 */
-.rt{width:100%; border-collapse:collapse; table-layout:fixed; font-size:12.5px;}
-.rt th{font-size:11px; letter-spacing:.12em; color:#66615A; font-weight:400; text-align:left; padding:0 6px 7px; border-bottom:1px solid #24292B;}
+.rt{width:100%; border-collapse:collapse; table-layout:fixed; font-size:13.5px;}
+.rt th{font-size:12px; letter-spacing:.1em; color:#66615A; font-weight:400; text-align:left; padding:0 6px 7px; border-bottom:1px solid #24292B;}
 .rt td{padding:8px 6px; border-bottom:1px solid #ECE7DE; vertical-align:middle; overflow-wrap:anywhere;}
-.rt td.n{font-variant-numeric:tabular-nums; font-weight:700; color:#1F262A; font-size:13.5px; white-space:nowrap;}
-.rt td.n .u{font-size:10.5px; color:#77716A; font-weight:400; margin-left:3px;}
-.rt td.ref{font-size:11.5px; color:#6F6A62; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.rt td.n{font-variant-numeric:tabular-nums; font-weight:700; color:#1F262A; font-size:14.5px; white-space:nowrap;}
+.rt td.n .u{font-size:11.5px; color:#77716A; font-weight:400; margin-left:3px;}
+.rt td.ref{font-size:12.5px; color:#6F6A62; font-variant-numeric:tabular-nums; white-space:nowrap;}
 .rt td.c{text-align:right;} .rt th.c{text-align:right;}
-.rt .en{display:block; font-size:10.5px; color:#77716A; letter-spacing:.02em; line-height:1.45;}
-.rt tr.grp td{padding:14px 6px 4px; font-size:11.5px; font-weight:700; color:#9A6E2A; letter-spacing:.2em; border-bottom:1px solid #E6E1D8;}
+.rt .en{display:block; font-size:11.5px; color:#77716A; letter-spacing:.02em; line-height:1.45;}
+.rt tr.grp td{padding:14px 6px 4px; font-size:12.5px; font-weight:700; color:#9A6E2A; letter-spacing:.2em; border-bottom:1px solid #E6E1D8;}
 .rt tr:first-child.grp td{padding-top:6px;}
-.rt.kv th{width:26%; font-size:12px; letter-spacing:.1em; color:#9A6E2A; font-weight:700; padding:9px 6px; border-bottom:1px solid #ECE7DE; vertical-align:top;}
+.rt.kv th{width:26%; font-size:13px; letter-spacing:.08em; color:#9A6E2A; font-weight:700; padding:9px 6px; border-bottom:1px solid #ECE7DE; vertical-align:top;}
 .rt.kv td{padding:9px 6px; line-height:1.75;}
 .rt.kv tr:first-child th, .rt.kv tr:first-child td{padding-top:2px;}
 .rt.track th,.rt.track td{text-align:center; padding-left:2px; padding-right:2px; font-variant-numeric:tabular-nums;}
-.rt.track td{font-size:12px;}
+.rt.track td{font-size:12.5px;}
 .bar{display:block;}
 
 /* 總結 */
-.memo .rich p{font-size:13.5px;}
-.find{display:grid; grid-template-columns:24px 1fr auto; gap:12px; align-items:baseline; padding:8px 0; border-bottom:1px solid #ECE7DE;}
-.find:first-child{padding-top:0;}
-.find .i{font-weight:700; color:#9A6E2A; font-size:14px; font-variant-numeric:tabular-nums;}
-.find .t{font-size:12.5px; color:#2F3436; line-height:1.7; white-space:nowrap;}
-.find .t b{color:#1F262A;}
+.memo .rich p{font-size:14.5px;}
+/* 公費篩檢：左邊檢查名稱，右邊資格與間隔 */
+.pub-row{display:grid; grid-template-columns:140px 1fr; gap:14px; padding:9px 0; border-bottom:1px solid #ECE7DE; font-size:14px; line-height:1.65;}
+.pub-row:first-child{padding-top:0;}
+.pub-row b{color:#1F262A;}
+.pub-row p{margin:0; color:#3B3A36;}
+/* 異常一列一項；注意兩項一列（find2），全部用整頁寬 */
+.find-g{display:flex; align-items:baseline; gap:10px; padding:2px 0 6px; font-size:13px; color:#5F5A53;}
+:is(.find,.find2) + .find-g{padding-top:20px;}
+.find,.find2{border-bottom:1px solid #ECE7DE; padding:7px 0;}
+.find,.find2 > div{display:grid; grid-template-columns:24px 1fr; gap:10px; align-items:baseline;}
+.find2{display:grid; grid-template-columns:1fr 1fr; column-gap:28px;}
+:is(.find,.find2) .i{font-weight:700; color:#9A6E2A; font-size:14px; font-variant-numeric:tabular-nums;}
+:is(.find,.find2) .t{font-size:14px; color:#2F3436; line-height:1.65;}
+.find2 .t{font-size:13.5px;}
+:is(.find,.find2) .t b{color:#1F262A;}
 /* 異常列左側紅色細線，畫在版心外，不改變寬度與高度 */
-.find.hi{position:relative;}
-.find.hi::before{content:''; position:absolute; left:-12px; top:8px; bottom:8px; width:3px; background:#BB5548;}
-.find.hi:first-child::before{top:0;}
+.find.hi,.find2.hi > div{position:relative; padding-left:12px;}
+.find.hi::before,.find2.hi > div::before{content:''; position:absolute; left:0; top:4px; bottom:4px; width:3px; background:#BB5548;}
 .tiles{display:grid; grid-template-columns:repeat(5,1fr); column-gap:12px; row-gap:16px;}
 .tile{border-top:2px solid #24292B; padding-top:8px;}
-.tile .k{font-size:12px; color:#1F262A; font-weight:700; letter-spacing:.08em; white-space:nowrap;}
-.tile .v{font-size:14px; font-weight:500; color:#1F262A; margin:4px 0 2px; line-height:1.4; font-variant-numeric:tabular-nums; white-space:nowrap;}
-.tile .v small{font-size:10.5px; color:#77716A; font-weight:400;}
-.tile .v .na{font-size:12.5px;}
+.tile .k{font-size:13px; color:#1F262A; font-weight:700; letter-spacing:.08em; white-space:nowrap;}
+.tile .v{font-size:15px; font-weight:500; color:#1F262A; margin:4px 0 2px; line-height:1.4; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.tile .v small{font-size:11.5px; color:#77716A; font-weight:400;}
+.tile .v .na{font-size:13px;}
 /* 這次比上次：變好綠字、變差紅字 */
 .tiles.cmp .v{font-size:17px; font-weight:700;}
-.tile .dl{font-size:12.5px; color:#55524B; white-space:nowrap;}
+.tile .dl{font-size:13px; color:#55524B; white-space:nowrap;}
 .tile .dl.good{color:#4C7A5A;}
 .tile .dl.bad{color:#B4543A;}
 .goal{display:grid; grid-template-columns:repeat(4,1fr); position:relative;}
@@ -393,78 +414,83 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 .goal .st{position:relative; padding-right:8px;}
 .goal .pt{width:14px; height:14px; border-radius:50%; background:#fff; border:3px solid #24292B; position:relative; z-index:1;}
 .goal .st.end .pt{border-color:#9A6E2A; background:#9A6E2A;}
-.goal .lbl{font-size:11px; letter-spacing:.08em; color:#66615A; margin-top:10px; white-space:nowrap;}
+.goal .lbl{font-size:12px; letter-spacing:.04em; color:#66615A; margin-top:10px; white-space:nowrap;}
 .goal .w{font-size:24px; font-weight:700; color:#1F262A; line-height:1.3; font-variant-numeric:tabular-nums;}
-.goal .w small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:11px; color:#77716A; font-weight:400; margin-left:3px;}
+.goal .w small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:12px; color:#77716A; font-weight:400; margin-left:3px;}
 .goal .st.end .w{color:#9A6E2A;}
-.goal .b{font-size:11.5px; color:#6F6A62;}
+.goal .b{font-size:12.5px; color:#6F6A62;}
 /* 評估醫師與日期：放在「評估總結」標題列右側，不另佔高度 */
 .rc-head{position:relative;}
-.rc-sign{position:absolute; right:0; bottom:20px; height:24.65px; display:grid; grid-template-columns:auto 130px auto 96px; gap:8px; align-items:center; font-size:12px; line-height:1; color:#4A4740; letter-spacing:.12em;}
+.rc-sign{position:absolute; right:0; bottom:20px; height:24.65px; display:grid; grid-template-columns:auto 130px auto 96px; gap:8px; align-items:center; font-size:12.5px; line-height:1; color:#4A4740; letter-spacing:.12em;}
 .rc-sign .ln{border-bottom:1px solid #24292B; height:16px; align-self:start;}
 
 /* 體位 */
 .bmi-top{display:flex; align-items:flex-end; gap:16px; margin-bottom:12px;}
 .big{font-size:50px; font-weight:700; color:#1F262A; line-height:.95; font-variant-numeric:tabular-nums;}
-.big small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:12.5px; font-weight:400; color:#77716A; margin-left:5px;}
-.bmi-top .facts{margin-left:auto; display:grid; grid-template-columns:auto auto; column-gap:14px; row-gap:0; font-size:12px; color:#6F6A62; white-space:nowrap;}
+.big small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:13px; font-weight:400; color:#77716A; margin-left:5px;}
+.bmi-top .facts{margin-left:auto; display:grid; grid-template-columns:auto auto; column-gap:14px; row-gap:0; font-size:13px; color:#6F6A62; white-space:nowrap;}
 .bmi-top .facts b{color:#1F262A; font-weight:500; font-variant-numeric:tabular-nums;}
-.pheno{display:flex; gap:12px; align-items:baseline; padding-top:12px; font-size:12px;}
-.pheno b{font-size:14px; color:#1F262A; letter-spacing:.04em;}
+.pheno{display:flex; gap:12px; align-items:baseline; padding-top:12px; font-size:13px;}
+.pheno b{font-size:15px; color:#1F262A; letter-spacing:.04em;}
 
 /* 治療階梯：每一階一列，本次所在的階層以米色底標出 */
 .tier{display:grid; grid-template-columns:158px 1fr; gap:14px; padding:12px 12px 12px 0; border-bottom:1px solid #ECE7DE;}
 .tier:first-child{padding-top:0;}
-.tier .n{font-size:11px; letter-spacing:.16em; color:#9A6E2A; font-weight:700;}
+.tier .n{font-size:12px; letter-spacing:.16em; color:#9A6E2A; font-weight:700;}
 .tier h5{font-size:15px; color:#1F262A; letter-spacing:.04em; line-height:1.5;}
-.tier .when{font-size:10.5px; color:#6F6A62; line-height:1.6; margin-top:2px; white-space:nowrap;}
-.tier p{font-size:12px; color:#3B3A36; line-height:1.75;}
+.tier .when{font-size:12px; color:#6F6A62; line-height:1.6; margin-top:2px; white-space:nowrap;}
+.tier p{font-size:13.5px; color:#3B3A36; line-height:1.75;}
 .tier.on{background:#F7F4EC; margin:0 -12px; padding:12px;}
-.tier .now{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:11px; color:#9A6E2A; font-weight:700; margin-left:6px; letter-spacing:.1em;}
+.tier .now{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:12px; color:#9A6E2A; font-weight:700; margin-left:6px; letter-spacing:.1em;}
 
 /* 熱量：三欄，每欄上方深色粗線 */
 .kcal{display:grid; grid-template-columns:repeat(3,1fr); column-gap:14px;}
 .kcal > div{border-top:2px solid #24292B; padding-top:8px;}
-.kcal .k{font-size:12px; color:#1F262A; font-weight:700; letter-spacing:.06em;}
+.kcal .k{font-size:13px; color:#1F262A; font-weight:700; letter-spacing:.06em;}
 .kcal .v{font-size:28px; font-weight:700; color:#1F262A; line-height:1.3; font-variant-numeric:tabular-nums;}
-.kcal .v small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:11.5px; color:#77716A; font-weight:400; margin-left:4px;}
+.kcal .v small{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:12px; color:#77716A; font-weight:400; margin-left:4px;}
 .kcal .main .v{color:#9A6E2A;}
-.kcal .s{font-size:11px; color:#66615A; line-height:1.6;}
+.kcal .s{font-size:12.5px; color:#66615A; line-height:1.6;}
 .macro{display:flex; height:8px; margin:18px 0 10px;}
 .macro i{display:block; height:100%;}
-.macro-lg{display:grid; grid-template-columns:repeat(3,1fr); column-gap:14px; font-size:12px;}
+.macro-lg{display:grid; grid-template-columns:repeat(3,1fr); column-gap:14px; font-size:13px;}
 .macro-lg b{display:block; font-size:15px; color:#1F262A; font-variant-numeric:tabular-nums;}
 .macro-lg .sw{display:inline-block; width:8px; height:8px; margin-right:6px;}
-.warn{font-size:12.5px; color:#B3413B; font-weight:700; margin-top:10px; line-height:1.75;}
+.warn{font-size:13.5px; color:#B3413B; font-weight:700; margin-top:10px; line-height:1.75;}
 
 /* 自由文字 */
-.rich h4{font-size:13.5px; font-weight:700; color:#1F262A; margin:14px 0 2px; letter-spacing:.04em;}
+.rich h4{font-size:14.5px; font-weight:700; color:#1F262A; margin:14px 0 2px; letter-spacing:.04em;}
 .rich > h4:first-child{margin-top:0;}
 .rich p{margin:0 0 3px;}
 .rich .li{padding-left:16px; position:relative; margin:0 0 3px;}
 .rich .li::before{content:''; position:absolute; left:2px; top:.72em; width:6px; height:6px; background:#C9A15E;}
-.rich .note{font-size:12px; color:#5F5A53;}
+.rich .note{font-size:13px; color:#5F5A53;}
+.rich .sub{margin:8px 0 2px; font-size:13.5px; font-weight:700; color:#9A6E2A; letter-spacing:.08em;}
 .rich .kick{padding-left:16px; position:relative; margin:0 0 3px; font-weight:700; color:#1F262A;}
 .rich .kick::before{content:''; position:absolute; left:2px; top:.72em; width:6px; height:6px; background:#C9A15E;}
 
 /* 量表 */
 .scale-row{display:grid; grid-template-columns:140px 1fr; gap:16px; align-items:center;}
-.scale-row .score{font-size:12px; color:#66615A;}
+.scale-row .score{font-size:13px; color:#66615A;}
 .scale-row .score b{display:block; font-family:"Noto Serif TC","Source Han Serif TC","PMingLiU",serif; font-size:30px; color:#1F262A; line-height:1.25;}
-.items{margin-top:10px; font-size:12px; color:#4A4740; line-height:1.75;}
+.items{margin-top:10px; font-size:13px; color:#4A4740; line-height:1.75;}
 
 /* 回診時程：左欄時間（襯線大字），右欄重點 */
 .tl-row{display:grid; grid-template-columns:140px 1fr; gap:14px; padding:12px 0; border-bottom:1px solid #ECE7DE;}
 .tl-row:first-child{padding-top:0;}
 .tl-when{font-size:22px; font-weight:700; color:#1F262A; line-height:1.3; white-space:nowrap;}
 .tl-row:first-child .tl-when{color:#9A6E2A;}
-.tl-sub{font-size:11px; color:#66615A; line-height:1.6; white-space:nowrap;}
-.tl-date{font-size:12px; font-weight:700; color:#3E6A7C; margin-top:2px; white-space:nowrap;}
-.nv{display:flex; align-items:baseline; gap:18px;}
+.tl-sub{font-size:12px; color:#66615A; line-height:1.6; white-space:nowrap;}
+.tl-date{font-size:13px; font-weight:700; color:#3E6A7C; margin-top:2px; white-space:nowrap;}
+.nv{display:flex; align-items:baseline; gap:14px;}
 .nv-when{font-size:24px; font-weight:700; color:#9A6E2A; line-height:1.3; white-space:nowrap;}
-.nv-h{font-size:13.5px; color:#1F262A; font-weight:700; line-height:1.6;}
-.tl-row h4{font-size:13.5px; color:#1F262A; font-weight:700; line-height:1.6;}
-.tl-row .what{font-size:12.5px; color:#3B3A36; line-height:1.75;}
+.nv-h{font-size:14.5px; color:#1F262A; font-weight:700; line-height:1.6; margin-top:4px;}
+.tl-row h4{font-size:14.5px; color:#1F262A; font-weight:700; line-height:1.6;}
+.tl-row .what{font-size:14px; color:#3B3A36; line-height:1.7;}
+.tl-row .what + .what{margin-top:8px;}
+.tl-row .what b{color:#1F262A;}
+/* 依標點斷行：每一段是不拆開的一塊，由瀏覽器依實際欄寬排（rBr） */
+.cl{display:inline-block;}
 .chart svg{width:100%; height:auto; display:block; border:0 !important; border-top:1px solid #24292B !important; border-radius:0 !important; padding-top:6px; margin-top:16px;}
 
 /* 封面：依診所設計稿重建，位置由設計稿等比換算；個人資料由系統帶入 */
@@ -497,22 +523,23 @@ body.preview .rpt-page{margin:0 auto 28px; box-shadow:0 2px 16px rgba(21,40,49,.
 /* 目錄頁 */
 .toc-head{padding-bottom:20px; margin-bottom:6px; border-bottom:1px solid #24292B;}
 .toc-head h2{font-size:42px; color:#1F262A; letter-spacing:.04em; line-height:1.2;}
-.toc-head .lead{font-size:14.5px; color:#55524B; margin-top:12px;}
+.toc-head .lead{font-size:15px; color:#55524B; margin-top:12px;}
 .toc{display:grid; grid-template-columns:54px 1fr auto; align-items:baseline; padding:13px 0; border-bottom:1px solid #ECE7DE;}
 .toc .no{font-size:16px; color:#9A6E2A; font-weight:700; letter-spacing:.1em;}
 .toc .t{font-size:19px; color:#1F262A; font-weight:700; letter-spacing:.06em;}
 .toc .p{font-size:16px; color:#3B3A36; font-variant-numeric:tabular-nums;}
 .howto{margin-top:34px; grid-template-columns:1fr !important;}
 .howto .co-l{margin-bottom:10px;}
-.howto p{white-space:nowrap;}
 .howto .lg{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:12px;}
-.howto .lg div{font-size:12px; color:#3B3A36; line-height:1.7;}
-.howto p{font-size:12.5px; color:#3B3A36; line-height:1.85; margin-top:6px;}
+.howto .lg div{font-size:13px; color:#3B3A36; line-height:1.7;}
+.howto p{font-size:14px; color:#3B3A36; line-height:1.85; margin-top:6px;}
 
 /* 附錄名詞表：整頁寬，每列說明都不自動換行 */
 .rb.full{display:block;}
+.rb.full > .rb-l{display:flex; align-items:baseline; gap:12px; padding:0 0 10px;}
+.rb.full > .rb-l .rb-no{margin:0;}
 .gloss .rt.kv th{width:150px; padding:8px 6px 8px 0;}
-.gloss .rt.kv td{padding:8px 6px; white-space:nowrap; line-height:1.7;}
+.gloss .rt.kv td{padding:8px 6px; line-height:1.7;}
 
 /* 附件 */
 .rb.att{display:block; border:0; padding:0; margin:0;}
@@ -561,21 +588,25 @@ function rBmiGauge(bmi){
   const xs = v=> (v - 15) / 25 * W;
   return `<svg viewBox="0 0 ${W} 64" width="${W}" height="64">` +
     zones.map(([a, b, c, l])=> `<rect x="${xs(a).toFixed(1)}" y="${y}" width="${(xs(b) - xs(a)).toFixed(1)}" height="10" fill="${c}"/>` +
-      `<text x="${((xs(a) + xs(b)) / 2).toFixed(1)}" y="${y + 27}" text-anchor="middle" font-size="10.5" fill="#6F6A62">${l}</text>`).join('') +
-    [18.5, 24, 27, 30, 35].map(v=> `<text x="${xs(v).toFixed(1)}" y="${y - 6}" text-anchor="middle" font-size="10" fill="#77716A">${v}</text>`).join('') +
+      `<text x="${((xs(a) + xs(b)) / 2).toFixed(1)}" y="${y + 27}" text-anchor="middle" font-size="12" fill="#5F5A53">${l}</text>`).join('') +
+    [18.5, 24, 27, 30, 35].map(v=> `<text x="${xs(v).toFixed(1)}" y="${y - 6}" text-anchor="middle" font-size="11.5" fill="#66615A">${v}</text>`).join('') +
     `<path d="M${(pos * W).toFixed(1)} ${y - 1} l-6 -10 h12 z" fill="#152831"/><rect x="${(pos * W - 1).toFixed(1)}" y="${y - 1}" width="2" height="12" fill="#152831"/></svg>`;
 }
 
 // 分數量表（STOP-BANG、PHQ-9）。cells 是可能分數的個數（0 到 8 分共 9 格），標記畫在該分數那一格的中間
 function rScale(v, cells, bands, W){
   W = W || 440;
-  const H = 46, y = 14, bh = 8;
+  const H = 60, y = 14, bh = 8;
   const x = t => t / cells * W;
   const col = ['#A9CBB4', '#E8C88E', '#DD9A92'];
   let s = '', from = 0;
+  // 標籤分兩行：上面是分數範圍，下面是意義。窄的一格（PHQ-9 的 0 至 4）寫成一行會跟隔壁疊在一起
   bands.forEach(([to, g, label])=>{
+    const [, num, txt] = /^([\d 至以上]+) (.+)$/.exec(label) || [, label, ''];
+    const mid = ((x(from) + x(to)) / 2).toFixed(1);
     s += `<rect x="${x(from).toFixed(1)}" y="${y}" width="${(x(to) - x(from)).toFixed(1)}" height="${bh}" fill="${col[g]}"/>` +
-         `<text x="${((x(from) + x(to)) / 2).toFixed(1)}" y="${y + bh + 15}" text-anchor="middle" font-size="10.5" fill="#7D776D">${label}</text>`;
+         `<text x="${mid}" y="${y + bh + 15}" text-anchor="middle" font-size="12" fill="#5F5A53">${num}</text>` +
+         (txt ? `<text x="${mid}" y="${y + bh + 31}" text-anchor="middle" font-size="12.5" fill="#3B3A36">${txt}</text>` : '');
     from = to;
   });
   const mx = v == null ? null : x(Math.max(0, Math.min(cells - 1, v)) + .5);
@@ -583,8 +614,7 @@ function rScale(v, cells, bands, W){
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${s}${mk}</svg>`;
 }
 
-// 中文手動斷行：只在標點後面斷開，每行不超過 max 個全形字寬，不從詞語中間切斷。
-// 寬度以全形字為 1、英數字約 0.56 估算；max 依各區塊的實際寬度與字級設定，並留一點餘裕。
+// 中文斷行：優先在標點後面斷開，不從詞語中間切斷。寬度以全形字為 1、英數字約 0.56 估算；max 是該區塊一行大約幾個全形字。
 function rW(s){
   let w = 0;
   for(const ch of String(s)) w += /[⺀-鿿豈-﫿︰-﹏＀-｠　-〿]/.test(ch) ? 1 : .56;
@@ -601,7 +631,12 @@ function rSplit(text, max){
   if(cur) lines.push(cur);
   return lines;
 }
-function rBr(text, max){ return rSplit(text, max).map(wEsc).join('<br>'); }
+// 每個以標點結尾的小段包成一塊（.cl 是 inline-block），一行放得下幾塊由瀏覽器依實際欄寬決定，字級或欄寬改了不必重算。
+// 比 max 的六成還長的小段不包，照一般文字排（詞語由 keepWords 保護），避免上一行留下大片空白。
+function rBr(text, max){
+  const parts = String(text == null ? '' : text).match(/[^，。；：、！？）」]*[，。；：、！？）」]+|[^，。；：、！？）」]+$/g) || [];
+  return parts.map(p=> rW(p) > max * .6 ? wEsc(p) : `<span class="cl">${wEsc(p)}</span>`).join('');
+}
 // 追蹤時程左欄的時間標題（22px、欄寬 140px）：中文字算 1，英數與空白算 0.55，超過 6.2 就換行。
 // 只在詞與詞之間換行（不會出現「用｜完」），「1 個月」「1 至 2 週」這類數字加單位綁在一起；最後一行不留單獨一個字。
 function rWhenToks(s){
@@ -647,16 +682,16 @@ function rFuBlock(rows, en, note){
   if(!rows.length) return null;
   const html = rows.map(r=> `<div class="tl-row ru"><div><div class="tl-when">${rWhenBr(r.when)}</div>` +
     (r.subs || []).map(s=> `<div class="tl-sub">${wEsc(s)}</div>`).join('') + (r.date ? `<div class="tl-sub tl-date">${wEsc(r.date)}</div>` : '') + `</div>` +
-    `<div>${r.h ? `<h4>${r.h}</h4>` : ''}${(r.what || []).map(t=> `<div class="what">${t}</div>`).join('<div style="height:6px"></div>')}</div></div>`).join('');
+    `<div>${r.h ? `<h4>${r.h}</h4>` : ''}${(r.what || []).map(t=> `<div class="what">${t}</div>`).join('')}</div></div>`).join('');
   return rBlock('回診與<br>追蹤時程', en || '', `<div class="ru-host">${html}</div>` + (note ? `<p class="note-line tail">${note}</p>` : ''), {split:true});
 }
 // 評估總結頁的「下次回診」：取追蹤時程第一項，詳細內容仍在「追蹤計畫」
 function rNextVisit(rows, en){
   const r = rows[0];
   if(!r) return null;
-  return rBlock('下次回診', en || '', `<div class="nv"><div class="nv-when">${wEsc(r.when)}</div><div class="nv-body">` +
-    `${(r.subs || []).length ? `<div class="tl-sub">${wEsc(r.subs.join('，'))}</div>` : ''}${r.date ? `<div class="tl-date">${wEsc(r.date)}</div>` : ''}` +
-    `${r.h ? `<div class="nv-h">${r.h}</div>` : ''}</div></div>` +
+  return rBlock('下次回診', en || '', `<div class="nv"><div class="nv-when">${wEsc(r.when)}</div>` +
+    `${r.date ? `<div class="tl-date">${wEsc(r.date)}</div>` : ''}${(r.subs || []).length ? `<div class="tl-sub">${wEsc(r.subs.join('，'))}</div>` : ''}</div>` +
+    `${r.h ? `<div class="nv-h">${r.h}</div>` : ''}` +
     `<p class="note-line">${rows.length > 1 ? '之後的回診時間與每次要做的事，見「追蹤計畫」。' : '完整說明見「追蹤計畫」。'}</p>`);
 }
 // 多行文字（使用者輸入）：保留原本的換行，每一行再依標點斷行
@@ -677,7 +712,9 @@ function rRich(text, max){
     }
     if((m = l.match(/^[•・●▪︎]\s*(.+)$/)) || (m = l.match(/^[-－]\s+(.+)$/))){ out.push(`<div class="li ru">${rBr(m[1], max - 1.2)}</div>`); return; }
     // 「◆ 建議：」這類小標：改用與條列相同的金色方塊，不另用菱形符號
-    if((m = l.match(/^[◆◇]s*(.+)$/))){ out.push(`<p class="kick ru">${rBr(m[1], max - 1.2)}</p>`); return; }
+    // 只有「建議：」兩三個字的行當小標，不帶方塊與冒號；後面的條列才是內容
+    if((m = l.match(/^[◆◇■□]\s*(.+)$/)) && /^.{1,10}：$/.test(m[1])){ out.push(`<p class="sub ru keep">${wEsc(m[1].slice(0, -1))}</p>`); return; }
+    if(m){ out.push(`<p class="kick ru">${rBr(m[1], max - 1.2)}</p>`); return; }
     if(/^※/.test(l)){ out.push(`<p class="note ru">${rBr(l, max * 13 / 12)}</p>`); return; }
     out.push(`<p class="ru">${rBr(l, max)}</p>`);
   });
@@ -687,6 +724,48 @@ function rBlock(title, en, inner, opt){
   opt = opt || {};
   return `<div class="rb${opt.cls ? ' ' + opt.cls : ''}"${opt.split ? ' data-split="1"' : ''}>` +
     `<div class="rb-l"><div class="rb-no"></div><h3 class="rb-h">${title}</h3></div><div class="rb-r">${inner}</div></div>`;
+}
+// 優先處理事項：list 已依輕重排好（{g, html}）。異常一列一項，注意兩項一列；整頁寬，拆頁時分組標題不會孤單留在頁尾
+/* 一章排完，最後一頁用不到三分之二就改用較緊的列距重排，用不到三成再略縮小；頁數真的變少才採用，否則維持原本列距。
+   place、newPage、pages 由兩份報告各自的排版函式傳進來 */
+function rLayChapter(head, blocks, pages, newPage, place){
+  const start = pages.length;
+  const run = cls=>{
+    pages.splice(start).forEach(p=> p.remove());
+    newPage();
+    const h = head.cloneNode(true);
+    if(!blocks.length){ pages[start].querySelector('.rpt-body').appendChild(h); return; }
+    blocks.forEach((b, i)=>{
+      const c = b.cloneNode(true);
+      cls.forEach(x=> c.classList.add(x));
+      place(c, i === 0 ? [h] : []);
+    });
+  };
+  run([]);
+  const count = pages.length;
+  if(count - start < 2) return;
+  const body = pages[count - 1].querySelector('.rpt-body'), last = body.lastElementChild;
+  const box = body.getBoundingClientRect();
+  const used = last ? (last.getBoundingClientRect().bottom - box.top) / box.height : 1;
+  if(used > .66) return;
+  for(const cls of used > .32 ? [['tight']] : [['tight'], ['tight', 'tight2']]){ run(cls); if(pages.length < count) return; }
+  run([]);
+}
+
+function rFindBlock(list){
+  const no = i=> `<span class="i">${String(i + 1).padStart(2, '0')}</span>`;
+  const hi = list.filter(x=> x.g === 2), lo = list.filter(x=> x.g !== 2);
+  const cell = (x, i)=> `${no(i)}<span class="t">${x.html}</span>`;
+  let html = '';
+  const pairs = (arr, from, cls)=>{
+    let s = '';
+    for(let i = 0; i < arr.length; i += 2) s += `<div class="find2${cls} ru"><div>${cell(arr[i], from + i)}</div>${arr[i + 1] ? `<div>${cell(arr[i + 1], from + i + 1)}</div>` : ''}</div>`;
+    return s;
+  };
+  if(hi.length) html += `<div class="find-g ru keep">${rPill(2)}<span>${hi.length} 項</span></div>` +
+    (hi.length > 3 ? pairs(hi, 0, ' hi') : hi.map((x, i)=> `<div class="find ru hi">${cell(x, i)}</div>`).join(''));
+  if(lo.length) html += `<div class="find-g ru keep">${rPill(1)}<span>${lo.length} 項</span></div>` + pairs(lo, hi.length, '');
+  return rBlock('優先處理事項', '', `<div class="ru-host">${html}</div>`, {split:true, cls:'full'});
 }
 // 米色或淡紅的提示框（比照衛教單的「效果不如預期」「提早就醫」）
 function rCallout(label, inner, red){
@@ -765,4 +844,6 @@ function BODY_META(m){
   ];
 }
 // 數值範圍一律寫「至」：「70-99」「50%–65%」改成「70 至 99」「50% 至 65%」（參考區間來自檢驗所 PDF，原文多用 - 或 ~）
-function kRange(s){ return String(s == null ? '' : s).replace(/(\d(?:\.\d+)?\s*%?)\s*[-–~～]\s*(?=\d)/g, '$1 至 '); }
+// 單位的微符號統一寫 µ（檢驗所報告印成 uL、uIU、ug）
+function kUnit(u){ return String(u == null ? '' : u).replace(/(^|\/)u(?=(L|IU|g|mol)\b)/g, '$1µ'); }
+function kRange(s){ return String(s == null ? '' : s).replace(/≦/g, '≤').replace(/≧/g, '≥').replace(/([<>≤≥])\s*(?=\d)/g, '$1 ').replace(/(\d(?:\.\d+)?\s*%?)\s*[-–~～]\s*(?=\d)/g, '$1 至 '); }
