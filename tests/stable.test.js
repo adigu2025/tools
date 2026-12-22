@@ -15,7 +15,8 @@
    4. 四個分頁各切換一次深色模式，頁首與工具畫面都不可以移位（深色只換顏色）。
    5. 用藥查詢：切換每個大類、點小類時，大類按鈕、搜尋框、清單、詳細區不可以上下跳（小類列固定佔位）。
    差超過 1px 或倍率不同就列出來。全部沒問題時最後一行是「全部通過」。
-   自我測試：node tests/stable.test.js --self-test，故意讓切到臨床計算時分頁變寬、某個計算項目改變倍率，要抓得到才算過。 */
+   自我測試：node tests/stable.test.js --self-test，故意讓切到臨床計算時分頁變寬、某個計算項目改變倍率，要抓得到才算過；
+   也檢查瀏覽器結束後會不會空等它另外開的程式。 */
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -250,25 +251,51 @@ function serve() {
   return new Promise(ok => server.listen(0, '127.0.0.1', () => ok(server)));
 }
 
-function probe(port, w, h) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-stable-'));
+// 執行 cmd，收下它印在標準輸出的網頁；超過 limit 毫秒就停掉。
+// 程式結束、網頁也收到結尾就收工，不等 close：Mac 的 Chrome 會另外啟動 Google 更新程式，
+// 它握著同一條輸出約 5 分鐘，close 要等它放開才會來（2026-12-23 量到 24 秒跑完卻等了 6 分鐘）。
+function runDump(cmd, args, limit) {
   return new Promise((ok, bad) => {
-    let out = '';
-    const ch = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--user-data-dir=' + path.join(tmp, 'prof'),
-      '--virtual-time-budget=120000', `--window-size=${w},${h}`, '--dump-dom', `http://127.0.0.1:${port}/`]);
-    const timer = setTimeout(() => ch.kill(), 300000);
-    ch.stdout.on('data', d => out += d);
-    ch.on('close', () => {
-      clearTimeout(timer);
-      try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
-      const m = out.match(/<pre id="__probe__">([\s\S]*?)<\/pre>/);
-      if (!m) return bad(new Error('頁面沒有回傳結果'));
-      ok(JSON.parse(m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')));
-    });
+    let out = '', exited = false;
+    const ch = spawn(cmd, args);
+    const timer = setTimeout(() => ch.kill(), limit);
+    const done = () => { clearTimeout(timer); ch.stdout.destroy(); ch.stderr.destroy(); ok(out); };
+    const check = () => { if (exited && /<\/html>\s*$/.test(out)) done(); };
+    ch.stdout.on('data', d => { out += d; check(); });
+    ch.on('error', bad);
+    ch.on('exit', () => { exited = true; check(); setTimeout(done, 3000); });   // 沒有收到結尾（當掉或逾時）最多再等 3 秒
+    ch.on('close', done);
   });
 }
 
+async function probe(port, w, h) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-stable-'));
+  const out = await runDump(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--user-data-dir=' + path.join(tmp, 'prof'),
+    '--virtual-time-budget=120000', `--window-size=${w},${h}`, '--dump-dom', `http://127.0.0.1:${port}/`], 300000);
+  try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  const m = out.match(/<pre id="__probe__">([\s\S]*?)<\/pre>/);
+  if (!m) throw new Error('頁面沒有回傳結果');
+  return JSON.parse(m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+}
+
+// 自我測試：主程式印完就結束，但它開的另一支程式還握著同一條輸出 8 秒。要在 5 秒內收尾，內容也要完整
+async function pipeTest() {
+  const LEN = 300000;
+  const code = `require('child_process').spawn(process.execPath, ['-e', 'setTimeout(()=>{},8000)'], { detached: true, windowsHide: true, stdio: ['ignore', 'inherit', 'inherit'] }).unref();
+    process.stdout.write('x'.repeat(${LEN}) + '</html>');`;
+  const t = Date.now();
+  const out = await runDump(process.execPath, ['-e', code], 60000);
+  const sec = (Date.now() - t) / 1000;
+  if (out.length !== LEN + 7) return `輸出不完整：收到 ${out.length} 個字，應該是 ${LEN + 7}`;
+  if (sec > 5) return `主程式結束後還空等，共 ${sec.toFixed(1)} 秒`;
+  return '';
+}
+
 (async () => {
+  if (SELF_TEST) {
+    const err = await pipeTest();
+    if (err) { console.log('自我測試失敗：' + err); process.exit(1); }
+  }
   const server = await serve();
   const port = server.address().port;
   let bad = 0;
@@ -285,7 +312,7 @@ function probe(port, w, h) {
   } catch (e) { console.log(e.message); bad = bad || 1; }
   server.close();
   if (SELF_TEST) {
-    console.log(bad >= 4 ? '自我測試通過：抓到故意造成的移位與倍率改變' : '自我測試失敗：故意造成的問題沒有被抓到');
+    console.log(bad >= 4 ? '自我測試通過：抓到故意造成的移位與倍率改變，瀏覽器結束後沒有空等' : '自我測試失敗：故意造成的問題沒有被抓到');
     process.exit(bad >= 4 ? 0 : 1);
   }
   console.log(bad ? `${bad} 處移位` : '全部通過');
