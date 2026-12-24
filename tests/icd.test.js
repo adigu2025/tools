@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const {loadGlobals, suite} = require('./load.js');
 const {eq, has, done} = suite('icd.test');
 const {orderCodes, orderNames, build} = require('../icd/build-data.js');
-const F = loadGlobals(['icd/data.js', 'icd/fields.js', 'icd/organs.js'], ['ICD_ORGANS', 'ICD_FIG', 'ICD_META', 'ICD_EXTRA', 'icdHome', 'icdKinds', 'ICD_COMMON', 'ICD_ALT', 'ICD_ORDERS', 'ICD_SAY', 'ICD_PARTS', 'ICD_MECHS',
+const F = loadGlobals(['icd/data.js', 'icd/fields.js', 'icd/organs.js'], ['ICD_ORGANS', 'ICD_FIG', 'ICD_META', 'ICD_EXTRA', 'icdHome', 'icdKinds', 'icdNear', 'ICD_COMMON', 'ICD_ALT', 'ICD_ORDERS', 'ICD_SAY', 'ICD_PARTS', 'ICD_MECHS',
   'icdParse', 'icdSearch', 'icdDiff', 'icdParent', 'icdNorm', 'icdRow', 'icdHas']);
 const text = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, '../icd/full.bin'))).toString('utf8');
 const lines = text.split('\n').map(l=> l.split('\t'));
@@ -105,15 +105,18 @@ eq('圖上的器官都有規則，規則除了症狀都在圖上', F.ICD_ORGANS.
 eq('器官可以和機制一起縮小', top('', {organ: '膽囊', mech: '結石'}).includes('K8020') && !top('', {organ: '膽囊', mech: '結石'}).includes('C23'), true);
 
 /* ── 器官底下的順序是院長指定的：常見疾病、功能性問題、良性腫瘤、惡性腫瘤 ── */
-const kindRows = (n, src)=> F.icdKinds(src.filter(r=> F.icdHas(F.ICD_ORGANS, n, r.c, '')), n, src === use);
+const kindRows = (n, src)=> F.icdKinds(src.filter(r=> F.icdHas(F.ICD_ORGANS, n, r.c, '')), n, src === use ? '診所' : '其他');
 const kindText = (n, src)=> kindRows(n, src).map(k=> k.n + ' ' + k.rows.map(r=> r.c).join(' ')).join('；');
-eq('大腸常用碼的順序', kindText('大腸', use), '常見疾病 A09 K529 K5732 K5790 A084 K5090 K5180 K5190；功能性問題 K580 K581 K582 K589 K5900 K599；良性腫瘤與息肉 K5140 K635 D126；惡性腫瘤 C189；病史與篩檢 Z1211 Z85038 Z86010 Z800');
-eq('肝臟的腫瘤順序', kindText('肝臟', use).split('；').slice(1).join('；'), '良性腫瘤與息肉 D1803；惡性腫瘤 C220 C221 C228；原位癌與性質未定的腫瘤 D376');
-eq('痔瘡依度數排', kindText('直腸與肛門', use).split('；')[0], '常見疾病 K600 K601 K602 K640 K641 K642 K643 K648 K649');
+eq('大腸常用碼的順序', kindText('大腸', use), '息肉 K5140 K635；發炎與感染 A09 K529 A084 K5090 K5180 K5190；其他常見疾病 K5732 K5790；功能性問題 K580 K581 K582 K589 K5900 K599；良性腫瘤 D126；惡性腫瘤 C189；病史與篩檢 Z1211 Z85038 Z86010 Z800');
+eq('胃的息肉、潰瘍、發炎在最前面', kindText('胃', use), '息肉 K317；潰瘍 K250 K253 K257 K259 K279；發炎與感染 B9681 K2900 K2920 K2940 K2970 K2971 K2990；其他常見疾病 K3189 K319；功能性問題 K30；惡性腫瘤 C169；病史與篩檢 Z8711');
+eq('肝臟的腫瘤順序', kindText('肝臟', use).split('；').slice(2).join('；'), '良性腫瘤 D1803；惡性腫瘤 C220 C221 C228；原位癌與性質未定的腫瘤 D376');
+eq('痔瘡依度數排', kindText('直腸與肛門', use).split('；')[1], '其他常見疾病 K600 K601 K602 K640 K641 K642 K643 K648 K649');
 eq('症狀不叫常見疾病', kindRows('症狀', use).map(k=> k.n).join(), '常見症狀,功能性問題');
 for(const [n] of F.ICD_ORGANS){
   const all = rows.filter(r=> F.icdHas(F.ICD_ORGANS, n, r.c, '')), ks = kindRows(n, rows), at = x=> ks.findIndex(k=> k.n === x);
   eq('「' + n + '」分類後一筆不漏、不重複', ks.flatMap(k=> k.rows.map(r=> r.c)).sort().join() === all.map(r=> r.c).sort().join(), true);
+  const own = use.filter(r=> F.icdHas(F.ICD_ORGANS, n, r.c, '')), heads = own.map(r=> r.c.slice(0, 3)), [near, far] = F.icdNear(all, own);
+  eq('「' + n + '」相同開頭的分在前面、一筆不漏', [near.every(r=> heads.includes(r.c.slice(0, 3))), far.some(r=> heads.includes(r.c.slice(0, 3))), near.length + far.length].join(), 'true,false,' + all.length);
   eq('「' + n + '」完整碼不超過一次列出的上限', all.length <= 400, true);
   const seen = ['功能性問題', '良性腫瘤與息肉', '惡性腫瘤'].map(at).filter(i=> i >= 0);
   eq('「' + n + '」功能性、良性、惡性依序排', seen.join(), seen.slice().sort((a, b)=> a - b).join());

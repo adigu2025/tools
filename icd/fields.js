@@ -249,8 +249,9 @@ function icdHome(list){
   return groups.map(x=> ({g: x.g, subs: x.subs.filter(s=> s.rows.length)}));
 }
 
-/* ── 選了器官之後的分類 ── 順序是院長指定的：常見疾病、功能性問題、良性腫瘤、惡性腫瘤，其餘接在後面。
-   規則由上往下比對，都不符的歸第一類。功能性包含蠕動障礙（賁門鬆弛不能、胃輕癱）；毒性巨結腸症 K593 不算。
+/* ── 選了器官之後的分類 ── 院長指定分三段：診所攻略有列的（息肉、潰瘍、發炎排最前面）、
+   和它們前三碼相同的、其他。後兩段依序是疾病、功能性問題、良性腫瘤、惡性腫瘤，其餘接在後面。
+   規則由上往下比對，都不符的歸沒有規則的那一類（疾病）。功能性包含蠕動障礙（賁門鬆弛不能、胃輕癱）；毒性巨結腸症 K593 不算。
    R180 是惡性腹水。Q446 肝囊腫是門診常見的病，不歸先天。 */
 const ICD_KINDS = [
   ['功能性問題', /^(K22[04]|K30|K313|K3184|K58|K59(?!3)|K834)/],
@@ -260,11 +261,23 @@ const ICD_KINDS = [
   ['病史與篩檢', /^Z(?!9)/],
   ['外傷、先天與術後', /^(S|T|Q(?!446)|K9[145]|Z9)/]
 ];
+const ICD_FRONT = [
+  ['息肉', /^(K228[12]|K317|K514|K62[01]|K635)/],
+  ['潰瘍', /^(K221|K2[5-8]|K626|K633)/],
+  ['發炎與感染', /^(A0|B1[5-9]|B9681|K2[019]|K3[5-7]|K5[0-2]|K73|K75|K81|K830|K85|K86[01])/]
+];
+/* 完整碼分成 [和診所攻略前三碼相同的, 其他]。own＝這個器官在診所攻略的碼 */
+function icdNear(list, own){
+  const heads = new Set(own.map(r=> r.c.slice(0, 3))), at = r=> heads.has(r.c.slice(0, 3));
+  return [list.filter(at), list.filter(r=> !at(r))];
+}
 /* 回傳 [{n, rows}]，沒有碼的類別不列；類別內維持傳進來的順序，只把前三碼相同的
-   收在一起、照代碼排（畫面上框成一組並列）。mine＝常用碼 */
-function icdKinds(list, organ, mine){
-  const out = [[(mine ? '常見' : '其他') + (organ === '症狀' ? '症狀' : '疾病'), null]].concat(ICD_KINDS).map(([n, re])=> ({n, re, rows: []}));
-  for(const r of list) (out.find(k=> k.re && k.re.test(r.c)) || out[0]).rows.push(r);
+   收在一起、照代碼排（畫面上框成一組並列）。part＝'診所'、'相近' 或 '其他' */
+function icdKinds(list, organ, part){
+  const own = part === '診所', what = organ === '症狀' ? '症狀' : '疾病';
+  const first = [[own ? (organ === '症狀' ? '常見症狀' : '其他常見疾病') : (part === '其他' ? '其他' : '') + what, null]];
+  const out = (own ? ICD_FRONT : []).concat(first, ICD_KINDS.map(k=> own && k[0] === '良性腫瘤與息肉' ? ['良性腫瘤', k[1]] : k)).map(([n, re])=> ({n, re, rows: []}));
+  for(const r of list) (out.find(k=> k.re && k.re.test(r.c)) || out.find(k=> !k.re)).rows.push(r);
   const near = rs=>{ const m = new Map(); for(const r of rs){ const k = r.c.slice(0, 3); m.has(k) ? m.get(k).push(r) : m.set(k, [r]); } return [...m.values()].flatMap(a=> a.sort((x, y)=> x.c < y.c ? -1 : 1)); };
   return out.filter(k=> k.rows.length).map(k=> ({n: k.n, rows: near(k.rows)}));
 }

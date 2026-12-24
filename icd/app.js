@@ -241,13 +241,19 @@
     if(parent && !byCode.has(parent)) out.appendChild(el('p', 'i-tip', parent + ' 是分類碼，不能申報，請選下面的細項。'));
     var mine = icdSearch(common, text, f).filter(function(r){ return !used.has(r.c); });
     mine.forEach(function(r){ used.add(r.c); }); total += mine.length;
-    if(mine.length) out.appendChild(section('i-res', (f.organ ? f.organ + '：' : '') + '常用碼 ' + mine.length + ' 筆', mine, true, f.organ && icdKinds(mine, f.organ, true)));
+    if(mine.length) out.appendChild(section('i-res', (f.organ ? f.organ + '：診所攻略 ' : '常用碼 ') + mine.length + ' 筆', mine, true, f.organ && icdKinds(mine, f.organ, '診所')));
     if(full){
       var rest = icdSearch(full, text, f).filter(function(r){ return r.codes.length > 1 || !used.has(r.c); });
       total += rest.length;
       var max = f.organ ? MAX_ORGAN : MAX;
-      if(rest.length){
-        out.appendChild(section('i-res', '完整碼 ' + rest.length + ' 筆' + (rest.length > max ? '，先列前 ' + max + ' 筆，請加搜尋字或選按鈕縮小範圍' : ''), rest.slice(0, max), true, f.organ && icdKinds(rest.slice(0, max), f.organ, false)));
+      if(f.organ){
+        // 用整個器官的診所攻略碼來比，加了搜尋字或機制也不會換段
+        var two = icdNear(rest.slice(0, max), icdSearch(common, '', {organ: f.organ}));
+        [['相近', '和診所攻略相同開頭 '], ['其他', '其他完整碼 ']].forEach(function(p, i){
+          if(two[i].length) out.appendChild(section('i-res', p[1] + two[i].length + ' 筆', two[i], true, icdKinds(two[i], f.organ, p[0])));
+        });
+      }else if(rest.length){
+        out.appendChild(section('i-res', '完整碼 ' + rest.length + ' 筆' + (rest.length > max ? '，先列前 ' + max + ' 筆，請加搜尋字或選按鈕縮小範圍' : ''), rest.slice(0, max), true));
       }
     }
     if(!total && (full || failed)) out.appendChild(el('p', 'i-none', '查不到符合的診斷碼。換個說法，或用空格分開部位與病名，例如「右 踝 扭傷」。'));
