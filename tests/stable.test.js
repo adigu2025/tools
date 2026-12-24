@@ -94,7 +94,7 @@ async function run(){
     bres.style.display=bd;bval.textContent=bv;updateChips();
   }
   // 1. 頂端分頁。兩個摘要標籤都放最長的內容，頂端列最擠時分頁也不可以被壓縮或截字（2026-11-24 在 1440 寬截到「製作報告 Alt+4」）
-  var VIEWS=['quote','calc','edu','weight'],cw=document.getElementById('chip-weight'),fill=window.updateChips;
+  var VIEWS=['quote','calc','edu','weight','icd'],cw=document.getElementById('chip-weight'),fill=window.updateChips;
   window.updateChips=function(){};
   [cc,cw].forEach(function(c){c.hidden=false;c.innerHTML='<span class="k">臨床計算</span>BMI <b>28.4</b>　輕度肥胖　王○○明　BMI <b>31.2</b><span class="save">未儲存</span>';});
   setView('quote');await tick(400);
@@ -147,7 +147,7 @@ async function run(){
   }
   if(z0===null)res.push('臨床計算沒有找到任何項目');
   // 4. 切換深色模式：每個分頁的頁首與工具畫面都不可以動（深色只換顏色）
-  var ROOTS={quote:function(){return QD;},calc:function(){return CD;},edu:function(){return document.getElementById('pane-edu');},weight:function(){return document.getElementById('pane-weight');}};
+  var ROOTS={quote:function(){return QD;},calc:function(){return CD;},edu:function(){return document.getElementById('pane-edu');},weight:function(){return document.getElementById('pane-weight');},icd:function(){return ID;}};
   for(var vi=0;vi<VIEWS.length;vi++){
     setView(VIEWS[vi]);await tick(400);
     var rt=ROOTS[VIEWS[vi]]();
@@ -216,6 +216,23 @@ async function run(){
     var sb=MD.querySelectorAll('.m-subk')[1];
     if(sb){sb.click();await tick(200);var ms=moved(ml,m0,null);if(ms.length)res.push('用藥查詢點小類：'+ms.length+' 個移位 '+ms.slice(0,3).join('、'));}
     MEDS_GO('all');
+  }
+  // 6. 診斷碼：選按鈕、搜尋、清除時，上方四排與清單位置不可以跳
+  setView('icd');
+  for(var ii=0;ii<100&&!window.ICD_GO;ii++)await tick(100);
+  if(!window.ICD_GO)res.push('診斷碼沒有載入');
+  else{
+    await tick(200);
+    var ie=[].slice.call(ID.querySelectorAll('.i-chip, #i-list, #i-q')).filter(vis),i0=snap(ie);
+    var IS=['part=腹','mech=外傷','side=右側','visit=初期照護','x='];
+    for(var ik=0;ik<IS.length;ik++){ICD_GO(IS[ik]);await tick(300);var im=moved(ie,i0,null);if(im.length)res.push('診斷碼切到「'+IS[ik]+'」：'+im.length+' 個移位 '+im.slice(0,3).join('、'));}
+    // 用方向鍵移到清單後，完整碼載入完會重畫清單，游標要留在同一筆；點一下複製的是不加小數點的代碼
+    ICD_GO('part=腹');await tick(300);var iq=ID.getElementById('i-q');iq.focus();iq.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+    var if0=ID.activeElement&&ID.activeElement.dataset.copy;iq.dispatchEvent(new Event('input',{bubbles:true}));await tick(400);
+    if(!if0||!ID.activeElement||ID.activeElement.dataset.copy!==if0)res.push('診斷碼清單重畫後游標不見（原本在 '+if0+'）');
+    var icp='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:function(v){icp=v;return Promise.resolve();}}});
+    ICD_GO('');await tick(100);ID.querySelector('[data-copy=K2100]').click();await tick(50);var inn=ID.querySelector('.i-notice');delete navigator.clipboard;
+    if(icp!=='K2100'||!inn||inn.textContent!=='已複製 K2100')res.push('診斷碼點一下沒有複製 K2100（'+icp+'）');
   }
   return res;
 }

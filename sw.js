@@ -1,4 +1,4 @@
-/* 離線快取：診所網路斷線時，工作台（含報價、臨床計算、減重報告、健檢報告、衛教與表單、用藥查詢）仍可開啟。
+/* 離線快取：診所網路斷線時，工作台（含報價、臨床計算、減重報告、健檢報告、衛教與表單、用藥查詢、診斷碼）仍可開啟。
    網頁、程式與樣式：先連網拿最新版，連不上才用快取，所以改版後不必手動清快取。
    連網時一律向伺服器確認是否有新版（cache: no-cache），不使用瀏覽器暫存；
    GitHub Pages 允許暫存 10 分鐘，不這樣做的話剛推上去的新版要等 10 分鐘才看得到。
@@ -6,10 +6,10 @@
    以前先顯示快取再背景更新，同意書改版後會先看到舊圖，列印時容易印到舊版。
    外部程式庫與字型（網址含版本號，不會變）：有快取就直接用。
    檢驗截圖辨識（Tesseract.js）從 jsDelivr 載入，用過一次後斷網也能辨識。
-   工作台開啟後會把所有衛教與表單圖片預先存下，斷網時也能顯示與列印。
+   工作台開啟後會把所有衛教與表單圖片、完整診斷碼（icd/full.bin）預先存下，斷網時也能顯示與列印。
    網路很慢（伺服器 3 秒內沒回應，圖片 6 秒）時先用快取開啟，背景照樣把新版存下，下次開啟就是新版；
    以前會一直等到連線逾時，網路卡住時整個工作台白畫面。 */
-const CACHE = 'tools-v161';
+const CACHE = 'tools-v162';
 const CORE = [
   './', 'index.html',
   'mount.js', 'revision.js',
@@ -18,6 +18,7 @@ const CORE = [
   'weight/', 'weight/index.html', 'weight/view.html', 'weight/app.js', 'weight/report.js', 'weight/dark.css',
   'checkup/view.html', 'checkup/app.js', 'checkup/report.js', 'checkup/dark.css',
   'meds/view.html', 'meds/fields.js', 'meds/data.js', 'meds/fda.js', 'meds/clinical.js', 'meds/clin-sheet.js', 'meds/app.js', 'meds/dark.css',
+  'icd/view.html', 'icd/fields.js', 'icd/data.js', 'icd/app.js', 'icd/dark.css',
   'lab/lab.js', 'kit/report-kit.js', 'kit/keep-words.js', 'kit/touch.js',
   'edu/edu.js', 'forms/forms.js', 'forms/view.js'
 ];

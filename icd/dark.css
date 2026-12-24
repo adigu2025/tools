@@ -1,0 +1,39 @@
+/* 由 kit/build-dark.js 自動產生，不要手改：改淺色樣式後執行 node kit/build-dark.js。
+   來源：icd/view.html。只在工作台切到深色時生效（外框帶 data-theme="dark"），列印不受影響。 */
+@media screen{
+:host([data-theme="dark"]){--acc:#84bdc3; --acc-dark:#a2d1d6; --acc-soft:#1d2121; --bg:#25241f; --surface:#292724; --surface-alt:#272621; --sunken:#22211d; --text:#dcdad7; --muted:#a19d95; --line:#4a4841; --line-strong:#534d3c; --warn:#edaf76; --warn-soft:#24221f; --ring:0 0 0 3px rgba(132,189,195,0.28); color:var(--text);}
+:host([data-theme="dark"]) .i-body{background:var(--bg);}
+:host([data-theme="dark"]) .i-body:focus{outline:none;}
+:host([data-theme="dark"]) button{color:inherit;}
+:host([data-theme="dark"]) input{color:var(--text);}
+:host([data-theme="dark"]) .i-top{border-bottom:1px solid var(--line); background:var(--surface-alt);}
+:host([data-theme="dark"]) .i-search{background:var(--surface); border:1px solid var(--line-strong); border-radius:10px;}
+:host([data-theme="dark"]) .i-search:focus-within{border-color:var(--acc); box-shadow:var(--ring);}
+:host([data-theme="dark"]) .i-search label{color:var(--muted);}
+:host([data-theme="dark"]) .i-search input{border:0; outline:0; background:transparent;}
+:host([data-theme="dark"]) .i-status{color:var(--muted);}
+:host([data-theme="dark"]) .i-status.warn{color:var(--warn);}
+:host([data-theme="dark"]) .i-btn{border:1px solid var(--line-strong); background:var(--surface); border-radius:8px;}
+:host([data-theme="dark"]) .i-btn:hover{border-color:var(--acc); color:var(--acc-dark);}
+:host([data-theme="dark"]) .i-t{color:var(--muted);}
+:host([data-theme="dark"]) .i-chip{border:1px solid var(--line-strong); background:var(--surface); border-radius:999px;}
+:host([data-theme="dark"]) .i-chip:hover{border-color:var(--acc);}
+:host([data-theme="dark"]) .i-chip[aria-pressed="true"]{background:var(--acc); border-color:var(--acc); color:#292724;}
+:host([data-theme="dark"]) .i-list h2{color:var(--acc-dark);}
+:host([data-theme="dark"]) .i-near{border:1px solid var(--line); border-radius:10px; background:var(--surface);}
+:host([data-theme="dark"]) .i-item{border:0; border-top:1px solid var(--line); background:transparent;}
+:host([data-theme="dark"]) .i-near > .i-item:first-child{border-top:0;}
+:host([data-theme="dark"]) button.i-item:hover{background:var(--acc-soft);}
+:host([data-theme="dark"]) button:focus-visible{outline:2px solid var(--acc); outline-offset:-2px;}
+:host([data-theme="dark"]) .i-code{color:var(--acc-dark);}
+:host([data-theme="dark"]) .i-en{color:var(--muted);}
+:host([data-theme="dark"]) .i-visit{border:1px solid var(--line-strong); background:var(--surface); border-radius:8px;}
+:host([data-theme="dark"]) .i-visit:hover{border-color:var(--acc); background:var(--acc-soft);}
+:host([data-theme="dark"]) .i-old .i-code.no{color:var(--warn);}
+:host([data-theme="dark"]) .i-why{color:var(--warn);}
+:host([data-theme="dark"]) .i-tip{background:var(--warn-soft); color:var(--warn);}
+:host([data-theme="dark"]) .i-none{color:var(--muted);}
+:host([data-theme="dark"]) .i-src{color:var(--muted);}
+:host([data-theme="dark"]) .i-notice{background:var(--text); color:#292724; box-shadow:0 6px 24px rgba(0,0,0,0.48);}
+:host([data-theme="dark"]) .i-notice.bad{background:#db8178;}
+}
