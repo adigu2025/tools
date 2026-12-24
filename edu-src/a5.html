@@ -67,6 +67,15 @@ table.fm th.hi{color:var(--red);}
 .qr img{width:19mm; height:19mm; display:block;}
 .qr span{font-size:9px; color:#6A6E70; letter-spacing:.04em; margin-top:1px; white-space:nowrap;}
 .fit-bad{outline:3px solid #C0392B;}
+/* B 肝疫苗流程圖（edu-a5-vaccine-hbv-flow）：樣式都限定在 .hv 裡，不影響其他張。
+   圖示（svg）不可用 margin 置中：html2canvas 會把 margin 一起畫進圖裡，圖形右移後被切掉，所以改用 flex 置中 */
+.hv{--n:72px;--z:44px;--b:15px;--i:13.5px;--g:13px;--a:164px}
+.hv .panel{border-radius:14px}.hv .p1{background:#F0F4F7}.hv .p2{background:#F8F5EE}.hv .h{display:flex;align-items:baseline;gap:16px}.hv h2{font-weight:800;line-height:1.35;white-space:nowrap}.hv .p1 h2{color:#2F5672}.hv .p2 h2{color:#6E5527}.hv .panel b,.hv .panel i{display:block;font-style:normal;white-space:nowrap}.hv .panel .n b{margin-top:3px;font-size:var(--b);font-weight:800}.hv .panel .n i{font-size:var(--i)}.hv .n{width:var(--n);display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.3;position:relative}.hv .n .ic{display:block;width:var(--z);height:var(--z);flex:none}.hv .tl{position:relative;height:calc(var(--z) + 3px + (var(--b) + var(--i))*1.3);margin:0 calc(var(--n)/2)}.hv .tl:before,.hv .panel .st:before{content:"";position:absolute;left:0;right:0;top:calc(var(--z)/2 - 2px);height:4px;background:#BACBD7}.hv .tl .n{position:absolute;top:0;margin-left:calc(var(--n)/-2)}.hv .gap{position:absolute;top:calc(var(--z)/2 - 6px - var(--g)*1.3);width:100px;margin-left:-50px;text-align:center;font-size:var(--g);line-height:1.3;color:#2F5672;white-space:nowrap}.hv .flow{display:grid;grid-template-columns:var(--a) 34px 1fr;align-items:center}.hv .st{display:flex;justify-content:space-between;position:relative}.hv .panel .st:before{left:calc(var(--n)/2);right:calc(var(--n)/2);background:#DDD0B4}.hv .fork{display:block}.hv .res{display:grid}.hv .r{background:#fff;border:1.5px solid;display:flex;align-items:center;border-radius:10px}.hv .ok{border-color:#A9C4B5;gap:10px;font-weight:800;color:#3B6650}.hv .ck{flex:none}.hv .low{border-color:#D8C9A8}.hv .low .t{font-weight:800;line-height:1.4;color:#6E5527;flex:none}.hv .low .st{flex:1}.hv .low .no{flex:none;line-height:1.45;border-left:1.5px dashed #CDBB92}.hv .nw{white-space:nowrap}
+.hv .panel{margin-top:5px;padding:4px 12px 5px}.hv .h{margin-bottom:5px;gap:12px}.hv h2{font-size:16.5px}
+.hv .res{gap:6px}.hv .r{padding:0 10px}.hv .ok{height:30px;font-size:14.5px}.hv .ck{width:19px;height:19px}.hv .low{height:92px;gap:8px}.hv .low .t{font-size:14px}.hv .low .no{font-size:13px;padding-left:9px}
+.hv .three{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;margin:6px 128px 0 0}
+.hv .c h3{font-family:'Noto Serif TC',serif;font-weight:900;font-size:14.5px;line-height:1.4;color:var(--ink)}.hv .c p{font-size:13px;line-height:1.45}
+.hv .src{margin-top:3px}
 </style>
 </head>
 <body>
@@ -1330,7 +1339,28 @@ table.fm th.hi{color:var(--red);}
   <div class="foot"><div class="addr">高雄市仁武區仁孝路 282 號<span>07-3739496</span><span>v. 2026/11</span></div><div class="qr"><img src="../calc/qr.png" alt=""><span>官方 LINE @muzichengan</span></div></div>
 </section>
 
-<!-- ───────── 疫苗 03 B 型肝炎（安在時 Engerix-B） ───────── -->
+<!-- ───────── 疫苗 03 B 型肝炎流程圖（側欄「B 型肝炎疫苗（1）」） ───────── -->
+<section class="page hv" data-out="edu-a5-vaccine-hbv-flow">
+  <div class="top"><span>木子澄安診所　疫苗衛教</span><span class="no"><b>B 型肝炎</b></span></div>
+  <div class="head"><h1>B 肝疫苗怎麼打？</h1><p class="lead">先抽血看 B 肝表面抗原與表面抗體。</p></div>
+  <div class="rule"></div>
+<section class="panel p1"><div class="h"><h2>從來沒打過：共打 3 劑</h2></div>
+<div class="tl"><span class="gap" style="left:7.143%">1 個月</span><span class="gap" style="left:50.000%">5 個月</span><span class="gap" style="left:92.857%">1 個月</span><div class="n" style="left:0.000%"><svg class="ic" width="44" height="44" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#4A7391"/><g transform="rotate(45 32 32)" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"><path d="M26 12h12M32 12v9M24 21h16M32 45v10"/><path d="M26.500 21v20q0 4 5.500 4t5.500-4V21"/><path d="M28.500 31h7v9q0 3-3.500 3t-3.500-3z" fill="#fff" stroke="none"/></g></svg><b>第 1 劑</b><i>現在</i></div><div class="n" style="left:14.286%"><svg class="ic" width="44" height="44" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#4A7391"/><g transform="rotate(45 32 32)" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"><path d="M26 12h12M32 12v9M24 21h16M32 45v10"/><path d="M26.500 21v20q0 4 5.500 4t5.500-4V21"/><path d="M28.500 31h7v9q0 3-3.500 3t-3.500-3z" fill="#fff" stroke="none"/></g></svg><b>第 2 劑</b><i>第 1 個月</i></div><div class="n" style="left:85.714%"><svg class="ic" width="44" height="44" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#4A7391"/><g transform="rotate(45 32 32)" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"><path d="M26 12h12M32 12v9M24 21h16M32 45v10"/><path d="M26.500 21v20q0 4 5.500 4t5.500-4V21"/><path d="M28.500 31h7v9q0 3-3.500 3t-3.500-3z" fill="#fff" stroke="none"/></g></svg><b>第 3 劑</b><i>第 6 個月</i></div><div class="n" style="left:100.000%"><svg class="ic" width="44" height="44" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28.500" fill="#fff" stroke="#B0656A" stroke-width="3"/><path d="M32 13C27 22 20 28 20 37a12 12 0 0 0 24 0c0-9-7-15-12-24z" fill="#B0656A"/><path d="M26 37a6 6 0 0 0 5 6" stroke="#fff" stroke-width="2.500" fill="none" stroke-linecap="round"/></svg><b>抽血</b><i>第 7 個月</i></div></div></section>
+<section class="panel p2"><div class="h"><h2>以前打完了，現在驗不到抗體：先補 1 劑</h2></div>
+<div class="flow"><div class="st"><div class="n"><svg class="ic" width="44" height="44" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#4A7391"/><g transform="rotate(45 32 32)" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"><path d="M26 12h12M32 12v9M24 21h16M32 45v10"/><path d="M26.500 21v20q0 4 5.500 4t5.500-4V21"/><path d="M28.500 31h7v9q0 3-3.500 3t-3.500-3z" fill="#fff" stroke="none"/></g></svg><b>補 1 劑</b><i>現在</i></div><div class="n"><svg class="ic" width="44" height="44" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28.500" fill="#fff" stroke="#B0656A" stroke-width="3"/><path d="M32 13C27 22 20 28 20 37a12 12 0 0 0 24 0c0-9-7-15-12-24z" fill="#B0656A"/><path d="M26 37a6 6 0 0 0 5 6" stroke="#fff" stroke-width="2.500" fill="none" stroke-linecap="round"/></svg><b>抽血</b><i>第 1 個月</i></div></div>
+<svg class="fork" width="34" height="128" viewBox="0 0 34 128"><path d="M0 44H14M14 15V82M14 15H28M14 82H28" fill="none" stroke="#BFA878" stroke-width="3"/><path d="M26 9l8 6-8 6zM26 76l8 6-8 6z" fill="#BFA878"/></svg>
+<div class="res"><div class="r ok"><svg class="ck" width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="13" fill="#5C8A73"/><path d="M7 13.500l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><p>抗體 10 mIU/mL 以上：<span class="nw">完成，不必再打</span></p></div>
+<div class="r low"><p class="t">抗體低於<br> 10 mIU/mL：<br><span class="nw">接著打完 3 劑</span></p><div class="st"><div class="n"><svg class="ic" width="44" height="44" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#4A7391"/><g transform="rotate(45 32 32)" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"><path d="M26 12h12M32 12v9M24 21h16M32 45v10"/><path d="M26.500 21v20q0 4 5.500 4t5.500-4V21"/><path d="M28.500 31h7v9q0 3-3.500 3t-3.500-3z" fill="#fff" stroke="none"/></g></svg><b>第 2 劑</b><i>驗完就打</i></div><div class="n"><svg class="ic" width="44" height="44" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#4A7391"/><g transform="rotate(45 32 32)" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"><path d="M26 12h12M32 12v9M24 21h16M32 45v10"/><path d="M26.500 21v20q0 4 5.500 4t5.500-4V21"/><path d="M28.500 31h7v9q0 3-3.500 3t-3.500-3z" fill="#fff" stroke="none"/></g></svg><b>第 3 劑</b><i>第 6 個月</i></div><div class="n"><svg class="ic" width="44" height="44" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28.500" fill="#fff" stroke="#B0656A" stroke-width="3"/><path d="M32 13C27 22 20 28 20 37a12 12 0 0 0 24 0c0-9-7-15-12-24z" fill="#B0656A"/><path d="M26 37a6 6 0 0 0 5 6" stroke="#fff" stroke-width="2.500" fill="none" stroke-linecap="round"/></svg><b>抽血</b><i>第 7 個月</i></div></div><p class="no">仍低於 10 mIU/mL：<br>不必再打，<br>回診討論怎麼追蹤。</p></div></div></div></section>
+  <div class="three">
+    <div class="c"><h3>誰要抽血確認？</h3><p>醫護人員、洗腎、免疫力低下，<br>或伴侶是 B 肝帶原者。</p></div>
+    <div class="c"><h3>什麼時候回診？</h3><p>晚打了不必重來，接著打完。<br>沒有抗體，回診討論。</p></div>
+    <div class="c"><h3>打完要注意什麼？</h3><p>先在診所觀察 30 分鐘。<br>喘、臉腫、全身紅疹，<span class="red">立即就醫</span>。</p></div>
+  </div>
+  <p class="src">最後一劑後 1 至 2 個月抽血都可以。資料來源：疾病管制署 B 肝疫苗追加接種說明；美國 CDC 2018。</p>
+  <div class="foot"><div class="addr">高雄市仁武區仁孝路 282 號<span>07-3739496</span><span>v. 2026/12</span></div><div class="qr"><img src="../calc/qr.png" alt=""><span>官方 LINE @muzichengan</span></div></div>
+</section>
+
+<!-- ───────── 疫苗 03 B 型肝炎（安在時 Engerix-B，側欄「B 型肝炎疫苗（2）」） ───────── -->
 <section class="page" data-out="edu-a5-vaccine-hbv">
   <div class="top"><span>木子澄安診所　疫苗衛教</span><span class="no"><b>B 型肝炎</b></span></div>
   <div class="head"><h1>B 型肝炎疫苗（安在時）怎麼打？</h1><p class="lead">打之前先抽血，確認需不需要打。</p></div>
@@ -1721,6 +1751,12 @@ function fitReport(){
       const bottom = Math.max(...[...c.children].map(k=> k.getBoundingClientRect().bottom));
       const limit = r.right > qr.left ? Math.min(foot.top, qr.top) : foot.top;
       return Math.round(limit - bottom);
+    });
+    // 沒有左右欄的版面（B 肝疫苗流程圖）：每段文字量實際範圍，和 QR code 左右重疊的才以 QR code 上緣為限
+    if(!rooms.length) p.querySelectorAll('.three > .c, .src').forEach(t=>{
+      const g = document.createRange(); g.selectNodeContents(t);
+      const r = g.getBoundingClientRect();
+      rooms.push(Math.round((r.right > qr.left ? Math.min(foot.top, qr.top) : foot.top) - r.bottom));
     });
     const room = Math.min(...rooms);
     p.classList.toggle('fit-bad', room < 4);

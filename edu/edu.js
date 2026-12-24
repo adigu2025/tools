@@ -15,6 +15,7 @@ const W = p=> BASE + p;
 // 減重門診的衛教與表單併成一類（初診時衛教、問卷、同意書會一起用到）；檢查的衛教與同意書項目多，分成兩類。
 // 2026/11/23 依 YT 要求重排：減重門診、管藥與麻醉、檢查治療同意書、檢查治療衛教在前；
 // 原「疾病衛教」拆成腸胃疾病、肝膽疾病、其他內科疾病（腎臟與慢性病）；用藥衛教與疫苗衛教合併為「用藥與疫苗」
+// 2026/12/24 「用藥與疫苗」拆回「用藥」「疫苗」兩類
 const EDU_GROUPS = [
   {key:'weight',   label:'減重門診'},
   {key:'ctrl',     label:'管藥與麻醉'},
@@ -23,7 +24,8 @@ const EDU_GROUPS = [
   {key:'gi',       label:'腸胃疾病'},
   {key:'hepato',   label:'肝膽疾病'},
   {key:'internal', label:'其他內科疾病'},
-  {key:'med',      label:'用藥與疫苗'},
+  {key:'med',      label:'用藥'},
+  {key:'vaccine',  label:'疫苗'},
   {key:'wound',   label:'傷口照護'},
   // 2026/11/20 新增：門診衛教時手繪說明用的解剖線稿（A5，不放頁首、頁尾、QR code、LOGO，YT 明講的例外）
   // 2026/11/26 改名「衛教示意圖」並加入肌肉脂肪、腸泌素筆針兩張（key 維持 anatomy）
@@ -122,15 +124,16 @@ const EDU_LIST = [
   ['internal', '慢性病', '高尿酸與痛風',     ICON.drop,     ['img/edu-a5-gout.webp'], 'A5'],
   ['internal', '慢性病', '甲狀腺結節',       ICON.us,       ['img/edu-a5-thyroid-nodule.webp'], 'A5'],
   // 用藥衛教（2026/11/11 新增，A5）：頁首左邊寫「用藥衛教」，右上寫簡短標題，順序：除菌、PPI、降血脂、痔瘡藥膏、痔瘡敷料（2026/11/12 降血脂移到第三個）
-  ['med',    '用藥',     '幽門桿菌除菌治療', ICON.germ,     ['img/edu-a5-hp-eradication.webp'], 'A5'],
-  ['med',    '用藥',     '胃藥 PPI',         ICON.pill,     ['img/edu-a5-ppi.webp'], 'A5'],
-  ['med',    '用藥',     '降血脂藥',         ICON.pill,     ['img/edu-a5-lipid-drugs.webp'], 'A5'],
-  ['med',    '用藥',     '痔瘡藥膏、塞劑與敷料', ICON.pill,     ['img/edu-a5-hemorrhoid-topical.webp'], 'A5'],
-  // 疫苗衛教（2026/11/11 新增，A5）：頁首左邊寫「疫苗衛教」，右上寫簡短標題；2026/11/23 側欄併入「用藥與疫苗」
-  ['med',    '疫苗',     '帶狀疱疹疫苗',     ICON.syringe,  ['img/edu-a5-vaccine-shingrix.webp'], 'A5'],
-  ['med',    '疫苗',     '9 價 HPV 疫苗',    ICON.syringe,  ['img/edu-a5-vaccine-hpv.webp'], 'A5'],
-  ['med',    '疫苗',     'B 型肝炎疫苗',     ICON.syringe,  ['img/edu-a5-vaccine-hbv.webp'], 'A5'],
-  ['med',    '疫苗',     'A 型肝炎疫苗',     ICON.syringe,  ['img/edu-a5-vaccine-hav.webp'], 'A5'],
+  ['med',    '',         '幽門桿菌除菌治療', ICON.germ,     ['img/edu-a5-hp-eradication.webp'], 'A5'],
+  ['med',    '',         '胃藥 PPI',         ICON.pill,     ['img/edu-a5-ppi.webp'], 'A5'],
+  ['med',    '',         '降血脂藥',         ICON.pill,     ['img/edu-a5-lipid-drugs.webp'], 'A5'],
+  ['med',    '',         '痔瘡藥膏、塞劑與敷料', ICON.pill,     ['img/edu-a5-hemorrhoid-topical.webp'], 'A5'],
+  // 疫苗衛教（2026/11/11 新增，A5）：頁首左邊寫「疫苗衛教」，右上寫簡短標題；2026/12/24 側欄獨立成「疫苗」一類，B 肝分（1）接種流程圖、（2）原本的文字版
+  ['vaccine', '',        '帶狀疱疹疫苗',     ICON.syringe,  ['img/edu-a5-vaccine-shingrix.webp'], 'A5'],
+  ['vaccine', '',        '9 價 HPV 疫苗',    ICON.syringe,  ['img/edu-a5-vaccine-hpv.webp'], 'A5'],
+  ['vaccine', '',        'B 型肝炎疫苗（1）', ICON.syringe, ['img/edu-a5-vaccine-hbv-flow.webp'], 'A5'],
+  ['vaccine', '',        'B 型肝炎疫苗（2）', ICON.syringe, ['img/edu-a5-vaccine-hbv.webp'], 'A5'],
+  ['vaccine', '',        'A 型肝炎疫苗',     ICON.syringe,  ['img/edu-a5-vaccine-hav.webp'], 'A5'],
   ['wound',  '',         '傷口處理衛教',     ICON.bandage,  ['img/edu-wound-care-1.webp', 'img/edu-wound-care-2.webp']],
   ['wound',  '',         '頭部傷口衛教',     ICON.head,     ['img/edu-head-injury-1.webp', 'img/edu-head-injury-2.webp']],
   // 衛教示意圖：原圖與產生頁在 edu-src/anatomy.html（node kit/render-images.js anatomy）
