@@ -160,7 +160,7 @@ async function mountIcd(){
     await mountView(host, BASE + 'icd/view.html', {
       css: [BASE + 'icd/dark.css'],
       onRoot: root=>{ ID = root; IB = root.getElementById('i-body'); },
-      scripts: [BASE + 'icd/fields.js', BASE + 'icd/data.js', BASE + 'icd/app.js']
+      scripts: [BASE + 'icd/fields.js', BASE + 'icd/data.js', BASE + 'icd/organs.js', BASE + 'icd/app.js']
     });
   }catch(err){ mountFailed(host, '診斷碼', err); return; }
   host.classList.remove('loading');
@@ -219,7 +219,7 @@ const FOOT_HINT = {
   report: '1 或 2 選擇報告　/ 快速前往',
   weight: 'Esc 回到報告種類',
   checkup: 'Esc 回到報告種類',
-  icd:    '/ 搜尋　↑ ↓ 選擇　點一下複製代碼　Esc 清除',
+  icd:    '/ 搜尋　↑ ↓ 選擇　點一下複製代碼　Esc 回上一層',
   meds:   '/ 搜尋　↑ ↓ 選擇　Enter 複製院內藥碼　點藥碼或健保碼複製　外觀照取自食藥署開放資料',
   edu:    '/ 搜尋　← → 換張　＋ － 縮放　0 整頁　W 寬度（衛教）　F 最大化　放大後可按住拖曳　按「列印」直接跳出列印對話框'
 };
@@ -426,6 +426,8 @@ document.addEventListener('keydown', e=>{
   // 快速前往：臨床計算、製作報告與目錄上的 /（報價與衛教的 / 留給各自的搜尋）
   if(e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e) && (!cover.hidden || main.dataset.view === 'calc' || main.dataset.view === 'weight')){ e.preventDefault(); openJump(); return; }
   if(!cover.hidden){ onCoverKey(e); return; }
+  // 診斷碼：點過的按鈕會隨畫面重畫消失，焦點掉到頁面上，Esc 到不了診斷碼，這裡轉送過去；已在首頁才往下叫出封面
+  if(main.dataset.view === 'icd' && e.key === 'Escape' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && window.ICD_BACK && ICD_BACK()){ e.preventDefault(); return; }
   // Esc 叫出封面：工具自己用掉的 Esc（關預覽、回上一層、清搜尋，都會 preventDefault）、輸入欄位裡的 Esc、最大化中的 Esc 不算
   if(e.key === 'Escape' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e)
      && !document.body.classList.contains('edu-max') && !document.body.classList.contains('q-max')){

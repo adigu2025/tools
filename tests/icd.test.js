@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const {loadGlobals, suite} = require('./load.js');
 const {eq, has, done} = suite('icd.test');
 const {orderCodes, orderNames, build} = require('../icd/build-data.js');
-const F = loadGlobals(['icd/data.js', 'icd/fields.js'], ['ICD_META', 'ICD_COMMON', 'ICD_ALT', 'ICD_ORDERS', 'ICD_SAY', 'ICD_PARTS', 'ICD_MECHS',
+const F = loadGlobals(['icd/data.js', 'icd/fields.js', 'icd/organs.js'], ['ICD_ORGANS', 'ICD_FIG', 'ICD_META', 'ICD_EXTRA', 'icdHome', 'ICD_COMMON', 'ICD_ALT', 'ICD_ORDERS', 'ICD_SAY', 'ICD_PARTS', 'ICD_MECHS',
   'icdParse', 'icdSearch', 'icdDiff', 'icdParent', 'icdNorm', 'icdRow', 'icdHas']);
 const text = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, '../icd/full.bin'))).toString('utf8');
 const lines = text.split('\n').map(l=> l.split('\t'));
@@ -76,6 +76,51 @@ for(const [n] of F.ICD_PARTS) eq('部位「' + n + '」有結果', top('', {part
 for(const [n] of F.ICD_MECHS) eq('機制「' + n + '」有結果', top('', {mech: n}).length > 20, true);
 const use = F.ICD_COMMON.map(r=> F.icdRow(r.c, r.zh + ' ' + (r.of || ''), r.en || '', [{c: r.c}]));
 eq('常用碼每一筆至少落在一個部位或機制', use.filter(r=> !F.ICD_PARTS.concat(F.ICD_MECHS).some(p=> p[1].test(r.c) || p[2].test(r.plain))).map(r=> r.c).join(), '');
+
+/* ── 器官圖：每個器官的代表碼、不該混進來的碼 ── */
+const organ = (n, c)=> F.icdHas(F.ICD_ORGANS, n, c, '');
+const ORGAN_CASES = {
+  '食道': ['C159 K2100 K219 I8511 K2270 R1310 K449', 'K259 K7030 K922'],
+  '胃': ['C169 K259 K2970 K30 K317 B9681 Z8711 K31A0', 'K269 K2980 C170 K315'],
+  '十二指腸': ['C170 K269 K264 K2980 K2990 K317 B9681', 'K259 K2970 C169 K31A0'],
+  '小腸': ['C170 C179 K5000 K5090 A09 A084 K529 K5710', 'K5732 K5140 K580 C189 K640'],
+  '大腸': ['C189 C184 K635 K5732 K5190 K5090 K580 K5900 D126 Z1211 Z86010 A09', 'C181 K5710 K640 K3580'],
+  '闌尾': ['C181 K3580 K37 K389 D121', 'C180 K635'],
+  '直腸與肛門': ['C20 C210 K600 K610 K621 K640 K649 K5120 K594 K625', 'K635 C189'],
+  '肝臟': ['B181 B182 C220 K760 K7460 K743 D1803 Q446 R945 Z944 S36113A', 'K8020 C23 S36122A'],
+  '膽囊': ['C23 K8000 K8020 K810 K824 K915', 'K8050 K831 K8590'],
+  '膽管': ['C221 C240 K8050 K8030 K831 K8301 K743 R17', 'K8020 K824 K760'],
+  '胰臟': ['C250 K8590 K861 Q450 S36200A', 'K831 K8020'],
+  '症狀': ['R109 R1011 R140 R112 R194 R634 K5900 K922 K921 R188', 'K259 K760 J00']
+};
+for(const n in ORGAN_CASES){
+  const [yes, no] = ORGAN_CASES[n].map(s=> s.split(' '));
+  eq('器官「' + n + '」該有的都有', yes.filter(c=> !organ(n, c)).join(), '');
+  eq('器官「' + n + '」不該有的沒有', no.filter(c=> organ(n, c)).join(), '');
+  eq('器官「' + n + '」案例都是官方碼', yes.concat(no).filter(c=> !official.has(c)).join(), '');
+  eq('器官「' + n + '」有常用碼可列', use.some(r=> organ(n, r.c)) || n === '小腸', true);
+}
+eq('消化類常用碼每一筆至少落在一個器官或症狀', F.ICD_COMMON.filter(r=> /食道|胃|腸|肝|膽|胰|腹部/.test(r.g) && !F.ICD_ORGANS.some(o=> o[1].test(r.c))).map(r=> r.c).join(), '');
+eq('圖上的器官都有規則，規則除了症狀都在圖上', F.ICD_ORGANS.map(o=> o[0]).filter(n=> n !== '症狀').sort().join(), Object.keys(F.ICD_FIG.shapes).sort().join());
+eq('器官可以和機制一起縮小', top('', {organ: '膽囊', mech: '結石'}).includes('K8020') && !top('', {organ: '膽囊', mech: '結石'}).includes('C23'), true);
+
+/* ── 首頁分類：順序是院長指定的 ── */
+const home = F.icdHome(F.ICD_COMMON.concat(F.ICD_EXTRA));
+const homeOf = g=> home.find(x=> x.g === g).subs;
+eq('慢性病的小類順序', homeOf('慢性病').map(s=> s.n).join(), '高血壓,高血脂,糖尿病,代謝症候群與肥胖,甲狀腺,其他,腎水腫,腎結石');
+eq('感染的小類順序', homeOf('感染與一般症狀').map(s=> s.n).join(), '泌尿道感染,感冒與流感,發燒,其他');
+for(const [n, c] of Object.entries({'高血壓':'I10', '高血脂':'E781 E7849 E785', '糖尿病':'E1122 E1165 E118 E119 R739', '甲狀腺':'E042 E0789 E079', '其他':'E790 I6529 M1990', '腎水腫':'N1330', '腎結石':'N200'}))
+  eq('慢性病「' + n + '」的碼', homeOf('慢性病').find(s=> s.n === n).rows.map(r=> r.c).join(' '), c);
+eq('代謝症候群排在肥胖前面', homeOf('慢性病').find(s=> s.n === '代謝症候群與肥胖').rows[0].c, 'E8881');
+const homeCodes = home.flatMap(g=> g.subs.flatMap(s=> s.rows.map(r=> r.c)));
+eq('首頁沒有重複的碼', new Set(homeCodes).size, homeCodes.length);
+eq('首頁三類的常用碼一筆都沒漏', F.ICD_COMMON.filter(r=> /慢性病|感染|行政/.test(r.g) && !homeCodes.includes(r.c)).map(r=> r.c).join(), '');
+eq('補充的碼能申報，官方名稱一致', F.ICD_EXTRA.filter(r=> !official.has(r.c) || official.get(r.c)[1] !== r.of || official.get(r.c)[2] !== r.en).map(r=> r.c).join(), '');
+eq('小類的「全部」都查得到東西', home.flatMap(g=> g.subs).filter(s=> s.q && !top(s.q).length).map(s=> s.n).join(), '');
+
+/* ── 搜尋找得到官方檔的每一筆 ── */
+const reach = new Set(rows.flatMap(r=> r.codes.map(x=> x.c)));
+eq('官方檔每一筆都在搜尋範圍', [...official.keys()].filter(c=> !reach.has(c)).length, 0);
 
 /* ── 相近的碼並列 ── */
 eq('標出不同的段落', JSON.stringify(F.icdDiff(['腸躁症，腹瀉型', '腸躁症，便秘型'])), JSON.stringify([[['腸躁症', false], ['，腹瀉型', true]], [['腸躁症', false], ['，便秘型', true]]]));

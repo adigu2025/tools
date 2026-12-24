@@ -224,14 +224,35 @@ async function run(){
   else{
     await tick(200);
     var ie=[].slice.call(ID.querySelectorAll('.i-chip, #i-list, #i-q')).filter(vis),i0=snap(ie);
-    var IS=['part=腹','mech=外傷','side=右側','visit=初期照護','x='];
+    var IS=['organ=胃','organ=大腸','part=腹','mech=外傷','side=右側','visit=初期照護','x='];
     for(var ik=0;ik<IS.length;ik++){ICD_GO(IS[ik]);await tick(300);var im=moved(ie,i0,null);if(im.length)res.push('診斷碼切到「'+IS[ik]+'」：'+im.length+' 個移位 '+im.slice(0,3).join('、'));}
     // 用方向鍵移到清單後，完整碼載入完會重畫清單，游標要留在同一筆；點一下複製的是不加小數點的代碼
     ICD_GO('part=腹');await tick(300);var iq=ID.getElementById('i-q');iq.focus();iq.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
     var if0=ID.activeElement&&ID.activeElement.dataset.copy;iq.dispatchEvent(new Event('input',{bubbles:true}));await tick(400);
     if(!if0||!ID.activeElement||ID.activeElement.dataset.copy!==if0)res.push('診斷碼清單重畫後游標不見（原本在 '+if0+'）');
     var icp='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:function(v){icp=v;return Promise.resolve();}}});
-    ICD_GO('');await tick(100);ID.querySelector('[data-copy=K2100]').click();await tick(50);var inn=ID.querySelector('.i-notice');delete navigator.clipboard;
+    ID.querySelector('.i-shape[data-organ=食道]').dispatchEvent(new MouseEvent('click',{bubbles:true}));await tick(100);ID.querySelector('[data-copy=K2100]').click();await tick(50);var inn=ID.querySelector('.i-notice');delete navigator.clipboard;
+    // 回上一層：按鈕與 Esc 一次退一層，退到首頁後 Esc 才叫出目錄；焦點不在診斷碼裡也要有效
+    var iback=function(){return ID.querySelector('.i-back');},istate=function(){return [].slice.call(ID.querySelectorAll('.i-chip[aria-pressed=true]')).map(function(b){return b.dataset.v;}).concat(iq.value||[]).join('+');};
+    var iwant=function(n,s){if(istate()!==s||!!iback()!==(s!==''))res.push('診斷碼回上一層，'+n+'：應該是「'+s+'」，實際「'+istate()+'」，按鈕'+(iback()?'有':'沒有')+'出現');if(!cv.hidden){res.push('診斷碼回上一層，'+n+'：跑出目錄');esc();}};
+    var ichip=function(v){ID.querySelector('.i-chip[data-v='+v+']').click();},itype=function(v){iq.value=v;iq.dispatchEvent(new Event('input',{bubbles:true}));},il=ID.getElementById('i-list');
+    var igone=function(){if(ID.activeElement)ID.activeElement.blur();};
+    ICD_GO('x=');await tick(100);il.scrollTop=60;var it0=il.scrollTop;
+    ID.querySelector('.i-all[data-q=高血壓]').click();await tick(100);iwant('點高血壓的全部','高血壓');
+    var ibar=ID.querySelector('.i-bar'),igap=function(){return Math.round(ibar.getBoundingClientRect().top-il.getBoundingClientRect().top);};
+    if(igap()!==0||ibar.nextElementSibling.getBoundingClientRect().top<ibar.getBoundingClientRect().bottom)res.push('診斷碼返回列沒有貼齊清單頂端或蓋到標題（差 '+igap()+'）');
+    il.scrollTop=300;if(igap()!==0)res.push('診斷碼捲動後返回列上方露出文字（差 '+igap()+'）');il.scrollTop=0;
+    igone();esc();await tick(100);iwant('高血壓按 Esc','');
+    if(il.scrollTop!==it0)res.push('診斷碼回首頁沒有回到原本捲動的位置（'+it0+' → '+il.scrollTop+'）');
+    ID.querySelector('.i-all[data-q=高血壓]').click();await tick(100);if(iback())iback().click();await tick(100);iwant('高血壓按回上一層','');
+    ichip('胃');ichip('發炎');itype('幽');itype('幽門');await tick(200);iwant('三層','胃+發炎+幽門');
+    igone();esc();await tick(100);iwant('退第 1 層','胃+發炎');
+    if(iback())iback().click();await tick(100);iwant('退第 2 層','胃');
+    igone();esc();await tick(100);iwant('退第 3 層','');
+    ichip('胃');ichip('胃');await tick(100);iwant('再點一次取消','');
+    ichip('胃');ichip('發炎');ID.getElementById('i-clear').click();await tick(100);iwant('清除搜尋直接回首頁','');
+    ICD_GO('organ=胃');await tick(100);igone();esc();await tick(100);iwant('從目錄捷徑進來按 Esc','');
+    igone();esc();await tick(100);if(cv.hidden)res.push('診斷碼首頁按 Esc 沒有叫出目錄');else esc();
     if(icp!=='K2100'||!inn||inn.textContent!=='已複製 K2100')res.push('診斷碼點一下沒有複製 K2100（'+icp+'）');
   }
   return res;

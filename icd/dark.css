@@ -19,7 +19,24 @@
 :host([data-theme="dark"]) .i-chip{border:1px solid var(--line-strong); background:var(--surface); border-radius:999px;}
 :host([data-theme="dark"]) .i-chip:hover{border-color:var(--acc);}
 :host([data-theme="dark"]) .i-chip[aria-pressed="true"]{background:var(--acc); border-color:var(--acc); color:#292724;}
+:host([data-theme="dark"]) .i-chip.none{color:var(--muted); background:transparent;}
+:host([data-theme="dark"]) .i-ink{background:var(--text);}
+:host([data-theme="dark"]) .i-shape{fill:var(--surface); stroke:transparent;}
+:host([data-theme="dark"]) .i-shape.over{fill:var(--acc-soft);}
+:host([data-theme="dark"]) .i-shape.on{fill:var(--acc);}
+:host([data-theme="dark"]) .i-lab{fill:var(--text); stroke:var(--bg);}
+:host([data-theme="dark"]) .i-lab.on{fill:var(--acc-dark);}
+:host([data-theme="dark"]) .i-lab.in.on{fill:var(--bg); stroke:none;}
+:host([data-theme="dark"]) .i-cap{color:var(--muted);}
+:host([data-theme="dark"]) .i-chip.over{border-color:var(--acc); background:var(--acc-soft); color:var(--text);}
+:host([data-theme="dark"]) .i-chip.over[aria-pressed="true"]{background:var(--acc); color:#292724;}
+:host([data-theme="dark"]) .i-bar{background:var(--bg); border-bottom:1px solid var(--line);}
+:host([data-theme="dark"]) .i-back{border:1px solid var(--acc); background:var(--surface); color:var(--acc-dark); border-radius:8px;}
+:host([data-theme="dark"]) .i-back:hover{background:var(--acc-soft);}
 :host([data-theme="dark"]) .i-list h2{color:var(--acc-dark);}
+:host([data-theme="dark"]) .i-subh h3{color:var(--text);}
+:host([data-theme="dark"]) .i-all{border:1px solid var(--line-strong); background:var(--surface); color:var(--acc-dark); border-radius:999px;}
+:host([data-theme="dark"]) .i-all:hover{border-color:var(--acc); background:var(--acc-soft);}
 :host([data-theme="dark"]) .i-near{border:1px solid var(--line); border-radius:10px; background:var(--surface);}
 :host([data-theme="dark"]) .i-item{border:0; border-top:1px solid var(--line); background:transparent;}
 :host([data-theme="dark"]) .i-near > .i-item:first-child{border-top:0;}

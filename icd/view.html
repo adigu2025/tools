@@ -13,7 +13,7 @@
 button{font:inherit; color:inherit;}
 input{font:inherit; color:var(--text);}
 
-/* ── 上方：搜尋、部位與機制、側別與就診別。四排固定佔位，選了按鈕下面的清單不會上下跳 ── */
+/* ── 上方：搜尋與側別就診別、器官、部位、機制。每排固定佔位，選了按鈕下面的清單不會上下跳 ── */
 .i-top{display:grid; gap:8px; padding:12px 18px; border-bottom:1px solid var(--line); background:var(--surface-alt);}
 .i-row{display:flex; align-items:center; gap:10px 14px;}
 .i-search{display:flex; align-items:center; gap:8px; flex:0 1 440px; min-width:0; background:var(--surface); border:1px solid var(--line-strong); border-radius:10px; padding:0 10px;}
@@ -31,12 +31,49 @@ input{font:inherit; color:var(--text);}
 .i-chip:hover{border-color:var(--acc);}
 .i-chip[aria-pressed="true"]{background:var(--acc); border-color:var(--acc); color:#fff;}
 .i-gap{width:14px;}
+/* 選了器官以後，查不到東西的機制改成虛線框（仍可點，位置不變） */
+.i-chip.none{border-style:dashed; color:var(--muted); background:transparent;}
+.i-more{order:1;}
+@media (min-width:1360px){
+  .i-more{order:0;}
+  .i-top{grid-template-columns:minmax(0,1fr) auto;}
+  .i-organ, .i-part, .i-mech{grid-column:1 / -1;}
+  .i-more{grid-column:2; grid-row:1;}
+}
+
+/* ── 器官圖：線稿用遮罩上色，深色模式自動變淺線；可點範圍是疊在上面的 SVG（icd/organs.js） ── */
+.i-main{display:grid; grid-template-columns:clamp(380px,33vw,480px) minmax(0,1fr); min-height:0;}
+.i-map{overflow:auto; padding:14px 6px 14px 18px;}
+.i-fig{position:relative; aspect-ratio:1000 / 930;}
+.i-fig svg{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.i-ink{position:absolute; inset:0; background:var(--text); -webkit-mask-size:100% 100%; mask-size:100% 100%; pointer-events:none;}
+.i-shape{fill:var(--surface); stroke:transparent; stroke-width:2; cursor:pointer; pointer-events:all;}
+.i-shape.thin{stroke-width:26;}
+.i-shape.over{fill:var(--acc-soft);}
+.i-shape.on{fill:var(--acc);}
+.i-lab{font-size:36px; font-weight:600; fill:var(--text); stroke:var(--bg); stroke-width:7px; stroke-linejoin:round; paint-order:stroke; pointer-events:none;}
+.i-lab.on{fill:var(--acc-dark);}
+.i-lab.in.on{fill:var(--bg); stroke:none;}   /* 字在器官裡面：選中後底色是主色，改用底色當字色 */
+.i-cap{font-size:14px; color:var(--muted); margin:8px 0 0; text-align:center;}
+.i-chip.over{border-color:var(--acc); background:var(--acc-soft); color:var(--text);}
+.i-chip.over[aria-pressed="true"]{background:var(--acc); color:#fff;}
 
 /* ── 清單 ── */
-.i-list{overflow:auto; padding:14px 18px 24px;}
+.i-list{overflow:auto; scroll-padding-top:62px; padding:14px 18px 24px;}
+/* 回上一層：捲到哪裡都看得到 */
+.i-bar{position:sticky; top:-14px; z-index:2; margin:-14px -18px 10px; padding:10px 18px; background:var(--bg); border-bottom:1px solid var(--line);}
+.i-back{border:1px solid var(--acc); background:var(--surface); color:var(--acc-dark); border-radius:8px; padding:5px 14px; font-size:15px; font-weight:600; cursor:pointer; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.i-back:hover{background:var(--acc-soft);}
+@media (pointer:coarse){.i-back{min-height:44px;}}
 .i-list h2{font-size:16px; line-height:1.4; margin:0 0 6px; color:var(--acc-dark); break-after:avoid;}
 .i-home{columns:340px; column-gap:22px;}
 .i-g{margin:0 0 18px;}
+.i-sub{margin:0 0 12px; break-inside:avoid;}
+.i-subh{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 4px;}
+.i-subh h3{font-size:15px; line-height:1.4; font-weight:600; margin:0; color:var(--text);}
+.i-all{border:1px solid var(--line-strong); background:var(--surface); color:var(--acc-dark); border-radius:999px; padding:2px 12px; font-size:14px; min-height:28px;}
+.i-all:hover{border-color:var(--acc); background:var(--acc-soft);}
+@media (pointer:coarse){.i-all{min-height:44px; padding:2px 18px;}}
 .i-res{max-width:1100px; margin:0 0 20px;}
 /* 相近的碼（前三碼相同）框在一起，不同的地方加粗 */
 .i-near{border:1px solid var(--line); border-radius:10px; background:var(--surface); margin:0 0 6px; overflow:hidden; break-inside:avoid;}
@@ -70,7 +107,11 @@ button:focus-visible{outline:2px solid var(--acc); outline-offset:-2px;}
   .i-status{display:none;}
   .i-status.warn{display:block;}
   .i-chip{padding:6px 12px;}
+  .i-main{grid-template-columns:minmax(0,1fr);}
+  .i-lab{font-size:38px;}
+  .i-map{padding:0; margin:0 auto 18px; max-width:460px; overflow:visible;}
   .i-list{padding:12px 12px 24px;}
+  .i-bar{top:-12px; margin:-12px -12px 10px; padding:8px 12px;}
   .i-item{padding:9px 12px;}
   .i-visit{padding:7px 12px;}
 }
@@ -82,10 +123,14 @@ button:focus-visible{outline:2px solid var(--acc); outline-offset:-2px;}
       <button type="button" class="i-btn off" id="i-clear">清除搜尋</button>
       <div class="i-status" id="i-status" aria-live="polite"></div>
     </div>
-    <div class="i-chips" id="i-part" role="group" aria-label="部位"></div>
-    <div class="i-chips" id="i-mech" role="group" aria-label="病變機制"></div>
-    <div class="i-chips" id="i-more" role="group" aria-label="側別與就診別"></div>
+    <div class="i-chips i-more" id="i-more" role="group" aria-label="側別與就診別"></div>
+    <div class="i-chips i-organ" id="i-organ" role="group" aria-label="消化器官"></div>
+    <div class="i-chips i-part" id="i-part" role="group" aria-label="部位"></div>
+    <div class="i-chips i-mech" id="i-mech" role="group" aria-label="病變機制"></div>
   </div>
-  <div class="i-list" id="i-list"></div>
-  <span id="i-hint" hidden>可輸入中文、英文、診斷碼或醫令代號。向下鍵移到清單，Esc 清除</span>
+  <div class="i-main" id="i-main">
+    <div class="i-map" id="i-map"></div>
+    <div class="i-list" id="i-list"></div>
+  </div>
+  <span id="i-hint" hidden>可輸入中文、英文、診斷碼或醫令代號。向下鍵移到清單，Esc 回上一層</span>
 </div>

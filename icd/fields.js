@@ -67,6 +67,23 @@ const ICD_PARTS = [
   ['皮膚', /^(L|B0[0-9]|B35|C4[34]|D2[23]|B86)/, /皮膚|皮炎|疹|癬|疣|指甲|毛囊|蜂窩|壓迫性潰瘍|痤瘡|頭皮/],
   ['全身', /^(E1|E[2-8]|D[5-8]|A[34]|B2|I1|R[56]|R7|Z)/, /糖尿病|貧血|敗血|過敏/]
 ];
+/* 器官圖用：只看代碼，不看名稱（名稱的「胃」會把「十二指腸及胃」一起帶進來）。同一個碼可以屬於好幾個器官。
+   大腸不分段：官方碼只有腫瘤與外傷依升、橫、降結腸分，瘜肉、憩室、發炎都不分 */
+const ICD_NONE = /(?!)/;
+const ICD_ORGANS = [
+  ['食道', /^(C15|C49A1|D001|D130|I85|K2[0-3]|K44|K943|Q39|R13|S112|S2781|T181)/, ICD_NONE],
+  ['胃', /^(B9681|C16|C49A2|C7A092|D002|D131|D371|D3A092|K25|K27|K28|K29[0-79]|K30|K31[0-46-9A]|K94[2]|K95|Q40[023]|S363|T182|Z8711|Z903)/, ICD_NONE],
+  ['十二指腸', /^(B9681|C170|C7A010|D132|D3A010|K26|K27|K29[89]|K31[5-9]|Q410|S364.0|Z8711)/, ICD_NONE],
+  ['小腸', /^(A0|C17|C49A3|C784|C7A01|D133|D372|D3A01|K50[089]|K52|K55|K56|K57[014589]|K599|K63|K90|K941|Q41|S364|T183)/, ICD_NONE],
+  ['大腸', /^(A0|C18[^1]|C19|C49A4|C785|C7A02[^06]|D01[01]|D12[02-7]|D374|D3A02[^06]|K50[189]|K51|K52|K55|K56|K57[234589]|K58|K59|K63|K94[01]|Q42|Q43|R970|S365|T184|Z1211|Z800|Z8503|Z8601)/, ICD_NONE],
+  ['闌尾', /^(C181|C7A020|D121|D373|D3A020|K3[5-8])/, ICD_NONE],
+  ['直腸與肛門', /^(C19|C20|C21|C49A5|C785|C7A026|D01[1-3]|D12[7-9]|D375|D3A026|K51[23]|K594|K6[0-2]|K64|Q42[0-3]|Q43[56]|S366|T185)/, ICD_NONE],
+  ['肝臟', /^(A064|B1[5-9]|C22|C787|C7B02|D015|D134|D1803|D376|I81|I820|K7[0-7]|Q44[67]|R1[678]|R7989|R799|R932|R945|R978|S3611|Z944)/, ICD_NONE],
+  ['膽囊', /^(C23|D135|D376|K80[012678]|K8[127]|K915|Q44[01]|R932|S3612)/, ICD_NONE],
+  ['膽管', /^(C221|C24|D135|D376|K74[345]|K80[3-8]|K83|K87|Q44[2-5]|R17|R932|S3613)/, ICD_NONE],
+  ['胰臟', /^(C25|D136|D137|E16[3489]|K8[5-7]|Q45[0-3]|S362|Z9041)/, ICD_NONE],
+  ['症狀', /^(K590|K591|K92[0-2]|R1[0-9]|R63[0-5])/, ICD_NONE]
+];
 const ICD_MECHS = [
   ['發炎', /^(K5[0-2]|K29)/, /炎(?!球菌)/],
   ['感染', /^(A|B|J0|J1|J2[0-2])/, /感染|膿|病毒|桿菌|球菌|寄生蟲|蜂窩|結核/],
@@ -127,8 +144,9 @@ function icdParse(text){
   return out;
 }
 
-/* ── 搜尋 ── f = {part, mech, side, visit}，空字串＝不限 ── */
+/* ── 搜尋 ── f = {organ, part, mech, side, visit}，空字串＝不限 ── */
 function icdFilter(row, f){
+  if(f.organ && !icdHas(ICD_ORGANS, f.organ, row.c, row.plain)) return false;
   if(f.part && !icdHas(ICD_PARTS, f.part, row.c, row.plain)) return false;
   if(f.mech && !icdHas(ICD_MECHS, f.mech, row.c, row.plain)) return false;
   if(f.side && row.hay.indexOf(f.side) < 0) return false;
@@ -191,4 +209,42 @@ function icdDiff(names){
   const same = x=> segs.every(s=> s.includes(x));
   const none = !segs[0].some(same);
   return segs.map(s=> s.map(x=> [x, !none && !same(x)]));
+}
+
+/* ── 首頁的分類 ── 順序照這裡寫的列；[小類, 代碼規則, 「全部」要帶入的搜尋字]。
+   「其他」收同一大類裡沒有歸到小類的碼，所以診所攻略新增常用碼時不會漏掉。
+   ICD_EXTRA：首頁要有、但診所攻略沒有的碼；診所攻略補上之後以診所攻略為準。 */
+const ICD_EXTRA = [
+  {c: 'N200', g: '慢性病', zh: '腎結石', en: 'Calculus of kidney', of: '腎結石'}
+];
+const ICD_HOME = [
+  ['慢性病', [
+    ['高血壓', /^I1[0-6]/, '高血壓'],
+    ['高血脂', /^E78/, '高血脂'],
+    ['糖尿病', /^(E1[0-3]|R73)/, '糖尿病'],
+    ['代謝症候群與肥胖', /^(E888|E66)/, '肥胖'],
+    ['甲狀腺', /^E0[0-7]/, '甲狀腺'],
+    ['其他', null, ''],
+    ['腎水腫', /^N13/, '腎水腫'],
+    ['腎結石', /^N20/, '腎結石']
+  ]],
+  ['感染與一般症狀', [
+    ['泌尿道感染', /^(N390|N30|N10)/, '泌尿道感染'],
+    ['感冒與流感', /^(J0|J1[01]|R05)/, '感冒'],
+    ['發燒', /^R50/, '發燒'],
+    ['其他', null, '']
+  ]],
+  ['行政與健檢', [['', null, '']]]
+];
+/* 回傳 [{g, subs:[{n, q, rows}]}]，沒有碼的小類不列 */
+function icdHome(list){
+  const groups = ICD_HOME.map(([g, subs])=> ({g, subs: subs.map(([n, re, q])=> ({n, re, q, rows: []}))}));
+  const mine = list.filter(r=> groups.some(x=> x.g === r.g)).sort((a, b)=> a.c < b.c ? -1 : 1);
+  for(const r of mine){
+    const hit = groups.flatMap(x=> x.subs).find(s=> s.re && s.re.test(r.c));
+    (hit || groups.find(x=> x.g === r.g).subs.find(s=> !s.re)).rows.push(r);
+  }
+  // 小類名稱寫在前面的病先列：代謝症候群在肥胖之前（其餘照代碼順序）
+  for(const s of groups.flatMap(x=> x.subs)) if(s.n === '代謝症候群與肥胖') s.rows.sort((a, b)=> /^E888/.test(b.c) - /^E888/.test(a.c));
+  return groups.map(x=> ({g: x.g, subs: x.subs.filter(s=> s.rows.length)}));
 }
