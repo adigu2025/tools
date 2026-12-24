@@ -232,6 +232,9 @@ async function run(){
     if(!if0||!ID.activeElement||ID.activeElement.dataset.copy!==if0)res.push('診斷碼清單重畫後游標不見（原本在 '+if0+'）');
     var icp='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:function(v){icp=v;return Promise.resolve();}}});
     ID.querySelector('.i-shape[data-organ=食道]').dispatchEvent(new MouseEvent('click',{bubbles:true}));await tick(100);ID.querySelector('[data-copy=K2100]').click();await tick(50);var inn=ID.querySelector('.i-notice');delete navigator.clipboard;
+    // 選器官：小標題照院長指定的順序，常用碼與完整碼各一組
+    ICD_GO('organ=大腸');await tick(400);var ih=[].slice.call(ID.querySelectorAll('#i-list section')).map(function(s){return [].slice.call(s.querySelectorAll('h3')).map(function(h){return h.textContent.replace(/ .*/,'');}).join();});
+    if(ih[0]!=='常見疾病,功能性問題,良性腫瘤與息肉,惡性腫瘤,病史與篩檢'||(ih[1]||'').indexOf('其他疾病,功能性問題,良性腫瘤與息肉,惡性腫瘤')!==0)res.push('診斷碼「大腸」小標題順序不對：'+ih.join(' ｜ '));
     // 回上一層：按鈕與 Esc 一次退一層，退到首頁後 Esc 才叫出目錄；焦點不在診斷碼裡也要有效
     var iback=function(){return ID.querySelector('.i-back');},istate=function(){return [].slice.call(ID.querySelectorAll('.i-chip[aria-pressed=true]')).map(function(b){return b.dataset.v;}).concat(iq.value||[]).join('+');};
     var iwant=function(n,s){if(istate()!==s||!!iback()!==(s!==''))res.push('診斷碼回上一層，'+n+'：應該是「'+s+'」，實際「'+istate()+'」，按鈕'+(iback()?'有':'沒有')+'出現');if(!cv.hidden){res.push('診斷碼回上一層，'+n+'：跑出目錄');esc();}};

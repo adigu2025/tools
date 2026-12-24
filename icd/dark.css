@@ -37,6 +37,7 @@
 :host([data-theme="dark"]) .i-subh h3{color:var(--text);}
 :host([data-theme="dark"]) .i-all{border:1px solid var(--line-strong); background:var(--surface); color:var(--acc-dark); border-radius:999px;}
 :host([data-theme="dark"]) .i-all:hover{border-color:var(--acc); background:var(--acc-soft);}
+:host([data-theme="dark"]) .i-kind{color:var(--text);}
 :host([data-theme="dark"]) .i-near{border:1px solid var(--line); border-radius:10px; background:var(--surface);}
 :host([data-theme="dark"]) .i-item{border:0; border-top:1px solid var(--line); background:transparent;}
 :host([data-theme="dark"]) .i-near > .i-item:first-child{border-top:0;}

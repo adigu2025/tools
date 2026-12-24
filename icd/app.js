@@ -5,7 +5,7 @@
    完整碼 full.bin 第一次搜尋時才載入（瀏覽器內解壓縮）；載入失敗時常用碼照樣能查。
    點一下複製代碼，不加小數點。不替醫師預選：Enter 不複製，相近的碼並列、不同處加粗。不輸入也不儲存病人資料。 */
 (function(){
-  var MAX = 200;
+  var MAX = 200, MAX_ORGAN = 400;   // 選了器官要全列：腫瘤排在後面，截斷就看不到
   var $ = function(id){ return ID.getElementById(id); };
   var q = $('i-q'), listEl = $('i-list'), statusEl = $('i-status');
   var f = {organ: '', part: '', mech: '', side: '', visit: ''};
@@ -174,8 +174,11 @@
       box.appendChild(near); i = j;
     }
   }
-  function section(cls, title, rows, detail){
-    var s = el('section', cls); s.appendChild(el('h2', '', title)); fill(s, rows, detail); return s;
+  function section(cls, title, rows, detail, kinds){
+    var s = el('section', cls); s.appendChild(el('h2', '', title));
+    if(!kinds) fill(s, rows, detail);
+    else kinds.forEach(function(k){ s.appendChild(el('h3', 'i-kind', k.n + ' ' + k.rows.length + ' 筆')); fill(s, k.rows, detail); });
+    return s;
   }
   function source(){
     return el('p', 'i-src', '資料來源：衛生福利部中央健康保險署「2023 年版 ICD-10-CM」，健保自 2025-01-01 起依就醫日期適用（data.gov.tw/dataset/177507，政府資料開放授權條款第 1 版）。常用碼取自診所攻略，' + ICD_META.day + ' 快照。');
@@ -238,12 +241,13 @@
     if(parent && !byCode.has(parent)) out.appendChild(el('p', 'i-tip', parent + ' 是分類碼，不能申報，請選下面的細項。'));
     var mine = icdSearch(common, text, f).filter(function(r){ return !used.has(r.c); });
     mine.forEach(function(r){ used.add(r.c); }); total += mine.length;
-    if(mine.length) out.appendChild(section('i-res', (f.organ ? f.organ + '：' : '') + '常用碼 ' + mine.length + ' 筆', mine, true));
+    if(mine.length) out.appendChild(section('i-res', (f.organ ? f.organ + '：' : '') + '常用碼 ' + mine.length + ' 筆', mine, true, f.organ && icdKinds(mine, f.organ, true)));
     if(full){
       var rest = icdSearch(full, text, f).filter(function(r){ return r.codes.length > 1 || !used.has(r.c); });
       total += rest.length;
+      var max = f.organ ? MAX_ORGAN : MAX;
       if(rest.length){
-        out.appendChild(section('i-res', '完整碼 ' + rest.length + ' 筆' + (rest.length > MAX ? '，先列前 ' + MAX + ' 筆，請加搜尋字或選按鈕縮小範圍' : ''), rest.slice(0, MAX), true));
+        out.appendChild(section('i-res', '完整碼 ' + rest.length + ' 筆' + (rest.length > max ? '，先列前 ' + max + ' 筆，請加搜尋字或選按鈕縮小範圍' : ''), rest.slice(0, max), true, f.organ && icdKinds(rest.slice(0, max), f.organ, false)));
       }
     }
     if(!total && (full || failed)) out.appendChild(el('p', 'i-none', '查不到符合的診斷碼。換個說法，或用空格分開部位與病名，例如「右 踝 扭傷」。'));

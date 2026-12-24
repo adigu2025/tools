@@ -248,3 +248,23 @@ function icdHome(list){
   for(const s of groups.flatMap(x=> x.subs)) if(s.n === '代謝症候群與肥胖') s.rows.sort((a, b)=> /^E888/.test(b.c) - /^E888/.test(a.c));
   return groups.map(x=> ({g: x.g, subs: x.subs.filter(s=> s.rows.length)}));
 }
+
+/* ── 選了器官之後的分類 ── 順序是院長指定的：常見疾病、功能性問題、良性腫瘤、惡性腫瘤，其餘接在後面。
+   規則由上往下比對，都不符的歸第一類。功能性包含蠕動障礙（賁門鬆弛不能、胃輕癱）；毒性巨結腸症 K593 不算。
+   R180 是惡性腹水。Q446 肝囊腫是門診常見的病，不歸先天。 */
+const ICD_KINDS = [
+  ['功能性問題', /^(K22[04]|K30|K313|K3184|K58|K59(?!3)|K834)/],
+  ['良性腫瘤與息肉', /^(D1|D3A|K228[12]|K317|K514|K62[01]|K635)/],
+  ['惡性腫瘤', /^(C|R180)/],
+  ['原位癌與性質未定的腫瘤', /^(D0|D3[7-9]|D4)/],
+  ['病史與篩檢', /^Z(?!9)/],
+  ['外傷、先天與術後', /^(S|T|Q(?!446)|K9[145]|Z9)/]
+];
+/* 回傳 [{n, rows}]，沒有碼的類別不列；類別內維持傳進來的順序，只把前三碼相同的
+   收在一起、照代碼排（畫面上框成一組並列）。mine＝常用碼 */
+function icdKinds(list, organ, mine){
+  const out = [[(mine ? '常見' : '其他') + (organ === '症狀' ? '症狀' : '疾病'), null]].concat(ICD_KINDS).map(([n, re])=> ({n, re, rows: []}));
+  for(const r of list) (out.find(k=> k.re && k.re.test(r.c)) || out[0]).rows.push(r);
+  const near = rs=>{ const m = new Map(); for(const r of rs){ const k = r.c.slice(0, 3); m.has(k) ? m.get(k).push(r) : m.set(k, [r]); } return [...m.values()].flatMap(a=> a.sort((x, y)=> x.c < y.c ? -1 : 1)); };
+  return out.filter(k=> k.rows.length).map(k=> ({n: k.n, rows: near(k.rows)}));
+}

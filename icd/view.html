@@ -75,6 +75,8 @@ input{font:inherit; color:var(--text);}
 .i-all:hover{border-color:var(--acc); background:var(--acc-soft);}
 @media (pointer:coarse){.i-all{min-height:44px; padding:2px 18px;}}
 .i-res{max-width:1100px; margin:0 0 20px;}
+.i-kind{margin:14px 0 6px; font-size:15px; font-weight:600; line-height:1.4; color:var(--text); break-after:avoid;}
+.i-res h2 + .i-kind{margin-top:0;}
 /* 相近的碼（前三碼相同）框在一起，不同的地方加粗 */
 .i-near{border:1px solid var(--line); border-radius:10px; background:var(--surface); margin:0 0 6px; overflow:hidden; break-inside:avoid;}
 .i-item{display:grid; grid-template-columns:5.4em minmax(0,1fr); gap:0 10px; align-items:baseline; width:100%; margin:0; padding:6px 12px; border:0; border-top:1px solid var(--line); background:transparent; text-align:left;}
