@@ -173,6 +173,25 @@ function icdIsClass(row, f){
   const r = own ? own.slice(1) : ICD_RULES[f.mech];
   return r ? r[0].test(row.c) || r[1].test(row.plain) : icdHas(ICD_MECHS, f.mech, row.c, row.plain);
 }
+/* ── 回上一層 ── 照階層退，不照點過的順序（院長指定：Esc 不是倒退鍵，換過幾個器官都一樣）。
+   階層固定是部位 → 分類 → 細分，換同一層的值不會多一層；搜尋字自成一層，位置看它是先打還是後打。
+   icdPath 由上一次的階層與現在的條件算出新的階層，icdUp 去掉最後一層 */
+const ICD_LAYERS = {place: ['organ', 'part'], mech: ['mech'], fine: ['mark', 'side', 'visit'], q: ['q']};
+function icdPath(prev, s){
+  const has = l=> ICD_LAYERS[l].some(k=> s[k]), fixed = ['place', 'mech', 'fine'], path = prev.filter(has);
+  fixed.concat('q').forEach(l=>{
+    if(!has(l) || path.includes(l)) return;
+    const at = l === 'q' ? -1 : path.findIndex(x=> fixed.indexOf(x) > fixed.indexOf(l));
+    path.splice(at < 0 ? path.length : at, 0, l);
+  });
+  return path;
+}
+function icdUp(path, s){
+  const up = Object.assign({}, s);
+  (ICD_LAYERS[path[path.length - 1]] || []).forEach(k=>{ up[k] = ''; });
+  return up;
+}
+
 /* ── 細分 ── 清單太長時再切一刀。只列真的能把目前結果切開的，所以每個部位、分類看到的不一樣 */
 const ICD_MARKS = [
   ['急性', /急性/], ['慢性', /慢性/], ['出血', /出血/], ['穿孔', /穿孔/], ['阻塞', /阻塞/], ['膿瘍', /膿瘍/],

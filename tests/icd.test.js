@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const {loadGlobals, suite} = require('./load.js');
 const {eq, has, done} = suite('icd.test');
 const {orderCodes, orderNames, build} = require('../icd/build-data.js');
-const F = loadGlobals(['icd/data.js', 'icd/fields.js', 'icd/organs.js'], ['ICD_ORGANS', 'ICD_FIG', 'ICD_META', 'ICD_EXTRA', 'icdHome', 'icdKinds', 'icdNear', 'ICD_COMMON', 'ICD_ALT', 'ICD_ORDERS', 'ICD_SAY', 'ICD_PARTS', 'ICD_MECHS',
+const F = loadGlobals(['icd/data.js', 'icd/fields.js', 'icd/organs.js'], ['icdPath', 'icdUp', 'ICD_ORGANS', 'ICD_FIG', 'ICD_META', 'ICD_EXTRA', 'icdHome', 'icdKinds', 'icdNear', 'ICD_COMMON', 'ICD_ALT', 'ICD_ORDERS', 'ICD_SAY', 'ICD_PARTS', 'ICD_MECHS',
   'ICD_CLASSES', 'icdClasses', 'icdRefines', 'icdFilter', 'icdParse', 'icdSearch', 'icdDiff', 'icdParent', 'icdNorm', 'icdRow', 'icdHas']);
 const text = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, '../icd/full.bin'))).toString('utf8');
 const lines = text.split('\n').map(l=> l.split('\t'));
@@ -183,4 +183,20 @@ eq('官方檔每一筆都在搜尋範圍', [...official.keys()].filter(c=> !reac
 /* ── 相近的碼並列 ── */
 eq('標出不同的段落', JSON.stringify(F.icdDiff(['腸躁症，腹瀉型', '腸躁症，便秘型'])), JSON.stringify([[['腸躁症', false], ['，腹瀉型', true]], [['腸躁症', false], ['，便秘型', true]]]));
 eq('完全不同就不標', JSON.stringify(F.icdDiff(['胃炎', '腸炎'])), '[[["胃炎",false]],[["腸炎",false]]]');
+/* ── 回上一層：照階層退，不照點過的順序 ── 一串操作後，每按一次 Esc 剩下什麼 */
+const walk = (...steps)=>{
+  let s = {q:'', organ:'', part:'', mech:'', mark:'', side:'', visit:''}, path = [];
+  steps.forEach(x=>{ s = Object.assign({}, s, x); path = F.icdPath(path, s); });
+  const out = [];
+  while(path.length){ s = F.icdUp(path, s); path = F.icdPath(path, s); out.push(['organ', 'part', 'mech', 'mark', 'side', 'visit', 'q'].map(k=> s[k]).filter(Boolean).join('+')); }
+  return out.join(' > ');
+};
+eq('Esc：換過器官不會退回前一個', walk({organ:'膀胱'}, {mech:'感染'}, {organ:'大腸', mech:''}, {mech:'腫瘤'}), '大腸 > ');
+eq('Esc：換過分類不會退回前一個', walk({organ:'胃'}, {mech:'發炎'}, {mech:'潰瘍'}), '胃 > ');
+eq('Esc：器官換成部位仍是同一層', walk({organ:'胃'}, {organ:'', part:'上肢'}), '');
+eq('Esc：先選分類再選部位，先退分類', walk({mech:'外傷'}, {part:'上肢'}), '上肢 > ');
+eq('Esc：細分不論選幾個都算一層', walk({part:'上肢'}, {mech:'骨折'}, {mark:'肩'}, {side:'右側'}, {visit:'初期照護'}), '上肢+骨折 > 上肢 > ');
+eq('Esc：後加的搜尋字先退', walk({organ:'胃'}, {mech:'發炎'}, {q:'幽'}, {q:'幽門'}), '胃+發炎 > 胃 > ');
+eq('Esc：先搜尋再選按鈕，先退按鈕', walk({q:'癌'}, {organ:'胃'}), '癌 > ');
+eq('Esc：首頁沒有上一層', walk({organ:'胃'}, {organ:''}), '');
 if(done()) process.exit(1);

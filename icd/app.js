@@ -1,6 +1,6 @@
 /* ICD-10（工作台第 6 個分頁，Alt+6）。畫面在 icd/view.html，由 hub.js 的 mountIcd 裝進 shadow root；
    ID 是 shadow root、IB 是 .i-body。搜尋與分類規則在 fields.js，常用碼與醫令代號在 data.js（build-data.js 產生）。
-   左邊選部位（器官圖加「部位」按鈕，手機是一排按鈕），右邊上方出現那個部位專屬的分類，再往下是細分，逐步縮小範圍。
+   左邊點器官圖；右邊上方是分類，下面隔開的一列是部位（手機的器官也在這一列）。選了部位，分類就換成那個部位專屬的，再往下是細分。
    滑過圖只標亮、不展開。線稿與可點範圍由 build-organs.js 產生。分類規則在 fields.js 的 ICD_CLASSES、ICD_MARKS。
    沒有搜尋字也沒選按鈕：器官圖加上消化以外的常用碼（消化的點器官就有）。有搜尋或選按鈕：醫令代號、常用碼、完整碼三區。
    完整碼 full.bin 第一次搜尋時才載入（瀏覽器內解壓縮）；載入失敗時常用碼照樣能查。
@@ -23,26 +23,24 @@
 
   function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
 
-  /* ── 回上一層 ── 每點一次按鈕、每次搜尋（連續打字算一次）是一層，past 是走過的各層，首頁是最底層。
-     每次改變條件後呼叫 step()；退回去時連捲動位置一起還原 */
-  var KEYS = ['organ', 'part', 'mech', 'mark', 'side', 'visit'], past = [], cur = snap(), typing = false;
-  function snap(){ var s = {q: q.value.trim(), top: 0}; KEYS.forEach(function(k){ s[k] = f[k]; }); return s; }
-  function same(a, b){ return a.q === b.q && KEYS.every(function(k){ return a[k] === b[k]; }); }
-  function stateName(s){ return KEYS.map(function(k){ return s[k]; }).concat(s.q).filter(Boolean).join(' › ') || '首頁'; }
-  function step(typed){
-    var now = snap(), last = past[past.length - 1];
-    if(same(now, cur)) return;
-    cur.top = listEl.scrollTop;
-    if(stateName(now) === '首頁') past = [];
-    else if(last && same(now, last)) past.pop();
-    else if(!(typed && typing)) past.push(cur);
-    typing = !!typed && past.length > 0; cur = now;
+  /* ── 回上一層 ── 階層規則在 fields.js 的 icdPath。path 是目前的階層，空的就是首頁。
+     每次改變條件後呼叫 step()；tops 記每一層離開時的捲動位置，退回去時還原，回到首頁就重新記 */
+  var KEYS = ['organ', 'part', 'mech', 'mark', 'side', 'visit'], path = [], cur = snap(), tops = {};
+  function snap(){ var s = {q: q.value.trim()}; KEYS.forEach(function(k){ s[k] = f[k]; }); return s; }
+  function layerText(s, p){ return p.map(function(l){ return ICD_LAYERS[l].map(function(k){ return s[k]; }).filter(Boolean).join(' › '); }); }
+  function topKey(){ return path.map(function(l, i){ return l + '=' + layerText(cur, path)[i]; }).join('|'); }
+  function step(){
+    var now = snap();
+    if(now.q === cur.q && KEYS.every(function(k){ return now[k] === cur[k]; })) return;
+    if(!path.length) tops = {};
+    tops[topKey()] = listEl.scrollTop;
+    path = icdPath(path, now); cur = now; failed = '';   // 完整碼載入失敗過：換條件時再試一次
   }
   function back(){
-    if(!past.length) return false;
-    clearTimeout(timer);
-    var s = past.pop(); q.value = s.q; KEYS.forEach(function(k){ f[k] = s[k]; });
-    cur = s; typing = false; render(); listEl.scrollTop = s.top; focusQ();
+    if(!path.length) return false;
+    step();
+    var s = icdUp(path, cur); q.value = s.q; KEYS.forEach(function(k){ f[k] = s[k]; });
+    step(); render(); listEl.scrollTop = tops[topKey()] || 0; focusQ();
     return true;
   }
   // 觸控裝置不搶焦點，免得跳出鍵盤
@@ -98,15 +96,18 @@
       var t = {organ: f.organ, part: f.part, mech: f.mech, mark: f.mark, side: f.side, visit: f.visit}; t[b.dataset.key] = b.dataset.v;
       number(b, rows && full ? rows.filter(function(r){ return icdFilter(r, t); }).length : null);
     });
-    var now = stateName(snap()), prev = past.length ? stateName(past[past.length - 1]) : '';
-    $('i-back').classList.toggle('off', !prev); $('i-back').title = prev ? '回到「' + prev + '」' : '';
-    $('i-crumb').textContent = now === '首頁' ? '常用診斷碼' : now;
+    var at = layerText(cur, path);
+    $('i-back').classList.toggle('off', !at.length); $('i-back').title = at.length ? '回到「' + (at.slice(0, -1).join(' › ') || '首頁') + '」' : '';
+    $('i-crumb').textContent = at.join(' › ') || '常用診斷碼';
     syncChips();
+    // 手機的按鈕是一排左右滑：已選的部位要在畫面內
+    var row = $('i-places'), on = narrow.matches && row.querySelector('.i-chip[aria-pressed="true"]');
+    if(on){ var a = on.getBoundingClientRect(), r = row.getBoundingClientRect(); if(a.left < r.left || a.right > r.right) row.scrollLeft += a.left - r.left - (r.width - a.width) / 2; }
   }
 
   /* ── 器官圖 ── 文字位置是線稿的座標；細小的器官（thin）把可點範圍加寬 */
   // 泌尿系統的名稱置中（MID），放在左右兩側的中間
-  var MID = 1365, LABELS = {'食道': [248, 92], '胃': [328, 262], '十二指腸': [62, 530], '小腸': [780, 300], '大腸': [757, 203], '闌尾': [630, 512], '直腸與肛門': [835, 558], '肝臟': [165, 792], '膽囊': [562, 865], '膽管': [782, 738], '胰臟': [920, 932], '腎臟': [MID, 236], '輸尿管': [MID, 450], '膀胱': [MID, 660], '攝護腺': [MID, 846]};
+  var MID = 1365, LABELS = {'食道': [248, 92], '胃': [328, 262], '十二指腸': [62, 530], '小腸': [780, 300], '大腸': [762, 211], '闌尾': [630, 512], '直腸與肛門': [835, 558], '肝臟': [165, 792], '膽囊': [562, 865], '膽管': [782, 738], '胰臟': [920, 932], '腎臟': [MID, 236], '輸尿管': [MID, 450], '膀胱': [MID, 660], '攝護腺': [MID, 846]};
   var mapEl = $('i-map'), narrow = window.matchMedia('(max-width:900px)');
   (function(){
     var NS = 'http://www.w3.org/2000/svg', fig = el('div', 'i-fig'), svg = document.createElementNS(NS, 'svg'), ink = el('div', 'i-ink'), top = document.createElementNS(NS, 'svg');
@@ -123,7 +124,9 @@
       // 名稱也能點：膽管、輸尿管這類細小的器官不好點，範圍比字大一圈。鍵盤與報讀走器官本身，這裡不重複
       var h = document.createElementNS(NS, 'rect'), at = LABELS[n]; h.setAttribute('class', 'i-hit'); h.dataset.organ = n;
       h.setAttribute('x', at[0] - 14 - (at[0] === MID ? n.length * 19 : 0)); h.setAttribute('y', at[1] - 46); h.setAttribute('width', n.length * 38 + 28); h.setAttribute('height', 66);
-      top.appendChild(h); top.appendChild(t);
+      // 滑過時的底線另外畫一條：text-decoration 會先畫線再畫字，線被字的描邊啃成碎片，看起來像殘影
+      var u = document.createElementNS(NS, 'line'); u.setAttribute('class', t.getAttribute('class').replace('i-lab', 'i-under')); u.dataset.organ = n;
+      top.appendChild(h); top.appendChild(t); top.appendChild(u);
     });
     function thin(n){ return n === '闌尾' ? 2 : n === '膽管' || n === '輸尿管' ? 1 : 0; }
     fig.appendChild(svg); fig.appendChild(ink); fig.appendChild(top); mapEl.appendChild(fig);
@@ -135,7 +138,15 @@
     });
   })();
   // 圖與按鈕互相標亮
+  var overNow = '';
   function over(n){
+    if(n === overNow) return;
+    overNow = n;
+    var t = n && mapEl.querySelector('.i-lab[data-organ="' + n + '"]');
+    if(t){   // 字級隨畫面寬度變，底線的位置滑過時才量
+      var r = t.getBBox(), u = mapEl.querySelector('.i-under[data-organ="' + n + '"]'), y = +t.getAttribute('y') + parseFloat(getComputedStyle(t).fontSize) * .33;
+      u.setAttribute('x1', r.x); u.setAttribute('x2', r.x + r.width); u.setAttribute('y1', y); u.setAttribute('y2', y);
+    }
     mapEl.querySelectorAll('[data-organ]').forEach(function(p){ p.classList.toggle('over', p.dataset.organ === n); });
     $('i-organ').querySelectorAll('.i-chip').forEach(function(b){ b.classList.toggle('over', b.dataset.v === n); });
   }
@@ -148,8 +159,8 @@
   });
   // 電腦：圖固定在左邊。手機與直放平板：圖放在首頁清單最上面，選了器官就讓位給清單，用上面那排按鈕換器官
   function placeMap(any, out){
-    if(!narrow.matches){ if(mapEl.parentNode !== $('i-left')) $('i-left').insertBefore(mapEl, $('i-places')); }
-    else if(any) mapEl.remove();
+    if(!narrow.matches){ if(mapEl.parentNode !== $('i-left')) $('i-left').appendChild(mapEl); }
+    else if(any){ over(''); mapEl.remove(); }   // 圖拿掉時收不到游標移開，標亮要自己清
     else out.insertBefore(mapEl, out.firstChild);
   }
   narrow.addEventListener('change', function(){ render(); });
@@ -178,7 +189,8 @@
     }).then(function(t){
       var top = listEl.scrollTop; full = icdParse(t); loading = null; render(); listEl.scrollTop = top;
     }).catch(function(e){
-      console.error('ICD-10 完整清單', e); loading = null; failed = '完整碼載入失敗，目前只列常用碼。連上網路後再搜尋一次'; render();
+      console.error('ICD-10 完整清單', e); loading = null; failed = '完整碼載入失敗，目前只列常用碼。連上網路後再搜尋一次';
+      var top = listEl.scrollTop; render(); listEl.scrollTop = top;
     });
     return loading;
   }
@@ -248,6 +260,7 @@
 
   /* ── 畫面 ── */
   function render(){
+    clearTimeout(timer);   // 打字後馬上按按鈕：這次就會畫到，不要再畫一次把捲動歸零
     var text = q.value.trim(), any = text || f.organ || f.part || f.mech || f.mark || f.side || f.visit;
     var out = document.createDocumentFragment();
     $('i-clear').classList.toggle('off', !any);
@@ -276,7 +289,7 @@
     placeMap(true);
     var note = ICD_NOTES[(f.organ || f.part) + '＋' + f.mech];
     if(note) out.appendChild(el('p', 'i-tip', note));
-    if(!full) loadFull();
+    if(!full && !failed) loadFull();   // 失敗後不自己重試，不然會一直重畫
     if(failed){ statusEl.className = 'i-status warn'; statusEl.textContent = failed; }
     else if(!full) statusEl.textContent = '完整碼載入中……';
 
@@ -327,7 +340,7 @@
 
   /* ── 事件 ── */
   var timer = null;
-  q.addEventListener('input', function(){ step(true); clearTimeout(timer); timer = setTimeout(render, 120); });
+  q.addEventListener('input', function(){ step(); clearTimeout(timer); timer = setTimeout(render, 120); });
   q.addEventListener('keydown', function(e){
     if(e.isComposing || e.keyCode === 229) return;   // 注音選字的方向鍵不處理
     if(e.key === 'ArrowDown'){ var b = listEl.querySelector('[data-copy]'); if(b){ e.preventDefault(); b.focus(); } }
@@ -363,9 +376,8 @@
     q.value = ''; f.organ = f.part = f.mech = f.mark = f.side = f.visit = '';
     var p = k.split('=');
     if(p[0] in f) f[p[0]] = p[1];
-    // 從目錄進來：上一層就是首頁
-    var home = {q: '', top: 0}; KEYS.forEach(function(k){ home[k] = ''; });
-    cur = snap(); past = same(cur, home) ? [] : [home]; typing = false;
+    // 從目錄進來：重新算階層，不留之前的捲動位置
+    step(); path = icdPath([], cur); tops = {};
     render();
   };
   window.ICD_BACK = back;

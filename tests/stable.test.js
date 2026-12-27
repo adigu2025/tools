@@ -266,6 +266,14 @@ async function run(){
     // 首頁分類：院長指定的 5 個放第二列
     var itop=function(v){return Math.round(ID.querySelector('#i-mech .i-chip[data-v='+v+']').getBoundingClientRect().top);},i2=['外傷','退化硬化','先天','症狀與檢查異常','健檢與病史'].map(itop);
     if(innerWidth>=1280&&(i2.some(function(y){return y!==i2[0];})||itop('發炎')!==itop('代謝內分泌')||itop('代謝內分泌')>=i2[0]))res.push('ICD-10 首頁分類沒有排成指定的兩列');
+    // 部位在右欄、分類下方，自成一區；換任何部位都不可上下跑
+    var ipl=ID.getElementById('i-places'),imc=ID.getElementById('i-mech'),ipt={};
+    if(!imc.parentNode.contains(ipl)||ipl.getBoundingClientRect().top<imc.getBoundingClientRect().bottom)res.push('ICD-10 部位沒有放在右欄的分類下方');
+    if(!(parseFloat(getComputedStyle(ipl).borderTopWidth)>0))res.push('ICD-10 部位與分類之間沒有分隔線');
+    var ipk=['x='].concat(ICD_ORGANS.map(function(x){return 'organ='+x[0];}),ICD_PARTS.map(function(x){return 'part='+x[0];}));
+    for(var iu=0;iu<ipk.length;iu++){ICD_GO(ipk[iu]);await tick(30);var iut=Math.round(ipl.getBoundingClientRect().top);(ipt[iut]=ipt[iut]||[]).push(ipk[iu]);}
+    if(Object.keys(ipt).length>1)res.push('ICD-10 部位那一列會上下跑：'+JSON.stringify(ipt).slice(0,160));
+    ICD_GO('x=');await tick(100);
     var IS=['organ=胃','organ=大腸','part=腹','mech=外傷','side=右側','visit=初期照護','x='];
     for(var ik=0;ik<IS.length;ik++){ICD_GO(IS[ik]);await tick(300);var im=moved(ie,i0,null);if(im.length)res.push('ICD-10 切到「'+IS[ik]+'」：'+im.length+' 個移位 '+im.slice(0,3).join('、'));}
     var IP=['organ=胃','organ=大腸','organ=肝臟','organ=腎臟','part=上肢'];
@@ -284,7 +292,7 @@ async function run(){
     ICD_GO('organ=大腸');await tick(400);var ih=[].slice.call(ID.querySelectorAll('#i-list section')).map(function(s){return [].slice.call(s.querySelectorAll('h3')).map(function(h){return h.textContent.replace(/ .*/,'');}).join();});
     if(ih[0]!=='瘜肉,發炎與感染,其他常見疾病,功能性問題,良性腫瘤,惡性腫瘤,病史與篩檢'||ih.length!==3||ih[1].indexOf('疾病,功能性問題,良性腫瘤與瘜肉,惡性腫瘤')!==0||ih[2].indexOf('其他疾病,良性腫瘤與瘜肉,惡性腫瘤')!==0)res.push('ICD-10「大腸」小標題順序不對：'+ih.join(' ｜ '));
     // 回上一層：按鈕與 Esc 一次退一層，退到首頁後 Esc 才叫出目錄；焦點不在ICD-10 裡也要有效
-    var iback=function(){return ID.querySelector('.i-back:not(.off)');},istate=function(){return [].slice.call(ID.querySelectorAll('.i-chip[aria-pressed=true]')).map(function(b){return b.dataset.v;}).concat(iq.value||[]).join('+');};
+    var iback=function(){return ID.querySelector('.i-back:not(.off)');},istate=function(){return ['#i-places','#i-mech','#i-more'].reduce(function(r,q){return r.concat([].slice.call(ID.querySelectorAll(q+' .i-chip[aria-pressed=true]')).map(function(b){return b.dataset.v;}));},[]).concat(iq.value||[]).join('+');};
     var iwant=function(n,s){if(istate()!==s||!!iback()!==(s!==''))res.push('ICD-10 回上一層，'+n+'：應該是「'+s+'」，實際「'+istate()+'」，按鈕'+(iback()?'有':'沒有')+'出現');if(!cv.hidden){res.push('ICD-10 回上一層，'+n+'：跑出目錄');esc();}};
     var ichip=function(v){ID.querySelector('.i-chip[data-v='+v+']').click();},itype=function(v){iq.value=v;iq.dispatchEvent(new Event('input',{bubbles:true}));},il=ID.getElementById('i-list');
     var igone=function(){if(ID.activeElement)ID.activeElement.blur();};
@@ -299,8 +307,22 @@ async function run(){
     if(iback())iback().click();await tick(100);iwant('退第 2 層','胃');
     igone();esc();await tick(100);iwant('退第 3 層','');
     ichip('胃');ichip('胃');await tick(100);iwant('再點一次取消','');
-    ichip('胃');ichip('發炎');ID.getElementById('i-clear').click();await tick(100);iwant('清除搜尋直接回首頁','');
+    ichip('胃');ichip('發炎');ID.getElementById('i-clear').click();await tick(100);iwant('清除條件直接回首頁','');
     ICD_GO('organ=胃');await tick(100);igone();esc();await tick(100);iwant('從目錄捷徑進來按 Esc','');
+    // Esc 照階層退，不照點過的順序：換過器官，不可以退回前一個器官
+    ichip('膀胱');ID.querySelectorAll('#i-mech .i-chip')[0].click();ichip('大腸');ID.querySelectorAll('#i-mech .i-chip')[1].click();await tick(100);
+    igone();esc();await tick(100);iwant('換器官後退第 1 層','大腸');igone();esc();await tick(100);iwant('換器官後退第 2 層','');
+    // 滑過器官名稱：底線不用 text-decoration（會被字的描邊啃成碎片），另外畫一條，離描邊有距離；移開後全部消失
+    [].slice.call(ID.querySelectorAll('.i-hit')).forEach(function(h){
+      var n=h.dataset.organ,t=ID.querySelector('.i-lab[data-organ='+n+']'),shown=function(){return [].slice.call(ID.querySelectorAll('.i-under')).filter(function(u){return getComputedStyle(u).display!=='none';});};
+      h.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
+      var u=shown(),c=getComputedStyle(t);
+      if(c.textDecorationLine!=='none')res.push('ICD-10 名稱「'+n+'」的底線會被描邊蓋掉');
+      if(u.length!==1||u[0].dataset.organ!==n)res.push('ICD-10 滑過「'+n+'」底線有 '+u.length+' 條');
+      else{var ub=u[0].getBBox(),tb=t.getBBox();if(Math.abs(ub.x-tb.x)>1||Math.abs(ub.width-tb.width)>1||ub.y<+t.getAttribute('y')+parseFloat(c.fontSize)*.12+parseFloat(c.strokeWidth)/2)res.push('ICD-10「'+n+'」底線位置不對');}
+      ID.getElementById('i-map').dispatchEvent(new PointerEvent('pointerleave'));
+      if(shown().length||ID.querySelector('.over'))res.push('ICD-10 移開「'+n+'」後還有標亮');
+    });
     igone();esc();await tick(100);if(cv.hidden)res.push('ICD-10 首頁按 Esc 沒有叫出目錄');else esc();
     if(icp!=='K2100'||!inn||inn.textContent!=='已複製 K2100')res.push('ICD-10 點一下沒有複製 K2100（'+icp+'）');
   }
@@ -309,6 +331,13 @@ async function run(){
   nf.style.width='1180px';nf.src='index.html?narrow';document.body.appendChild(nf);
   await new Promise(function(ok){nf.onload=ok;});
   var NW=[1300,1241,1180,1101,1024,900,865],nw=nf.contentWindow,nb=nw.document.querySelector('.hub-bar'),nn=0;
+  // 斷網：完整碼載入失敗要看得到說明，不可以一直重試；使用者再操作一次才重試
+  var ff=nw.fetch,fc=0;nw.fetch=function(u){if(String(u.url||u).indexOf('full.bin')>=0){fc++;return fc>20?new Promise(function(){}):Promise.reject(new Error('測試斷網'));}return ff.apply(nw,arguments);};
+  nw.setView('icd');for(var fi=0;fi<100&&!nw.ICD_GO;fi++)await tick(100);
+  nw.ICD_GO('organ=胃');await tick(500);var fs=nw.document.getElementById('icd-host').shadowRoot.getElementById('i-status').textContent;
+  if(fc!==1||fs.indexOf('載入失敗')<0)res.push('ICD-10 斷網：重試了 '+fc+' 次，說明是「'+fs+'」');
+  fc=0;nw.document.getElementById('icd-host').shadowRoot.querySelector('#i-mech .i-chip').click();await tick(300);if(fc!==1)res.push('ICD-10 斷網後再操作：重試了 '+fc+' 次，應該是 1 次');
+  nw.fetch=ff;
   for(var ni=0;ni<NW.length;ni++){
     nf.style.width=NW[ni]+'px';
     for(var nv=0;nv<VIEWS.length;nv++){
