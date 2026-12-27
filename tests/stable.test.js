@@ -14,6 +14,8 @@
    3. Esc 叫出與收起封面時頁首不移位，封面上的常用項目捷徑要開到對應的工具或分類。
    4. 四個分頁各切換一次深色模式，頁首與工具畫面都不可以移位（深色只換顏色）。
    5. 用藥查詢：切換每個大類、點小類時，大類按鈕、搜尋框、清單、詳細區不可以上下跳（小類列固定佔位）。
+   6. 外傷（嵌入別人的網頁）：打開分頁前不載入、開過不重新載入、連不上時顯示說明。測試時換成本機檔案，不靠外部網路。
+   7. 平板寬度（865 至 1300）：頂端列不可以超出右邊（2026-12-27 加第 7 個分頁後，1180 寬超出 44px）。
    差超過 1px 或倍率不同就列出來。全部沒問題時最後一行是「全部通過」。
    自我測試：node tests/stable.test.js --self-test，故意讓切到臨床計算時分頁變寬、某個計算項目改變倍率，要抓得到才算過；
    也檢查瀏覽器結束後會不會空等它另外開的程式。 */
@@ -61,6 +63,13 @@ async function ready(){
 }
 async function run(){
   var res=[];window.__n=0;
+  // 外傷：打開分頁前不可以載入對方網頁；確認網址後換成本機檔案，測試才不受外部網路影響
+  var TR='https://drleetalktalk.github.io/tw-trauma-icd10-nhi/',tf=document.getElementById('trauma-frame');
+  if(!tf)return ['沒有外傷分頁（#trauma-frame）'];
+  if(tf.getAttribute('src'))res.push('外傷還沒打開就先載入了對方網頁');
+  if(tf.dataset.src!==TR)res.push('外傷的網址不對（'+tf.dataset.src+'）');
+  if(!/clipboard-write/.test(tf.getAttribute('allow')||''))res.push('外傷沒有 allow="clipboard-write"，複製病歷摘要會失敗');
+  tf.dataset.src='img/line-qr.svg?trauma';
   if(!(await ready()))return ['工具沒有在 20 秒內載入完成'];
   // 0. 開啟起點（2026-11-19）：新分頁（sessionStorage 空）先看到封面；製作報告有未完成草稿就進該報告，沒有就進報告入口
   if(document.getElementById('hub-cover').hidden)res.push('新開分頁沒有先顯示封面');
@@ -94,7 +103,7 @@ async function run(){
     bres.style.display=bd;bval.textContent=bv;updateChips();
   }
   // 1. 頂端分頁。兩個摘要標籤都放最長的內容，頂端列最擠時分頁也不可以被壓縮或截字（2026-11-24 在 1440 寬截到「製作報告 Alt+4」）
-  var VIEWS=['quote','calc','edu','weight','icd'],cw=document.getElementById('chip-weight'),fill=window.updateChips;
+  var VIEWS=['quote','calc','edu','weight','icd','trauma'],cw=document.getElementById('chip-weight'),fill=window.updateChips;
   window.updateChips=function(){};
   [cc,cw].forEach(function(c){c.hidden=false;c.innerHTML='<span class="k">臨床計算</span>BMI <b>28.4</b>　輕度肥胖　王○○明　BMI <b>31.2</b><span class="save">未儲存</span>';});
   setView('quote');await tick(400);
@@ -147,7 +156,7 @@ async function run(){
   }
   if(z0===null)res.push('臨床計算沒有找到任何項目');
   // 4. 切換深色模式：每個分頁的頁首與工具畫面都不可以動（深色只換顏色）
-  var ROOTS={quote:function(){return QD;},calc:function(){return CD;},edu:function(){return document.getElementById('pane-edu');},weight:function(){return document.getElementById('pane-weight');},icd:function(){return ID;}};
+  var ROOTS={quote:function(){return QD;},calc:function(){return CD;},edu:function(){return document.getElementById('pane-edu');},weight:function(){return document.getElementById('pane-weight');},icd:function(){return ID;},trauma:function(){return document.getElementById('pane-trauma');}};
   for(var vi=0;vi<VIEWS.length;vi++){
     setView(VIEWS[vi]);await tick(400);
     var rt=ROOTS[VIEWS[vi]]();
@@ -198,6 +207,20 @@ async function run(){
   sec('q:lab');await tick(400);
   var lab=QD.querySelector('#itemsGrid');
   if(main.dataset.view!=='quote'||!lab||!vis(lab))res.push('捷徑「檢驗」沒有開到報價的檢驗分類');
+  // 外傷：Alt+7、封面按 7 都要打開；開過就留著，不可以重新載入（傷口會不見）；連不上時要有說明，不可以留白
+  function key(k,alt){document.body.dispatchEvent(new KeyboardEvent('keydown',{key:k,altKey:!!alt,bubbles:true,cancelable:true}));}
+  key('7',true);if(main.dataset.view!=='trauma')res.push('按 Alt+7 沒有打開外傷');
+  if(tf.getAttribute('src')!=='img/line-qr.svg?trauma')res.push('打開外傷後沒有載入網頁');
+  setView('quote');esc();key('7');if(main.dataset.view!=='trauma')res.push('封面按 7 沒有打開外傷');
+  var tm=document.getElementById('trauma-off'),th=document.getElementById('pane-trauma').getBoundingClientRect(),tz=tf.getBoundingClientRect();
+  if(vis(tm))res.push('外傷連得上時不該出現連線說明');
+  if(Math.abs(th.width-tz.width)>1||Math.abs(th.height-tz.height)>1)res.push('外傷網頁沒有填滿分頁');
+  await tick(200);var tl=0;tf.addEventListener('load',function(){tl++;});setView('quote');setView('trauma');await tick(200);if(tl)res.push('切回外傷時網頁重新載入，傷口會不見');
+  var fe=window.fetch;tf.removeAttribute('src');window.fetch=function(){return Promise.reject(new Error('offline'));};
+  setView('quote');setView('trauma');await tick(200);
+  if(!vis(tm)||vis(tf))res.push('外傷連不上時沒有顯示說明');
+  window.fetch=function(){return Promise.resolve({});};document.getElementById('trauma-retry').click();await tick(200);window.fetch=fe;
+  if(vis(tm)||!vis(tf))res.push('外傷按重新連線後沒有回到網頁');
   // 5. 用藥查詢：切換大類、小類時，大類按鈕、清單與詳細區不可以上下跳（2026-12-06 YT：小類列跳出來整個畫面往下推）
   setView('meds');
   for(var mi=0;mi<100&&!(window.MD&&window.MEDS_GO);mi++)await tick(100);
@@ -258,9 +281,23 @@ async function run(){
     igone();esc();await tick(100);if(cv.hidden)res.push('診斷碼首頁按 Esc 沒有叫出目錄');else esc();
     if(icp!=='K2100'||!inn||inn.textContent!=='已複製 K2100')res.push('診斷碼點一下沒有複製 K2100（'+icp+'）');
   }
+  // 7. 平板寬度：把工作台放進各種寬度的內框，每個分頁的頂端列都不可以超出右邊
+  var nf=document.createElement('iframe');nf.style.cssText='position:fixed;left:0;top:0;height:820px;border:0;visibility:hidden';
+  nf.style.width='1180px';nf.src='index.html?narrow';document.body.appendChild(nf);
+  await new Promise(function(ok){nf.onload=ok;});
+  var NW=[1300,1241,1180,1101,1024,900,865],nw=nf.contentWindow,nb=nw.document.querySelector('.hub-bar'),nn=0;
+  for(var ni=0;ni<NW.length;ni++){
+    nf.style.width=NW[ni]+'px';
+    for(var nv=0;nv<VIEWS.length;nv++){
+      nw.setView(VIEWS[nv]);await tick(50);nn++;
+      if(nw.innerWidth!==NW[ni])res.push('內框寬度不對：'+nw.innerWidth);
+      if(nb.scrollWidth>NW[ni]+1)res.push('寬 '+NW[ni]+' 切到「'+VIEWS[nv]+'」：頂端列超出右邊 '+(nb.scrollWidth-NW[ni])+'px');
+    }
+  }
+  nf.remove();
   return res;
 }
-window.addEventListener('load',function(){setTimeout(async function(){
+if(window===window.top)window.addEventListener('load',function(){setTimeout(async function(){
   var r;try{r=await run();}catch(e){r=['頁面錯誤：'+e.message];}
   var pre=document.createElement('pre');pre.id='__probe__';pre.textContent=JSON.stringify({r:r,n:window.__n});document.body.appendChild(pre);
 },300);});

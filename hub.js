@@ -212,13 +212,31 @@ function setView(v){
   // 用藥查詢一打開就能打字搜尋
   if(v === 'meds' && window.MEDS_SEARCH) MEDS_SEARCH();
   if(v === 'icd' && window.ICD_FOCUS) ICD_FOCUS();
+  if(v === 'trauma') openTrauma();
 }
+/* 外傷：嵌入另一位醫師的網頁。第一次打開才載入，載入後切走再回來不重載，勾好的傷口才會留著。
+   別人的網域讀不到載入結果（連不上時 iframe 只會留白），所以另外送一個請求確認連不連得上。 */
+const traumaPane = document.getElementById('pane-trauma');
+const traumaFrame = document.getElementById('trauma-frame');
+function openTrauma(){
+  if(traumaFrame.getAttribute('src')) return;
+  const url = traumaFrame.dataset.src;
+  traumaPane.classList.remove('off');
+  traumaFrame.src = url;
+  fetch(url, {mode:'no-cors', cache:'no-store'}).catch(()=>{
+    traumaFrame.removeAttribute('src');   // 下次打開分頁或按「重新連線」時再試
+    traumaPane.classList.add('off');
+  });
+}
+document.getElementById('trauma-retry').addEventListener('click', openTrauma);
+window.addEventListener('online', ()=>{ if(main.dataset.view === 'trauma') openTrauma(); });
 const FOOT_HINT = {
   quote:  '/ 或 Ctrl+K 搜尋　Esc 返回選單　右鍵切換自費／免自費',
   calc:   '以上結果僅供臨床參考，實際診斷與治療須由醫師綜合判斷。數值只在本機計算，不會上傳。',
   report: '1 或 2 選擇報告　/ 快速前往',
   weight: 'Esc 回到報告種類',
   checkup: 'Esc 回到報告種類',
+  trauma: '由另一位醫師維護，代碼與點數請自行核對　點過工具內容後快捷鍵不作用，請點上方分頁切換',
   icd:    '/ 搜尋　↑ ↓ 選擇　點一下複製代碼　Esc 回上一層',
   meds:   '/ 搜尋　↑ ↓ 選擇　Enter 複製院內藥碼　點藥碼或健保碼複製　外觀照取自食藥署開放資料',
   edu:    '/ 搜尋　← → 換張　＋ － 縮放　0 整頁　W 寬度（衛教）　F 最大化　放大後可按住拖曳　按「列印」直接跳出列印對話框'
@@ -242,13 +260,13 @@ function startRep(){
 }
 document.querySelectorAll('.hub-tab').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)));
 
-/* ── Esc 封面（目錄）：任何分頁按 Esc（工具自己沒用到這次 Esc 時）叫出，點目錄、按 1 至 6 或再按 Esc 回去。
+/* ── Esc 封面（目錄）：任何分頁按 Esc（工具自己沒用到這次 Esc 時）叫出，點目錄、按 1 至 7 或再按 Esc 回去。
    新分頁或重開瀏覽器時先顯示封面，此時按 Esc 進報價；同一分頁重新整理則回到原分頁。 */
 function openCover(){
   cover.hidden = false;
   const row = cover.querySelector('.cv-row[data-to="' + main.dataset.view + '"]') || cover.querySelector('.cv-row');
   row.focus({preventScroll:true});
-  document.getElementById('foot-hint').textContent = '1 至 6 開啟　↑ ↓ 選擇　Enter 開啟　/ 快速前往　Esc 回到原分頁';
+  document.getElementById('foot-hint').textContent = '1 至 7 開啟　↑ ↓ 選擇　Enter 開啟　/ 快速前往　Esc 回到原分頁';
 }
 // 回到原本的分頁（setView 會收起封面，並把焦點放回該工具）
 function closeCover(){ setView(main.dataset.view); }
@@ -272,13 +290,13 @@ cover.addEventListener('click', e=>{
   const row = e.target.closest('.cv-row');
   if(row) setView(row.dataset.to);
 });
-// 封面開著時的按鍵：1 至 6 直接開、上下鍵換列、Enter／空白鍵開啟焦點所在的列、Esc 回去
+// 封面開著時的按鍵：1 至 7 直接開、上下鍵換列、Enter／空白鍵開啟焦點所在的列、Esc 回去
 function onCoverKey(e){
   if(e.ctrlKey || e.metaKey || e.altKey) return false;
   const rows = [...cover.querySelectorAll('.cv-row')];
   const k = e.key;
   if(k === 'Escape'){ e.preventDefault(); closeCover(); return true; }
-  if(/^[1-6]$/.test(k)){ e.preventDefault(); setView(rows[+k - 1].dataset.to); return true; }
+  if(/^[1-7]$/.test(k)){ e.preventDefault(); setView(rows[+k - 1].dataset.to); return true; }
   const i = rows.indexOf(document.activeElement);
   if(k === 'ArrowDown' || k === 'ArrowUp'){
     e.preventDefault();
@@ -298,7 +316,7 @@ const jumpList = document.getElementById('jump-list');
 let jumpItems = [], jumpShown = [], jumpSel = 0;
 function jumpBuild(){
   const items = [];
-  const tabName = {quote:'報價系統', calc:'臨床計算', meds:'用藥查詢', edu:'衛教與表單', weight:'製作報告', icd:'診斷碼'};
+  const tabName = {quote:'報價系統', calc:'臨床計算', meds:'用藥查詢', edu:'衛教與表單', weight:'製作報告', icd:'診斷碼', trauma:'外傷'};
   if(CD) CD.querySelectorAll('.tab[data-tool]').forEach(t=>{
     const en = t.querySelector('.tab-en');
     const name = [...t.childNodes].filter(n=> n.nodeType === 3).map(n=> n.textContent).join('').trim();
@@ -406,7 +424,7 @@ function typingInField(e){
 }
 function onHubKey(e){
   if(e.altKey && !e.ctrlKey && !e.metaKey){
-    const v = {'1':'quote','2':'calc','3':'meds','4':'edu','5':'weight','6':'icd'}[e.key];
+    const v = {'1':'quote','2':'calc','3':'meds','4':'edu','5':'weight','6':'icd','7':'trauma'}[e.key];
     if(v){ e.preventDefault(); setView(v); return true; }
   }
   return false;
