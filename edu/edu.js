@@ -128,13 +128,12 @@ const EDU_LIST = [
   ['med',    '',         '胃藥 PPI',         ICON.pill,     ['img/edu-a5-ppi.webp'], 'A5'],
   ['med',    '',         '降血脂藥',         ICON.pill,     ['img/edu-a5-lipid-drugs.webp'], 'A5'],
   ['med',    '',         '痔瘡藥膏、塞劑與敷料', ICON.pill,     ['img/edu-a5-hemorrhoid-topical.webp'], 'A5'],
-  // 疫苗衛教（2026/11/11 新增，A5）：頁首左邊寫「疫苗衛教」，右上寫簡短標題；2026/12/24 側欄獨立成「疫苗」一類，2026/12/27 起 4 種疫苗都分（1）接種流程圖、（2）原本的文字版
+  // 疫苗衛教（2026/11/11 新增，A5）：頁首左邊寫「疫苗衛教」，右上寫簡短標題；2026/12/24 側欄獨立成「疫苗」一類，2026/12/27 起帶狀疱疹、HPV、A 肝分（1）接種流程圖、（2）原本的文字版，B 肝只留流程圖
   ['vaccine', '',        '帶狀疱疹疫苗（1）', ICON.syringe, ['img/edu-a5-vaccine-shingrix-flow.webp'], 'A5'],
   ['vaccine', '',        '帶狀疱疹疫苗（2）', ICON.syringe, ['img/edu-a5-vaccine-shingrix.webp'], 'A5'],
   ['vaccine', '',        '9 價 HPV 疫苗（1）', ICON.syringe, ['img/edu-a5-vaccine-hpv-flow.webp'], 'A5'],
   ['vaccine', '',        '9 價 HPV 疫苗（2）', ICON.syringe, ['img/edu-a5-vaccine-hpv.webp'], 'A5'],
-  ['vaccine', '',        'B 型肝炎疫苗（1）', ICON.syringe, ['img/edu-a5-vaccine-hbv-flow.webp'], 'A5'],
-  ['vaccine', '',        'B 型肝炎疫苗（2）', ICON.syringe, ['img/edu-a5-vaccine-hbv.webp'], 'A5'],
+  ['vaccine', '',        'B 型肝炎疫苗',     ICON.syringe, ['img/edu-a5-vaccine-hbv-flow.webp'], 'A5'],
   ['vaccine', '',        'A 型肝炎疫苗（1）', ICON.syringe, ['img/edu-a5-vaccine-hav-flow.webp'], 'A5'],
   ['vaccine', '',        'A 型肝炎疫苗（2）', ICON.syringe, ['img/edu-a5-vaccine-hav.webp'], 'A5'],
   ['wound',  '',         '傷口處理衛教',     ICON.bandage,  ['img/edu-wound-care-1.webp', 'img/edu-wound-care-2.webp']],
