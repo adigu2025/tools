@@ -18,7 +18,7 @@
    7. 平板寬度（865 至 1300）：頂端列不可以超出右邊（2026-12-27 加第 7 個分頁後，1180 寬超出 44px）。
    差超過 1px 或倍率不同就列出來。全部沒問題時最後一行是「全部通過」。
    自我測試：node tests/stable.test.js --self-test，故意讓切到臨床計算時分頁變寬、某個計算項目改變倍率，要抓得到才算過；
-   也檢查瀏覽器結束後會不會空等它另外開的程式。 */
+   也檢查瀏覽器結束後會不會空等它另外開的程式、有沒有連到食藥署、Mac 的畫面高度對不對。 */
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -369,12 +369,17 @@ if(window===window.top)window.addEventListener('load',function(){setTimeout(asyn
 })();
 </script>`;
 
+const MAC = process.platform === 'darwin';
 const SELF_TEST = process.argv.includes('--self-test');
 // 自我測試用的破壞：切到臨床計算時頂端分頁變寬（第 3 個計算項目的倍率在 PROBE 裡改）
 const BREAK = '<style>body[data-view="calc"] .hub-tab{padding-right:40px}</style><script>window.__BREAK=1</script>';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+
+// 量測試環境用的小網頁：回報實際畫面高度，以及連不連得到食藥署（被拒絕也算連到，no-cors 只有連不上才會失敗）
+const ENV_PAGE = `<!doctype html><html><body><script>
+fetch('https://mcp.fda.gov.tw/',{mode:'no-cors'}).then(function(){return true;},function(){return false;}).then(function(f){document.body.textContent='[env '+innerHeight+' '+f+']';});</script></body></html>`;
 
 function serve() {
   const server = http.createServer((req, res) => {
@@ -386,6 +391,7 @@ function serve() {
         .replace('</body>', (SELF_TEST ? BREAK : '') + PROBE + '</body>');
       res.writeHead(200, { 'Content-Type': TYPES['.html'] }); res.end(html); return;
     }
+    if (p === '/__env') { res.writeHead(200, { 'Content-Type': TYPES['.html'] }); res.end(ENV_PAGE); return; }
     const file = path.join(ROOT, p);
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream' });
@@ -411,11 +417,22 @@ function runDump(cmd, args, limit) {
   });
 }
 
-async function probe(port, w, h) {
+// Mac 的無頭 Chrome 把視窗外框也算進 --window-size，畫面會比指定的矮（2026-12-27 量到少 87px，
+// 1366x768 的字級因此被縮到 11.3px）。開跑前量一次差多少，之後補回去；其他系統不補，標準不變
+let pad = 0;
+
+// 用全新的無頭瀏覽器開 url，收下跑完之後的網頁。
+// 不連食藥署：它拒絕無頭瀏覽器，一次要很多張外觀照時還會卡住，整支測試超過 3 分鐘跑不完（2026-12-27）
+async function dump(url, w, h, limit) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-stable-'));
   const out = await runDump(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--user-data-dir=' + path.join(tmp, 'prof'),
-    '--virtual-time-budget=120000', `--window-size=${w},${h}`, '--dump-dom', `http://127.0.0.1:${port}/`], 300000);
+    '--virtual-time-budget=120000', `--window-size=${w},${h + pad}`, '--host-resolver-rules=MAP mcp.fda.gov.tw ~NOTFOUND', '--dump-dom', url], limit);
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  return out;
+}
+
+async function probe(port, w, h) {
+  const out = await dump(`http://127.0.0.1:${port}/`, w, h, 300000);
   const m = out.match(/<pre id="__probe__">([\s\S]*?)<\/pre>/);
   if (!m) throw new Error('頁面沒有回傳結果');
   return JSON.parse(m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
@@ -434,13 +451,28 @@ async function pipeTest() {
   return '';
 }
 
+async function readEnv(port) {
+  const m = (await dump(`http://127.0.0.1:${port}/__env`, 1366, 768, 30000)).match(/\[env (\d+) (true|false)\]/);
+  if (!m) throw new Error('量不到測試用瀏覽器的畫面高度');
+  return { height: +m[1], fda: m[2] === 'true' };
+}
+
+// 自我測試：測試不可以連到食藥署，Mac 的畫面高度要和指定的一樣
+async function envTest(port) {
+  const e = await readEnv(port), bad = [];
+  if (e.fda) bad.push('測試時連到食藥署，會被拒絕或卡住');
+  if (MAC && e.height !== 768) bad.push(`指定 768 高，實際只有 ${e.height}`);
+  return bad.join('；');
+}
+
 (async () => {
-  if (SELF_TEST) {
-    const err = await pipeTest();
-    if (err) { console.log('自我測試失敗：' + err); process.exit(1); }
-  }
   const server = await serve();
   const port = server.address().port;
+  if (MAC) pad = 768 - (await readEnv(port)).height;
+  if (SELF_TEST) {
+    const err = [await envTest(port), await pipeTest()].filter(Boolean).join('；');
+    if (err) { console.log('自我測試失敗：' + err); process.exit(1); }
+  }
   let bad = 0;
   try {
     // 三種畫面各開一個瀏覽器同時跑，彼此不影響
