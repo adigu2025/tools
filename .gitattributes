@@ -1,0 +1,2 @@
+# hook 由 sh 執行，換行一定要是 LF（Windows 預設會轉成 CRLF，sh 會讀錯）
+.githooks/* text eol=lf

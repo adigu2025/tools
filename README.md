@@ -36,10 +36,12 @@
 
 ## 檢查與圖片
 
-改完任何工具，在主 repo 執行 `node 檢查全部.js`（會跑下面每一項）。個別執行時在 tools 資料夾：
+push 到 `main` 前，`.githooks/pre-push` 會自動跑 `node tests/all.js`（約 1 分鐘），任何一關沒過就擋下。每台電腦 clone 後啟用一次：`git config core.hooksPath .githooks`。檢查清單只寫在 `tests/all.js`，新增檢查只改那裡。個別執行時在 tools 資料夾：
 
 | 指令 | 檢查什麼 |
 |---|---|
+| `node tests/all.js` | 全部檢查同時跑，主 repo 的 `檢查全部.js` 也跑這一份 |
+| `node tests/pre-push.test.js` | push 前檢查的 hook：該擋的擋、該放的放 |
 | `node tests/quote.test.js` | 報價：價目資料（id 不重複、價格是數字、套組成分都指到存在的品項）、優惠規則、重複計費與前提條件提醒 |
 | `node tests/calc.test.js` | 臨床計算：FIB-4、BMI、R Factor、Child-Pugh、MELD-Na、Glasgow-Blatchford、檢驗截圖辨識、降血脂給付、給付規定最後查核日 |
 | `node tests/lab.test.js` | 減重與健檢報告共用的檢驗判讀（lab/lab.js）：數值與日期、代碼對照、參考區間、各項判讀、報告逐列擷取、TwCCCC |

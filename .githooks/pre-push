@@ -1,0 +1,21 @@
+#!/bin/sh
+# push 到 main 就直接上線，所以先跑完 tests/all.js 的檢查，任何一關沒過就擋下。
+# 每台電腦啟用一次（在 tools 資料夾）：git config core.hooksPath .githooks
+# 檢查的是「要推上去的那個 commit」：匯出到暫存資料夾再跑，改了忘記 commit、漏加檔案都抓得到。
+tip=
+while read -r _ sha ref _; do
+  case "$sha" in *[!0]*) [ "$ref" = refs/heads/main ] && tip=$sha ;; esac
+done
+[ -n "$tip" ] || exit 0
+
+stop() { echo "push 已擋下：$1" >&2; exit 1; }
+command -v node >/dev/null 2>&1 || stop "這台電腦找不到 node，沒辦法檢查。請先安裝 Node.js。"
+
+tmp=$(mktemp -d) || stop "建不出暫存資料夾。"
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+git archive "$tip" | tar -x -C "$tmp" || stop "匯出要檢查的版本失敗。"
+[ -f "$tmp/tests/all.js" ] || stop "這個版本沒有 tests/all.js。"
+
+echo "push 前檢查，約 1 分鐘…" >&2
+(cd "$tmp" && node tests/all.js) >&2 || stop "工作台檢查沒過，修好、commit 之後再推。"
