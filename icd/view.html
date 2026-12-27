@@ -50,8 +50,8 @@ input{font:inherit; color:var(--text);}
 
 /* ── 器官圖：線稿用遮罩上色，深色模式自動變淺線；可點範圍是疊在上面的 SVG（icd/organs.js） ── */
 .i-map{flex:1; min-height:0; container-type:size; display:grid; place-items:center;}
-/* 圖只用可用範圍的 76%，四周留白；最小 480px，名稱才不會小於 13px */
-.i-fig{--fit:min(100cqw, 100cqh * 1290 / 930); position:relative; aspect-ratio:1290 / 930; width:min(var(--fit), max(480px, var(--fit) * .76));}
+/* 畫布 1580 × 1000，五張圖之間已留間隔，器官維持原本（1290 × 930 畫布）的 76% 大小；最小 570px，名稱才不會小於 13px */
+.i-fig{--fit:min(100cqw, 100cqh * 1580 / 1000); position:relative; aspect-ratio:1580 / 1000; width:min(var(--fit), max(570px, min(100cqw, 100cqh * 1290 / 930) * .76 * 1580 / 1290));}
 .i-fig svg{position:absolute; inset:0; width:100%; height:100%; display:block;}
 .i-line{fill:none; stroke:var(--text); stroke-width:3; stroke-linecap:round; stroke-linejoin:round;}
 .i-ink{position:absolute; left:0; top:0; height:100%; background:var(--text); -webkit-mask-size:100% 100%; mask-size:100% 100%; pointer-events:none;}
@@ -63,6 +63,7 @@ input{font:inherit; color:var(--text);}
 .i-shape.over{fill:var(--acc-soft);}
 .i-shape.on{fill:var(--acc);}
 .i-lab{font-size:36px; font-weight:600; fill:var(--text); stroke:var(--bg); stroke-width:7px; stroke-linejoin:round; paint-order:stroke; pointer-events:none;}
+@container (max-width:560px){.i-lab{font-size:43px;}}
 .i-lab.on, .i-lab.over{fill:var(--acc-dark);}
 .i-lab.over{text-decoration:underline; text-underline-offset:6px;}
 .i-lab.in.on{fill:var(--bg); stroke:none;}   /* 字在器官裡面：選中後底色是主色，改用底色當字色 */
@@ -106,7 +107,7 @@ button:focus-visible{outline:2px solid var(--acc); outline-offset:-2px;}
 .i-notice{position:absolute; left:50%; bottom:22px; transform:translateX(-50%); background:var(--text); color:#fff; border-radius:10px; padding:8px 16px; font-size:14px; box-shadow:0 6px 24px rgba(0,0,0,.2); z-index:5;}
 .i-notice.bad{background:#8A2E25;}
 
-/* 電腦：首頁分類從退化硬化起換列；1280 以上才放得下兩列，按鈕平均撐滿欄寬，較窄時照原本大小折行 */
+/* 電腦：首頁分類從外傷起換列；1280 以上才放得下兩列，按鈕平均撐滿欄寬，較窄時照原本大小折行 */
 @media (min-width:901px){
   .i-br{flex:0 0 100%; height:0; margin-top:-6px;}
 }
@@ -128,7 +129,7 @@ button:focus-visible{outline:2px solid var(--acc); outline-offset:-2px;}
   .i-status.warn{display:block;}
   .i-chip{flex:none; padding:6px 12px;}
   .i-nav{padding:4px 12px 8px; gap:6px;}
-  .i-lab{font-size:46px;}
+  .i-lab{font-size:54px;}
   .i-br{display:none;}
   .i-map{display:block; container-type:normal; margin:0 auto 18px; max-width:560px;}
   .i-fig{width:100%;}

@@ -248,16 +248,23 @@ async function run(){
     await tick(200);
     var ie=[].slice.call(ID.querySelectorAll('#i-organ .i-chip, #i-part .i-chip, #i-q, #i-map, .i-fig, .i-crumb, #i-back')).filter(vis),i0=snap(ie);
     // 器官圖留白：是可用範圍的 70 至 80%（螢幕太小時以文字看得清楚為準）；名稱要看得清楚，點名稱等於點器官
-    var imr=ID.getElementById('i-map').getBoundingClientRect(),ifr=ID.querySelector('.i-fig').getBoundingClientRect(),ifit=ifr.width/Math.min(imr.width,imr.height*1290/930);
+    var imr=ID.getElementById('i-map').getBoundingClientRect(),ifr=ID.querySelector('.i-fig').getBoundingClientRect(),ifit=ifr.width/ICD_FIG.w*1290/Math.min(imr.width,imr.height*1290/930);   // 1290 × 930 是縮小前的畫布
     if(innerWidth>=1280&&ifr.width>500&&(ifit<.7||ifit>.8))res.push('ICD-10 器官圖佔可用範圍 '+Math.round(ifit*100)+'%，應該是 70 至 80%');
     [].slice.call(ID.querySelectorAll('.i-lab')).forEach(function(t){
-      var n=t.dataset.organ,r=t.getBoundingClientRect(),h=ID.elementFromPoint(r.left+r.width/2,r.top+r.height/2),px=parseFloat(getComputedStyle(t).fontSize)*ifr.width/1290;
+      var n=t.dataset.organ,r=t.getBoundingClientRect(),h=ID.elementFromPoint(r.left+r.width/2,r.top+r.height/2),px=parseFloat(getComputedStyle(t).fontSize)*ifr.width/ICD_FIG.w;
       if(px<12)res.push('ICD-10 器官名稱「'+n+'」只有 '+px.toFixed(1)+'px');
       if(!h||h.dataset.organ!==n){res.push('ICD-10 點名稱「'+n+'」點到的是「'+(h&&h.dataset.organ||'空白')+'」');return;}
       ['click','click'].forEach(function(e,i){h.dispatchEvent(new MouseEvent(e,{bubbles:true}));var on=ID.querySelector('.i-shape[data-organ='+n+']').getAttribute('aria-pressed')==='true';if(on!==(i===0))res.push('ICD-10 點名稱「'+n+'」第 '+(i+1)+' 下沒有反應');});
     });
-    // 首頁分類：院長指定的 4 個放第二列
-    var itop=function(v){return Math.round(ID.querySelector('#i-mech .i-chip[data-v='+v+']').getBoundingClientRect().top);},i2=['退化硬化','先天','症狀與檢查異常','健檢與病史'].map(itop);
+    // 五張圖（含名稱）彼此要有間隔，不可擠在一起；輸尿管的名稱放在兩條中間，不可壓到線
+    var ig={'胃':['食道','胃','十二指腸'],'大腸':['小腸','大腸','闌尾','直腸與肛門'],'泌尿':['腎臟','輸尿管','膀胱','攝護腺'],'肝臟':['肝臟'],'膽胰':['膽囊','膽管','胰臟']},ib={};
+    Object.keys(ig).forEach(function(k){var b=ib[k]=[1e9,1e9,0,0];ig[k].forEach(function(n){[].slice.call(ID.querySelectorAll('.i-shape[data-organ='+n+'], .i-lab[data-organ='+n+']')).forEach(function(e){
+      // 十二指腸、肝門的膽管、膽囊同時畫在兩張圖上，逐塊算
+      var d=e.getAttribute('d'),q=d?d.split('Z').filter(Boolean).map(function(c){var v=c.match(/-?[0-9.]+ -?[0-9.]+/g).map(function(t){return t.split(' ').map(Number);}),x=v.map(function(a){return a[0];}),y=v.map(function(a){return a[1];});return [Math.min.apply(0,x),Math.min.apply(0,y),Math.max.apply(0,x),Math.max.apply(0,y)];}):[(function(r){return [r.x,r.y,r.x+r.width,r.y+r.height];})(e.getBBox())];
+      q.forEach(function(r){if(n==='十二指腸'&&r[0]>500||/^(膽囊|膽管)$/.test(n)&&r[2]<300)return;b[0]=Math.min(b[0],r[0]);b[1]=Math.min(b[1],r[1]);b[2]=Math.max(b[2],r[2]);b[3]=Math.max(b[3],r[3]);});});});});
+    Object.keys(ib).forEach(function(a,i,all){all.slice(i+1).forEach(function(c){var g=Math.max(ib[c][0]-ib[a][2],ib[a][0]-ib[c][2],ib[c][1]-ib[a][3],ib[a][1]-ib[c][3])/ICD_FIG.w*100;if(g<6)res.push('ICD-10「'+a+'」與「'+c+'」兩張圖只隔 '+g.toFixed(1)+'%，至少要 6%');});});
+    // 首頁分類：院長指定的 5 個放第二列
+    var itop=function(v){return Math.round(ID.querySelector('#i-mech .i-chip[data-v='+v+']').getBoundingClientRect().top);},i2=['外傷','退化硬化','先天','症狀與檢查異常','健檢與病史'].map(itop);
     if(innerWidth>=1280&&(i2.some(function(y){return y!==i2[0];})||itop('發炎')!==itop('代謝內分泌')||itop('代謝內分泌')>=i2[0]))res.push('ICD-10 首頁分類沒有排成指定的兩列');
     var IS=['organ=胃','organ=大腸','part=腹','mech=外傷','side=右側','visit=初期照護','x='];
     for(var ik=0;ik<IS.length;ik++){ICD_GO(IS[ik]);await tick(300);var im=moved(ie,i0,null);if(im.length)res.push('ICD-10 切到「'+IS[ik]+'」：'+im.length+' 個移位 '+im.slice(0,3).join('、'));}

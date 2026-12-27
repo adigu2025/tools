@@ -83,7 +83,7 @@
     var place = f.organ || f.part, base = place || text ? rowsOf(text, {organ: f.organ, part: f.part}) : null;
     var names = icdClasses(f), g = {organ: f.organ, part: f.part, mech: f.mech};
     var list = names.map(function(n){ return ['mech', n]; });
-    if(!place) list.splice(names.indexOf('退化硬化'), 0, ['br']);   // 首頁：退化硬化起的 4 個放第二列（院長指定）
+    if(!place) list.splice(names.indexOf('外傷'), 0, ['br']);   // 首頁：外傷起的 5 個放第二列（院長指定）
     $('i-mech').classList.toggle('home', !place);
     setChips($('i-mech'), list);
     $('i-mech').querySelectorAll('.i-chip').forEach(function(b){
@@ -105,7 +105,8 @@
   }
 
   /* ── 器官圖 ── 文字位置是線稿的座標；細小的器官（thin）把可點範圍加寬 */
-  var LABELS = {'食道': [238, 92], '胃': [318, 262], '十二指腸': [52, 530], '小腸': [735, 300], '大腸': [712, 203], '闌尾': [585, 512], '直腸與肛門': [790, 558], '肝臟': [165, 722], '膽囊': [492, 795], '膽管': [712, 668], '胰臟': [850, 862], '腎臟': [1109, 140], '輸尿管': [1000, 500], '膀胱': [1109, 712], '攝護腺': [1091, 896]};
+  // 泌尿系統的名稱置中（MID），放在左右兩側的中間
+  var MID = 1365, LABELS = {'食道': [248, 92], '胃': [328, 262], '十二指腸': [62, 530], '小腸': [780, 300], '大腸': [757, 203], '闌尾': [630, 512], '直腸與肛門': [835, 558], '肝臟': [165, 792], '膽囊': [562, 865], '膽管': [782, 738], '胰臟': [920, 932], '腎臟': [MID, 236], '輸尿管': [MID, 450], '膀胱': [MID, 660], '攝護腺': [MID, 846]};
   var mapEl = $('i-map'), narrow = window.matchMedia('(max-width:900px)');
   (function(){
     var NS = 'http://www.w3.org/2000/svg', fig = el('div', 'i-fig'), svg = document.createElementNS(NS, 'svg'), ink = el('div', 'i-ink'), top = document.createElementNS(NS, 'svg');
@@ -118,10 +119,10 @@
     Object.keys(ICD_FIG.shapes).sort(function(a, b){ return thin(a) - thin(b); }).forEach(function(n){
       var p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICD_FIG.shapes[n]); p.setAttribute('class', 'i-shape' + (thin(n) ? ' thin' : '')); p.dataset.organ = n;
       p.setAttribute('role', 'button'); p.setAttribute('tabindex', '0'); p.setAttribute('aria-label', n); p.setAttribute('aria-pressed', 'false'); svg.appendChild(p);
-      var t = document.createElementNS(NS, 'text'); t.setAttribute('x', LABELS[n][0]); t.setAttribute('y', LABELS[n][1]); t.setAttribute('class', 'i-lab' + (/^(胃|小腸|大腸|肝臟|膀胱)$/.test(n) ? ' in' : '')); t.dataset.organ = n; t.textContent = n;
+      var t = document.createElementNS(NS, 'text'); t.setAttribute('x', LABELS[n][0]); t.setAttribute('y', LABELS[n][1]); t.setAttribute('class', 'i-lab' + (/^(胃|小腸|大腸|肝臟|膀胱)$/.test(n) ? ' in' : '')); t.dataset.organ = n; t.textContent = n; if(LABELS[n][0] === MID) t.setAttribute('text-anchor', 'middle');
       // 名稱也能點：膽管、輸尿管這類細小的器官不好點，範圍比字大一圈。鍵盤與報讀走器官本身，這裡不重複
       var h = document.createElementNS(NS, 'rect'), at = LABELS[n]; h.setAttribute('class', 'i-hit'); h.dataset.organ = n;
-      h.setAttribute('x', at[0] - 14); h.setAttribute('y', at[1] - 46); h.setAttribute('width', n.length * 38 + 28); h.setAttribute('height', 66);
+      h.setAttribute('x', at[0] - 14 - (at[0] === MID ? n.length * 19 : 0)); h.setAttribute('y', at[1] - 46); h.setAttribute('width', n.length * 38 + 28); h.setAttribute('height', 66);
       top.appendChild(h); top.appendChild(t);
     });
     function thin(n){ return n === '闌尾' ? 2 : n === '膽管' || n === '輸尿管' ? 1 : 0; }
