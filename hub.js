@@ -3,7 +3,7 @@
    這裡宣告的 BASE 等常數，後面的 edu/edu.js、forms/view.js 與 index.html 結尾的程式都會用到。 */
 /* 報價、減重報告與臨床計算都直接放在工作台裡，不再用 iframe：
    各自的畫面檔（quote/view.html、weight/view.html、calc/view.html）由 mount.js 裝進 #quote-host、#weight-host、#calc-host 的 shadow root，
-   樣式與 id 關在裡面，和工作台互不影響。程式以 QD／QB（報價）、WD／WB（減重）、CD／CB（臨床計算）、MD／MB（用藥查詢）、ID／IB（診斷碼）操作自己的畫面與捲動區。
+   樣式與 id 關在裡面，和工作台互不影響。程式以 QD／QB（報價）、WD／WB（減重）、CD／CB（臨床計算）、MD／MB（用藥查詢）、ID／IB（ICD-10）操作自己的畫面與捲動區。
    舊網址 tools/weight/、tools/quote/、tools/calc/、clinic-planner、muzi-calc 都轉到這裡（tools/calc/ 的病人版 2026-12-09 拿掉）。
    以 file:// 開啟時改讀線上版，只剩分頁切換與保留結果。 */
 const IS_FILE = location.protocol === 'file:';
@@ -152,7 +152,7 @@ async function mountMeds(){
   host.classList.remove('loading');
   if(main.dataset.view === 'meds' && window.MEDS_SEARCH) MEDS_SEARCH();
 }
-/* 診斷碼（icd/）：常用碼與健保署完整碼搜尋。ID、IB 是診斷碼程式的全域變數 */
+/* ICD-10（icd/）：常用碼與健保署完整碼搜尋。ID、IB 是 ICD-10 程式的全域變數 */
 let ID = null, IB = null;
 async function mountIcd(){
   const host = document.getElementById('icd-host');
@@ -162,7 +162,7 @@ async function mountIcd(){
       onRoot: root=>{ ID = root; IB = root.getElementById('i-body'); },
       scripts: [BASE + 'icd/fields.js', BASE + 'icd/data.js', BASE + 'icd/organs.js', BASE + 'icd/app.js']
     });
-  }catch(err){ mountFailed(host, '診斷碼', err); return; }
+  }catch(err){ mountFailed(host, 'ICD-10', err); return; }
   host.classList.remove('loading');
   if(main.dataset.view === 'icd' && window.ICD_FOCUS && cover.hidden) ICD_FOCUS();
 }
@@ -270,7 +270,7 @@ function openCover(){
 }
 // 回到原本的分頁（setView 會收起封面，並把焦點放回該工具）
 function closeCover(){ setView(main.dataset.view); }
-// 常用項目捷徑：q＝報價分類、c＝臨床計算項目、e＝衛教分類、r＝報告種類、m＝用藥查詢類別或外觀反查、i＝診斷碼的部位或機制
+// 常用項目捷徑：q＝報價分類、c＝臨床計算項目、e＝衛教分類、r＝報告種類、m＝用藥查詢類別或外觀反查、i＝ICD-10 的部位或分類
 const COVER_ACT = {
   q(id){ setView('quote'); const c = QD && QD.querySelector('.cat-card[data-cat="' + id + '"]'); if(c) c.click(); },
   c(id){ setView('calc'); const t = CD && CD.getElementById('tab-' + id); if(t) t.click(); },
@@ -316,13 +316,13 @@ const jumpList = document.getElementById('jump-list');
 let jumpItems = [], jumpShown = [], jumpSel = 0;
 function jumpBuild(){
   const items = [];
-  const tabName = {quote:'報價系統', calc:'臨床計算', meds:'用藥查詢', edu:'衛教與表單', weight:'製作報告', icd:'診斷碼', trauma:'外傷'};
+  const tabName = {quote:'報價系統', calc:'臨床計算', meds:'用藥查詢', edu:'衛教與表單', weight:'製作報告', icd:'ICD-10', trauma:'外傷'};
   if(CD) CD.querySelectorAll('.tab[data-tool]').forEach(t=>{
     const en = t.querySelector('.tab-en');
     const name = [...t.childNodes].filter(n=> n.nodeType === 3).map(n=> n.textContent).join('').trim();
     items.push({name, en: en ? en.textContent.trim() : '', group: '臨床計算', act: ()=> COVER_ACT.c(t.dataset.tool)});
   });
-  const groupOf = {q:'報價系統', e:'衛教與表單', r:'製作報告', m:'用藥查詢', i:'診斷碼'};
+  const groupOf = {q:'報價系統', e:'衛教與表單', r:'製作報告', m:'用藥查詢', i:'ICD-10'};
   cover.querySelectorAll('.cv-sec').forEach(b=>{
     const [k, id] = b.dataset.act.split(':');
     if(k === 'c') return;   // 臨床計算上面已經逐項列過
@@ -444,7 +444,7 @@ document.addEventListener('keydown', e=>{
   // 快速前往：臨床計算、製作報告與目錄上的 /（報價與衛教的 / 留給各自的搜尋）
   if(e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e) && (!cover.hidden || main.dataset.view === 'calc' || main.dataset.view === 'weight')){ e.preventDefault(); openJump(); return; }
   if(!cover.hidden){ onCoverKey(e); return; }
-  // 診斷碼：點過的按鈕會隨畫面重畫消失，焦點掉到頁面上，Esc 到不了診斷碼，這裡轉送過去；已在首頁才往下叫出封面
+  // ICD-10：點過的按鈕會隨畫面重畫消失，焦點掉到頁面上，Esc 到不了 ICD-10，這裡轉送過去；已在首頁才往下叫出封面
   if(main.dataset.view === 'icd' && e.key === 'Escape' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && window.ICD_BACK && ICD_BACK()){ e.preventDefault(); return; }
   // Esc 叫出封面：工具自己用掉的 Esc（關預覽、回上一層、清搜尋，都會 preventDefault）、輸入欄位裡的 Esc、最大化中的 Esc 不算
   if(e.key === 'Escape' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e)

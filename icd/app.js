@@ -1,6 +1,7 @@
-/* 診斷碼（工作台第 6 個分頁，Alt+6）。畫面在 icd/view.html，由 hub.js 的 mountIcd 裝進 shadow root；
+/* ICD-10（工作台第 6 個分頁，Alt+6）。畫面在 icd/view.html，由 hub.js 的 mountIcd 裝進 shadow root；
    ID 是 shadow root、IB 是 .i-body。搜尋與分類規則在 fields.js，常用碼與醫令代號在 data.js（build-data.js 產生）。
-   器官圖：點圖或點「器官」那排按鈕是同一個選取，滑過只標亮、不展開。線稿與可點範圍由 build-organs.js 產生。
+   左邊選部位（器官圖加「部位」按鈕，手機是一排按鈕），右邊上方出現那個部位專屬的分類，再往下是細分，逐步縮小範圍。
+   滑過圖只標亮、不展開。線稿與可點範圍由 build-organs.js 產生。分類規則在 fields.js 的 ICD_CLASSES、ICD_MARKS。
    沒有搜尋字也沒選按鈕：器官圖加上消化以外的常用碼（消化的點器官就有）。有搜尋或選按鈕：醫令代號、常用碼、完整碼三區。
    完整碼 full.bin 第一次搜尋時才載入（瀏覽器內解壓縮）；載入失敗時常用碼照樣能查。
    點一下複製代碼，不加小數點。不替醫師預選：Enter 不複製，相近的碼並列、不同處加粗。不輸入也不儲存病人資料。 */
@@ -8,7 +9,7 @@
   var MAX = 200, MAX_ORGAN = 400;   // 選了器官要全列：腫瘤排在後面，截斷就看不到
   var $ = function(id){ return ID.getElementById(id); };
   var q = $('i-q'), listEl = $('i-list'), statusEl = $('i-status');
-  var f = {organ: '', part: '', mech: '', side: '', visit: ''};
+  var f = {organ: '', part: '', mech: '', mark: '', side: '', visit: ''};
   var full = null, loading = null, failed = '';
 
   var common = ICD_COMMON.concat(ICD_EXTRA.filter(function(x){ return !ICD_COMMON.some(function(r){ return r.c === x.c; }); })).map(function(r){
@@ -24,10 +25,10 @@
 
   /* ── 回上一層 ── 每點一次按鈕、每次搜尋（連續打字算一次）是一層，past 是走過的各層，首頁是最底層。
      每次改變條件後呼叫 step()；退回去時連捲動位置一起還原 */
-  var KEYS = ['organ', 'part', 'mech', 'side', 'visit'], past = [], cur = snap(), typing = false;
+  var KEYS = ['organ', 'part', 'mech', 'mark', 'side', 'visit'], past = [], cur = snap(), typing = false;
   function snap(){ var s = {q: q.value.trim(), top: 0}; KEYS.forEach(function(k){ s[k] = f[k]; }); return s; }
   function same(a, b){ return a.q === b.q && KEYS.every(function(k){ return a[k] === b[k]; }); }
-  function stateName(s){ return KEYS.map(function(k){ return s[k]; }).concat(s.q).filter(Boolean).join('＋') || '首頁'; }
+  function stateName(s){ return KEYS.map(function(k){ return s[k]; }).concat(s.q).filter(Boolean).join(' › ') || '首頁'; }
   function step(typed){
     var now = snap(), last = past[past.length - 1];
     if(same(now, cur)) return;
@@ -41,51 +42,89 @@
     if(!past.length) return false;
     clearTimeout(timer);
     var s = past.pop(); q.value = s.q; KEYS.forEach(function(k){ f[k] = s[k]; });
-    cur = s; typing = false; syncChips(); render(); listEl.scrollTop = s.top; focusQ();
+    cur = s; typing = false; render(); listEl.scrollTop = s.top; focusQ();
     return true;
   }
   // 觸控裝置不搶焦點，免得跳出鍵盤
   function focusQ(){ if(!window.matchMedia('(pointer:coarse)').matches) q.focus({preventScroll: true}); }
 
-  /* ── 分類按鈕：每排單選，再點一次取消 ── */
-  function chips(id, title, key, names){
-    var box = $(id);
-    if(box.children.length) box.appendChild(el('span', 'i-gap'));
-    box.appendChild(el('span', 'i-t', title));
-    names.forEach(function(n){
-      var b = el('button', 'i-chip', n); b.type = 'button'; b.dataset.key = key; b.dataset.v = n; b.setAttribute('aria-pressed', 'false');
-      box.appendChild(b);
-    });
+  /* ── 按鈕 ── 每組單選，再點一次取消。部位固定；分類跟著部位換；細分只列能把目前結果切開的 */
+  function chip(key, v){
+    var b = el('button', 'i-chip', v); b.type = 'button'; b.dataset.key = key; b.dataset.v = v; b.setAttribute('aria-pressed', 'false'); return b;
   }
-  chips('i-organ', '器官', 'organ', ICD_ORGANS.map(function(x){ return x[0]; }));
-  chips('i-part', '部位', 'part', ICD_PARTS.map(function(x){ return x[0]; }));
-  chips('i-mech', '機制', 'mech', ICD_MECHS.map(function(x){ return x[0]; }));
-  chips('i-more', '側別', 'side', ICD_SIDES);
-  chips('i-more', '就診', 'visit', ICD_VISITS);
+  ICD_ORGANS.forEach(function(x){ $(ICD_FIG.shapes[x[0]] ? 'i-organ' : 'i-part').appendChild(chip('organ', x[0])); });
+  ICD_PARTS.forEach(function(x){ $('i-part').appendChild(chip('part', x[0])); });
+  // 內容一樣就不重建，焦點與左右捲動的位置才會留著
+  var moreEl = $('i-more');
+  function setChips(box, list){
+    var id = list.join('|'); if(box.dataset.list === id) return;
+    var a = ID.activeElement, had = a && box.contains(a) ? a.dataset.v : '';
+    box.dataset.list = id; box.replaceChildren.apply(box, list.map(function(x){ return chip(x[0], x[1]); })); box.scrollLeft = 0;
+    if(had){ var b = box.querySelector('[data-v="' + had + '"]'); if(b) b.focus({preventScroll: true}); }
+  }
   function syncChips(){
     ID.querySelectorAll('.i-chip').forEach(function(b){ b.setAttribute('aria-pressed', String(f[b.dataset.key] === b.dataset.v)); });
-    mapEl.querySelectorAll('[data-organ]').forEach(function(p){ p.classList.toggle('on', p.dataset.organ === f.organ); });
-    // 選了器官：查不到東西的機制標成虛線框
-    var rows = f.organ ? common.concat(full || []).filter(function(r){ return icdFilter(r, {organ: f.organ}); }) : [];
-    $('i-mech').querySelectorAll('.i-chip').forEach(function(b){ b.classList.toggle('none', !!f.organ && !!full && !rows.some(function(r){ return icdFilter(r, {mech: b.dataset.v}); })); });
+    mapEl.querySelectorAll('[data-organ]').forEach(function(p){
+      var on = p.dataset.organ === f.organ; p.classList.toggle('on', on);
+      if(p.hasAttribute('role')) p.setAttribute('aria-pressed', String(on));
+    });
+  }
+  /* 和清單同一種算法：常用碼加完整碼，重複的只算一次 */
+  function rowsOf(text, g){
+    var mine = icdSearch(common, text, g), used = new Set(mine.map(function(r){ return r.c; }));
+    return full ? mine.concat(icdSearch(full, text, g).filter(function(r){ return r.codes.length > 1 || !used.has(r.c); })) : mine;
+  }
+  function number(b, n, bare){
+    b.classList.toggle('none', n === 0); if(bare) return;   // 首頁不寫筆數，也不留空位
+    var s = b.querySelector('.i-n') || b.appendChild(el('span', 'i-n'));
+    s.textContent = n == null ? '' : n;
+  }
+  function nav(text){
+    var place = f.organ || f.part, base = place || text ? rowsOf(text, {organ: f.organ, part: f.part}) : null;
+    var names = icdClasses(f), g = {organ: f.organ, part: f.part, mech: f.mech};
+    setChips($('i-mech'), names.map(function(n){ return ['mech', n]; }));
+    $('i-mech').querySelectorAll('.i-chip').forEach(function(b){
+      number(b, base && full ? base.filter(function(r){ return icdFilter(r, {organ: f.organ, part: f.part, mech: b.dataset.v}); }).length : null, !place);
+    });
+    var rows = f.mech ? (base || rowsOf(text, g)).filter(function(r){ return icdFilter(r, g); }) : base;
+    var more = rows && (f.mech || text) ? icdRefines(rows, g) : [];   // 先選分類再細分，一次只問一件事
+    // 已選的一定要看得到，才取消得掉
+    ['mark', 'side', 'visit'].forEach(function(k){ if(f[k] && !more.some(function(x){ return x[0] === k && x[1] === f[k]; })) more.push([k, f[k]]); });
+    setChips(moreEl, more);
+    moreEl.querySelectorAll('.i-chip').forEach(function(b){
+      var t = {organ: f.organ, part: f.part, mech: f.mech, mark: f.mark, side: f.side, visit: f.visit}; t[b.dataset.key] = b.dataset.v;
+      number(b, rows && full ? rows.filter(function(r){ return icdFilter(r, t); }).length : null);
+    });
+    var now = stateName(snap()), prev = past.length ? stateName(past[past.length - 1]) : '';
+    $('i-back').classList.toggle('off', !prev); $('i-back').title = prev ? '回到「' + prev + '」' : '';
+    $('i-crumb').textContent = now === '首頁' ? '常用診斷碼' : now;
+    syncChips();
   }
 
   /* ── 器官圖 ── 文字位置是線稿的座標；細小的器官（thin）把可點範圍加寬 */
-  var LABELS = {'食道': [238, 92], '胃': [318, 262], '十二指腸': [52, 530], '小腸': [735, 300], '大腸': [712, 203], '闌尾': [585, 512], '直腸與肛門': [790, 558], '肝臟': [165, 722], '膽囊': [492, 795], '膽管': [712, 668], '胰臟': [850, 862]};
+  var LABELS = {'食道': [238, 92], '胃': [318, 262], '十二指腸': [52, 530], '小腸': [735, 300], '大腸': [712, 203], '闌尾': [585, 512], '直腸與肛門': [790, 558], '肝臟': [165, 722], '膽囊': [492, 795], '膽管': [712, 668], '胰臟': [850, 862], '腎臟': [1109, 140], '輸尿管': [1000, 500], '膀胱': [1109, 712], '攝護腺': [1091, 896]};
   var mapEl = $('i-map'), narrow = window.matchMedia('(max-width:900px)');
   (function(){
     var NS = 'http://www.w3.org/2000/svg', fig = el('div', 'i-fig'), svg = document.createElementNS(NS, 'svg'), ink = el('div', 'i-ink'), top = document.createElementNS(NS, 'svg');
-    [svg, top].forEach(function(s){ s.setAttribute('viewBox', '0 0 ' + ICD_FIG.w + ' ' + ICD_FIG.h); s.setAttribute('aria-hidden', 'true'); });   // 鍵盤與報讀用「器官」那排按鈕
+    [svg, top].forEach(function(s){ s.setAttribute('viewBox', '0 0 ' + ICD_FIG.w + ' ' + ICD_FIG.h); });
+    svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', '器官'); top.setAttribute('aria-hidden', 'true');
     top.style.pointerEvents = 'none';
     ink.style.maskImage = ink.style.webkitMaskImage = 'url("' + new URL(BASE + 'icd/organs.png', document.baseURI).href + '")';
+    ink.style.width = ICD_FIG.ink / ICD_FIG.w * 100 + '%';
+    var ln = document.createElementNS(NS, 'path'); ln.setAttribute('d', ICD_FIG.lines); ln.setAttribute('class', 'i-line'); top.appendChild(ln);
     Object.keys(ICD_FIG.shapes).sort(function(a, b){ return thin(a) - thin(b); }).forEach(function(n){
-      var p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICD_FIG.shapes[n]); p.setAttribute('class', 'i-shape' + (thin(n) ? ' thin' : '')); p.dataset.organ = n; svg.appendChild(p);
-      var t = document.createElementNS(NS, 'text'); t.setAttribute('x', LABELS[n][0]); t.setAttribute('y', LABELS[n][1]); t.setAttribute('class', 'i-lab' + (/^(胃|小腸|大腸|肝臟)$/.test(n) ? ' in' : '')); t.dataset.organ = n; t.textContent = n; top.appendChild(t);
+      var p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICD_FIG.shapes[n]); p.setAttribute('class', 'i-shape' + (thin(n) ? ' thin' : '')); p.dataset.organ = n;
+      p.setAttribute('role', 'button'); p.setAttribute('tabindex', '0'); p.setAttribute('aria-label', n); p.setAttribute('aria-pressed', 'false'); svg.appendChild(p);
+      var t = document.createElementNS(NS, 'text'); t.setAttribute('x', LABELS[n][0]); t.setAttribute('y', LABELS[n][1]); t.setAttribute('class', 'i-lab' + (/^(胃|小腸|大腸|肝臟|膀胱)$/.test(n) ? ' in' : '')); t.dataset.organ = n; t.textContent = n; top.appendChild(t);
     });
-    function thin(n){ return n === '闌尾' ? 2 : n === '膽管' ? 1 : 0; }
+    function thin(n){ return n === '闌尾' ? 2 : n === '膽管' || n === '輸尿管' ? 1 : 0; }
     fig.appendChild(svg); fig.appendChild(ink); fig.appendChild(top); mapEl.appendChild(fig);
-    mapEl.appendChild(el('p', 'i-cap', '點器官列出診斷碼，再點一次取消'));
     mapEl.addEventListener('click', function(e){ var p = e.target.closest('.i-shape'); if(p) pick('organ', p.dataset.organ); });
+    mapEl.addEventListener('keydown', function(e){
+      if(e.isComposing || e.keyCode === 229) return;
+      var p = e.target.closest('.i-shape');
+      if(p && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); pick('organ', p.dataset.organ); }
+    });
   })();
   // 圖與按鈕互相標亮
   function over(n){
@@ -101,7 +140,7 @@
   });
   // 電腦：圖固定在左邊。手機與直放平板：圖放在首頁清單最上面，選了器官就讓位給清單，用上面那排按鈕換器官
   function placeMap(any, out){
-    if(!narrow.matches){ if(mapEl.parentNode !== $('i-main')) $('i-main').insertBefore(mapEl, listEl); }
+    if(!narrow.matches){ if(mapEl.parentNode !== $('i-left')) $('i-left').insertBefore(mapEl, $('i-places')); }
     else if(any) mapEl.remove();
     else out.insertBefore(mapEl, out.firstChild);
   }
@@ -111,10 +150,13 @@
     // 器官與部位是兩種找法，選一個就取消另一個，才不會選到沒有交集的組合
     if(f[key] && key === 'organ') f.part = '';
     if(f[key] && key === 'part') f.organ = '';
-    step(); syncChips(); render();
+    // 換部位：新部位也有這個分類就留著，細分一律重選；換分類：部位細節（肩、踝、急性…）重選，側別與就診別留著
+    if(key === 'organ' || key === 'part'){ if(icdClasses(f).indexOf(f.mech) < 0) f.mech = ''; f.mark = f.side = f.visit = ''; }
+    if(key === 'mech') f.mark = '';
+    step(); render();
     // 手機的按鈕是單排左右滑：從圖上選的器官，對應的按鈕要捲進畫面
-    var on = $('i-' + (key === 'organ' ? 'organ' : 'part')).querySelector('[aria-pressed="true"]');
-    if(on && narrow.matches && (key === 'organ' || key === 'part')) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - (on.parentNode.clientWidth - on.offsetWidth) / 2;
+    var row = $('i-places'), on = row.querySelector('[aria-pressed="true"]');
+    if(on && narrow.matches && (key === 'organ' || key === 'part')) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.offsetWidth) / 2;
   }
 
   /* ── 完整碼 ── */
@@ -126,9 +168,9 @@
       if(!r.ok) throw new Error('HTTP ' + r.status);
       return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text();
     }).then(function(t){
-      var top = listEl.scrollTop; full = icdParse(t); loading = null; syncChips(); render(); listEl.scrollTop = top;
+      var top = listEl.scrollTop; full = icdParse(t); loading = null; render(); listEl.scrollTop = top;
     }).catch(function(e){
-      console.error('診斷碼完整清單', e); loading = null; failed = '完整碼載入失敗，目前只列常用碼。連上網路後再搜尋一次'; render();
+      console.error('ICD-10 完整清單', e); loading = null; failed = '完整碼載入失敗，目前只列常用碼。連上網路後再搜尋一次'; render();
     });
     return loading;
   }
@@ -186,20 +228,22 @@
 
   // 詞語不跨行：kit/keep-words.js 由 hub.js 先載入，不等它，沒載到就照一般換行
   // 完整碼載入完會重畫一次：這時游標若已經用方向鍵移到清單，重畫後留在同一筆
+  /* 細分按鈕固定是清單的第一個元素，跟著清單捲動：排數會隨分類變，放在外面會推動清單 */
   function show(out){
-    var a = ID.activeElement, code = a && listEl.contains(a) ? a.dataset.copy : '', top = listEl.scrollTop;
-    listEl.replaceChildren(out); if(typeof keepWords === 'function') keepWords(listEl);
+    var a = ID.activeElement, code = a && listEl.contains(a) ? a.dataset.copy : '', on = a && moreEl.contains(a) ? a : null, top = listEl.scrollTop;
+    listEl.replaceChildren(moreEl, out); if(typeof keepWords === 'function') keepWords(listEl);
     var back = code && listEl.querySelector('[data-copy="' + code + '"]');
     listEl.scrollTop = back ? top : 0;
     if(back) back.focus();
+    else if(on && on.isConnected) on.focus({preventScroll: true});
   }
 
   /* ── 畫面 ── */
   function render(){
-    var text = q.value.trim(), any = text || f.organ || f.part || f.mech || f.side || f.visit;
+    var text = q.value.trim(), any = text || f.organ || f.part || f.mech || f.mark || f.side || f.visit;
     var out = document.createDocumentFragment();
     $('i-clear').classList.toggle('off', !any);
-    statusEl.className = 'i-status'; statusEl.textContent = '';
+    statusEl.className = 'i-status'; statusEl.textContent = ''; nav(text);
     if(!any){
       var home = el('div', 'i-home');
       icdHome(common.map(function(r){ return r.src; })).forEach(function(x){
@@ -222,16 +266,14 @@
       show(out); return;
     }
     placeMap(true);
-    if(past.length){
-      var bar = el('div', 'i-bar'), bk = el('button', 'i-back', '← 回上一層：' + stateName(past[past.length - 1])); bk.type = 'button';
-      bar.appendChild(bk); out.appendChild(bar);
-    }
+    var note = ICD_NOTES[(f.organ || f.part) + '＋' + f.mech];
+    if(note) out.appendChild(el('p', 'i-tip', note));
     if(!full) loadFull();
     if(failed){ statusEl.className = 'i-status warn'; statusEl.textContent = failed; }
     else if(!full) statusEl.textContent = '完整碼載入中……';
 
     var key = icdNorm(text).toUpperCase().replace(/\s/g, ''), used = new Set(), total = 0;
-    var orders = key.length < 2 || f.organ || f.part || f.mech || f.side || f.visit ? [] : ICD_ORDERS.filter(function(o){ return o.k.indexOf(key) >= 0; });
+    var orders = key.length < 2 || f.organ || f.part || f.mech || f.mark || f.side || f.visit ? [] : ICD_ORDERS.filter(function(o){ return o.k.indexOf(key) >= 0; });
     orders.forEach(function(o){
       var rows = o.c.map(function(c){ return byCode.get(c); }).filter(Boolean);
       rows.forEach(function(r){ used.add(r.c); }); total += rows.length;
@@ -273,7 +315,7 @@
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(function(){ notice('已複製 ' + v); }, function(){ notice('無法複製，請手動輸入 ' + v, true); });
     else notice('這個瀏覽器不能自動複製，請手動輸入 ' + v, true);
   }
-  function clearAll(){ q.value = ''; f.organ = f.part = f.mech = f.side = f.visit = ''; step(); syncChips(); render(); }
+  function clearAll(){ q.value = ''; f.organ = f.part = f.mech = f.mark = f.side = f.visit = ''; step(); render(); }
 
   /* ── 事件 ── */
   var timer = null;
@@ -296,28 +338,27 @@
     if(e.key === 'Escape' && back()) e.preventDefault();
   });
   listEl.addEventListener('click', function(e){
-    if(e.target.closest('.i-back')){ back(); return; }
     var all = e.target.closest('[data-q]');
     if(all){ q.value = all.dataset.q; step(); render(); focusQ(); return; }
     var b = e.target.closest('[data-copy]'); if(b) copy(b.dataset.copy);
   });
-  ID.querySelector('.i-top').addEventListener('click', function(e){
-    var b = e.target.closest('.i-chip'); if(!b) return;
-    pick(b.dataset.key, b.dataset.v);
+  IB.addEventListener('click', function(e){
+    var b = e.target.closest('.i-chip'); if(b) pick(b.dataset.key, b.dataset.v);
   });
+  $('i-back').addEventListener('click', back);
   $('i-clear').addEventListener('click', function(){ clearAll(); q.focus(); });
 
   render();
   window.ICD_FOCUS = function(){ if(!window.matchMedia('(pointer:coarse)').matches){ q.focus(); q.select(); } };
   // 封面捷徑：直接帶入器官、部位或機制
   window.ICD_GO = function(k){
-    q.value = ''; f.organ = f.part = f.mech = f.side = f.visit = '';
+    q.value = ''; f.organ = f.part = f.mech = f.mark = f.side = f.visit = '';
     var p = k.split('=');
     if(p[0] in f) f[p[0]] = p[1];
     // 從目錄進來：上一層就是首頁
     var home = {q: '', top: 0}; KEYS.forEach(function(k){ home[k] = ''; });
     cur = snap(); past = same(cur, home) ? [] : [home]; typing = false;
-    syncChips(); render();
+    render();
   };
   window.ICD_BACK = back;
 })();

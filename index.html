@@ -55,7 +55,7 @@ body[data-view="calc"]{--acc:#587562; --acc-fg:#fff; --acc-2:#A3A8AB; --acc-soft
 body[data-view="edu"]{--acc:#9B5A57; --acc-fg:#fff; --acc-2:#C9A96A; --acc-soft:#F3E6E4; --acc-text:#7A3F3D;}    /* 衛教與表單：葛來分多 紅＋金 */
 body[data-view="weight"]{--acc:#E2C477; --acc-fg:#4A4038; --acc-2:#4A4038; --acc-soft:#F6EDD3; --acc-text:#6B5520;} /* 製作報告：赫夫帕夫 黃＋黑 */
 body[data-view="meds"]{--acc:#6E5F80; --acc-fg:#fff; --acc-2:#A897BC; --acc-soft:#ECE8F1; --acc-text:#4E4260;}   /* 用藥查詢：莫蘭迪紫 */
-body[data-view="icd"]{--acc:#3E7A80; --acc-fg:#fff; --acc-2:#8DB9BD; --acc-soft:#E2EEEF; --acc-text:#28565B;}    /* 診斷碼：藍綠 */
+body[data-view="icd"]{--acc:#3E7A80; --acc-fg:#fff; --acc-2:#8DB9BD; --acc-soft:#E2EEEF; --acc-text:#28565B;}    /* ICD-10：藍綠 */
 body[data-view="trauma"]{--acc:#9C6240; --acc-fg:#fff; --acc-2:#D3A98C; --acc-soft:#F4E7DD; --acc-text:#74431F;}    /* 外傷：陶土 */
 /* ── 深色模式：只換色票，版面不動。學院色在深底上改用較亮的同色調；紙本衛教、表單、QR code 維持白底 ── */
 :root[data-theme="dark"]{
@@ -106,6 +106,9 @@ button{font:inherit; cursor:pointer; color:inherit;}
 .hub-tab:hover{color:var(--ink); background:var(--sunken);}
 .hub-tab[aria-selected="true"]{background:var(--acc-soft); color:var(--acc-text); font-weight:700;}
 .hub-tab:hover::before, .hub-tab:hover + .hub-tab::before, .hub-tab[aria-selected="true"]::before, .hub-tab[aria-selected="true"] + .hub-tab::before{opacity:0;}
+/* 英數字變粗會變寬（中文不會），先留好粗體的寬度，切換時隔壁分頁才不會移位 */
+.hub-w{display:inline-grid; justify-items:center;}
+.hub-w::after{content:"ICD-10"; font-weight:700; height:0; overflow:hidden; visibility:hidden;}
 .hub-tab[aria-selected="true"] kbd{color:inherit; opacity:.7;}
 /* 封面（目錄）開著時不亮任何分頁，免得看起來像已經在報價分頁。字重不變，分頁寬度才不會跳 */
 body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]{background:none; color:var(--muted);}
@@ -217,7 +220,7 @@ body.q-max .hub-main{height:100dvh;}
 /* 用藥查詢：meds/view.html 裝進 #meds-host 的 shadow root，捲動在裡面處理 */
 #meds-host{display:block; height:100%; background:var(--bg);}
 #meds-host.loading{opacity:0;}
-/* 診斷碼：icd/view.html 裝進 #icd-host 的 shadow root，捲動在裡面處理 */
+/* ICD-10：icd/view.html 裝進 #icd-host 的 shadow root，捲動在裡面處理 */
 #icd-host{display:block; height:100%; background:var(--bg);}
 #icd-host.loading{opacity:0;}
 /* 外傷：嵌入另一位醫師的網頁，填滿分頁、在裡面捲動；連不上時改顯示說明 */
@@ -559,7 +562,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
     <button class="hub-tab" role="tab" data-view="meds"   aria-selected="false">用藥查詢<kbd>Alt+3</kbd></button>
     <button class="hub-tab" role="tab" data-view="edu"    aria-selected="false">衛教與表單<kbd>Alt+4</kbd></button>
     <button class="hub-tab" role="tab" data-view="weight" aria-selected="false">製作報告<kbd>Alt+5</kbd></button>
-    <button class="hub-tab" role="tab" data-view="icd"    aria-selected="false">診斷碼<kbd>Alt+6</kbd></button>
+    <button class="hub-tab" role="tab" data-view="icd"    aria-selected="false"><span class="hub-w">ICD-10</span><kbd>Alt+6</kbd></button>
     <button class="hub-tab" role="tab" data-view="trauma" aria-selected="false">外傷<kbd>Alt+7</kbd></button>
   </nav>
   <div class="hub-chips" aria-live="polite">
@@ -592,7 +595,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
     <div class="cv-row" role="button" tabindex="0" data-to="meds" title="Alt＋3"><span class="cv-key">3</span><div class="cv-title">用藥查詢</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="m:消化系統">消化系統</button><button type="button" class="cv-sec" data-act="m:inj">針劑與點滴</button><button type="button" class="cv-sec" data-act="m:goods">自費商品</button><button type="button" class="cv-sec" data-act="m:shape">外觀反查</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
     <div class="cv-row" role="button" tabindex="0" data-to="edu" title="Alt＋4"><span class="cv-key">4</span><div class="cv-title">衛教與表單</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="e:weight">減重門診</button><button type="button" class="cv-sec" data-act="e:consent">同意書</button><button type="button" class="cv-sec" data-act="e:exam">檢查治療衛教</button><button type="button" class="cv-sec" data-act="e:gi">腸胃疾病</button><button type="button" class="cv-sec" data-act="e:hepato">肝膽疾病</button><button type="button" class="cv-sec" data-act="e:med">用藥</button><button type="button" class="cv-sec" data-act="e:vaccine">疫苗</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
     <div class="cv-row" role="button" tabindex="0" data-to="weight" title="Alt＋5"><span class="cv-key">5</span><div class="cv-title">製作報告</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="r:weight">減重報告</button><button type="button" class="cv-sec" data-act="r:checkup">健檢報告</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
-    <div class="cv-row" role="button" tabindex="0" data-to="icd" title="Alt＋6"><span class="cv-key">6</span><div class="cv-title">診斷碼</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="i:organ=胃">胃</button><button type="button" class="cv-sec" data-act="i:organ=大腸">大腸</button><button type="button" class="cv-sec" data-act="i:organ=肝臟">肝臟</button><button type="button" class="cv-sec" data-act="i:mech=腫瘤與息肉">腫瘤與息肉</button><button type="button" class="cv-sec" data-act="i:mech=外傷">外傷</button><button type="button" class="cv-sec" data-act="i:mech=健檢與病史">健檢與病史</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
+    <div class="cv-row" role="button" tabindex="0" data-to="icd" title="Alt＋6"><span class="cv-key">6</span><div class="cv-title">ICD-10</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="i:organ=胃">胃</button><button type="button" class="cv-sec" data-act="i:organ=大腸">大腸</button><button type="button" class="cv-sec" data-act="i:organ=肝臟">肝臟</button><button type="button" class="cv-sec" data-act="i:mech=腫瘤與瘜肉">腫瘤與息肉</button><button type="button" class="cv-sec" data-act="i:mech=外傷">外傷</button><button type="button" class="cv-sec" data-act="i:mech=健檢與病史">健檢與病史</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
     <div class="cv-row" role="button" tabindex="0" data-to="trauma" title="Alt＋7"><span class="cv-key">7</span><div class="cv-title">外傷</div><div class="cv-secs"></div><span class="cv-arr" aria-hidden="true">→</span></div>
     </nav>
   </section>
@@ -603,7 +606,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   <!-- 外傷：另一位醫師維護的工具，只嵌入、不複製程式。第一次打開才載入（hub.js 的 openTrauma） -->
   <section class="pane" id="pane-trauma">
     <iframe id="trauma-frame" title="外傷診斷碼與健保處置工具" data-src="https://drleetalktalk.github.io/tw-trauma-icd10-nhi/" allow="clipboard-write"></iframe>
-    <div class="trauma-off" id="trauma-off" role="status"><div><b>外傷工具連不上</b>這個分頁需要網路。<br>斷網時請改用「診斷碼」分頁查外傷代碼。</div><button type="button" class="tbtn pri" id="trauma-retry">重新連線</button></div>
+    <div class="trauma-off" id="trauma-off" role="status"><div><b>外傷工具連不上</b>這個分頁需要網路。<br>斷網時請改用「ICD-10」分頁查外傷代碼。</div><button type="button" class="tbtn pri" id="trauma-retry">重新連線</button></div>
   </section>
   <section class="pane" id="pane-weight">
     <div id="weight-host" class="loading"></div>
@@ -767,7 +770,7 @@ try{ if(sessionStorage.getItem('hub-cleared')){ sessionStorage.removeItem('hub-c
 /* ── 離線快取（sw.js）：診所斷網時工作台仍可開啟。本機 file:// 開啟時不使用 ── */
 if('serviceWorker' in navigator && !IS_FILE){
   navigator.serviceWorker.register('sw.js').then(()=> navigator.serviceWorker.ready).then(reg=>{
-    // 開啟 8 秒後（不搶開頁的頻寬），在背景預存所有衛教與表單圖片、完整診斷碼，斷網時也能顯示與列印
+    // 開啟 8 秒後（不搶開頁的頻寬），在背景預存所有衛教與表單圖片、完整 ICD-10 代碼，斷網時也能顯示與列印
     setTimeout(()=>{
       const urls = [...new Set([...EDU.flatMap(p=> p.pages.map(g=> g.src)), ...FORMS.flatMap(f=> f.pages), 'icd/full.bin'])]
         .map(u=> new URL(u, location.href).href);

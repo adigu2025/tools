@@ -1,4 +1,4 @@
-/* 產生診斷碼分頁的器官圖：organs.png（線稿，底色透明）與 organs.js（每個器官的可點範圍）。
+/* 產生 ICD-10 分頁的器官圖：organs.png（線稿，底色透明）與 organs.js（每個器官的可點範圍）。
    用法（在 tools 資料夾）：node icd/build-organs.js            重新產生
                            node icd/build-organs.js <檔名.png>  另外輸出一張上色的檢查圖
    來源是 edu-src/anatomy/ 的兩張線稿，只讀不改。作法：從器官內的一點往外填滿，碰到線就停；
@@ -8,13 +8,26 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..'), K = 1.08;
 
 /* 四張小圖：來源、裁切範圍 [x, y, 寬, 高]、放到成品的位置 [x, y]。成品 W × H，圖一律縮成 S 倍 */
-const W = 1000, H = 930, S = .47;
+const W = 1290, H = 930, S = .47, INK_W = 1000;   // 線稿圖檔只佔左邊 INK_W，右邊的泌尿系統是下面手寫的向量線條
 const FIGS = [
   {src: 'upper-gi', crop: [215, 300, 775, 1020], at: [40, 14]},
   {src: 'upper-gi', crop: [1190, 285, 1010, 1045], at: [515, 60]},
   {src: 'hepatobiliary', crop: [130, 510, 945, 600], at: [10, 610]},
   {src: 'hepatobiliary', crop: [1190, 505, 1010, 610], at: [515, 615]}
 ];
+/* 泌尿系統：自己畫的示意線條。左側寫一份，right() 以中線 x = 1145 鏡射成另一側 */
+const UP = d=> d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y)=> x + ' ' + (y - 40));
+const right = d=> d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y)=> (2290 - x) + ' ' + y);
+const KIDNEY = UP('M1062 200C1100 198 1118 232 1112 262C1108 282 1092 286 1092 304C1092 322 1110 326 1112 346C1116 382 1096 404 1060 402C1020 398 1006 350 1007 300C1008 246 1026 202 1062 200Z');
+const URETER = UP('M1088 290C1108 294 1120 306 1122 330C1126 420 1138 540 1128 600C1122 640 1112 660 1112 682L1102 680C1100 655 1111 636 1117 598C1127 540 1114 420 1110 336C1108 322 1100 316 1088 318Z');
+const CALYX = UP('M1088 296C1070 288 1062 268 1060 246M1088 304C1068 304 1052 302 1036 300M1088 312C1070 320 1062 338 1060 358');
+const URINARY = {
+  '腎臟': KIDNEY + right(KIDNEY),
+  '輸尿管': URETER + right(URETER),
+  '膀胱': UP('M1145 668C1190 664 1226 690 1224 732C1222 776 1178 794 1160 808L1130 808C1112 794 1068 776 1066 732C1064 690 1100 664 1145 668Z'),
+  '攝護腺': UP('M1130 812C1104 808 1094 826 1098 846C1102 868 1128 878 1145 868C1162 878 1188 868 1192 846C1196 826 1186 808 1160 812Z')
+};
+const LINES = Object.values(URINARY).join('') + CALYX + right(CALYX) + UP('M1139 872L1139 892M1151 872L1151 892');
 /* 每個器官：[小圖序號, [起點…]] */
 const SEEDS = {
   '食道': [[0, [[555, 400]]]],
@@ -74,7 +87,7 @@ for(const name of ['upper-gi', 'hepatobiliary']){
 }
 
 /* ── 線稿：輸出 2 倍解析度，只留透明度，顏色由 CSS 決定（深色模式才能換色） ── */
-const R = 2, OW = W * R, OH = H * R, line = Buffer.alloc(OW * OH * 2);
+const R = 2, OW = INK_W * R, OH = H * R, line = Buffer.alloc(OW * OH * 2);
 for(const g of FIGS){
   const s = INK[g.src], step = K / S / R;
   for(let y = 0; y < g.crop[3] * S * R; y++) for(let x = 0; x < g.crop[2] * S * R; x++){
@@ -171,6 +184,7 @@ if(check){   // 檢查圖：四張小圖上下排，填滿的範圍上色
   });
   writePng(process.argv[2], cw, ch, 2, 3, d);
 }
+Object.assign(SHAPES, URINARY);
 if(leaks.length){ console.error(leaks.join('\n')); process.exit(1); }
-fs.writeFileSync(path.join(__dirname, 'organs.js'), '/* 由 build-organs.js 產生，不手改。每個器官的可點範圍，座標對應 organs.png（' + W + ' × ' + H + '） */\nconst ICD_FIG = ' + JSON.stringify({w: W, h: H, shapes: SHAPES}).replace(/("[^"]+":"M)/g, '\n$1') + ';\n');
+fs.writeFileSync(path.join(__dirname, 'organs.js'), '/* 由 build-organs.js 產生，不手改。每個器官的可點範圍，座標對應 organs.png（' + W + ' × ' + H + '） */\nconst ICD_FIG = ' + JSON.stringify({w: W, h: H, ink: INK_W, lines: LINES, shapes: SHAPES}).replace(/("[^"]+":"M)/g, '\n$1') + ';\n');
 console.log('organs.png ' + (fs.statSync(path.join(__dirname, 'organs.png')).size / 1024 | 0) + ' KB，organs.js ' + (fs.statSync(path.join(__dirname, 'organs.js')).size / 1024 | 0) + ' KB，' + Object.keys(SHAPES).length + ' 個器官');

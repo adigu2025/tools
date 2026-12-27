@@ -5,7 +5,7 @@ const {loadGlobals, suite} = require('./load.js');
 const {eq, has, done} = suite('icd.test');
 const {orderCodes, orderNames, build} = require('../icd/build-data.js');
 const F = loadGlobals(['icd/data.js', 'icd/fields.js', 'icd/organs.js'], ['ICD_ORGANS', 'ICD_FIG', 'ICD_META', 'ICD_EXTRA', 'icdHome', 'icdKinds', 'icdNear', 'ICD_COMMON', 'ICD_ALT', 'ICD_ORDERS', 'ICD_SAY', 'ICD_PARTS', 'ICD_MECHS',
-  'icdParse', 'icdSearch', 'icdDiff', 'icdParent', 'icdNorm', 'icdRow', 'icdHas']);
+  'ICD_CLASSES', 'icdClasses', 'icdRefines', 'icdFilter', 'icdParse', 'icdSearch', 'icdDiff', 'icdParent', 'icdNorm', 'icdRow', 'icdHas']);
 const text = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, '../icd/full.bin'))).toString('utf8');
 const lines = text.split('\n').map(l=> l.split('\t'));
 const official = new Map(lines.map(r=> [r[0], r]));
@@ -91,6 +91,10 @@ const ORGAN_CASES = {
   '膽囊': ['C23 K8000 K8020 K810 K824 K915', 'K8050 K831 K8590'],
   '膽管': ['C221 C240 K8050 K8030 K831 K8301 K743 R17', 'K8020 K824 K760'],
   '胰臟': ['C250 K8590 K861 Q450 S36200A', 'K831 K8020'],
+  '腎臟': ['N200 N281 N2889 N1330 N184 N10 C641 D3001 Q6102 S37001A', 'N201 N3000 N400'],
+  '輸尿管': ['N201 N131 N134 C661 S3710XA', 'N200 N3000'],
+  '膀胱': ['N3000 N390 N210 N323 N3281 C679 R319 S3720XA', 'N200 N400'],
+  '攝護腺': ['N400 N401 N410 N420 C61 D291 R9720', 'N390 N200'],
   '症狀': ['R109 R1011 R140 R112 R194 R634 K5900 K922 K921 R188', 'K259 K760 J00']
 };
 for(const n in ORGAN_CASES){
@@ -98,17 +102,51 @@ for(const n in ORGAN_CASES){
   eq('器官「' + n + '」該有的都有', yes.filter(c=> !organ(n, c)).join(), '');
   eq('器官「' + n + '」不該有的沒有', no.filter(c=> organ(n, c)).join(), '');
   eq('器官「' + n + '」案例都是官方碼', yes.concat(no).filter(c=> !official.has(c)).join(), '');
-  eq('器官「' + n + '」有常用碼可列', use.some(r=> organ(n, r.c)) || n === '小腸', true);
+  eq('器官「' + n + '」有常用碼可列', use.some(r=> organ(n, r.c)) || /^(小腸|輸尿管|膀胱|攝護腺)$/.test(n), true);
 }
 eq('消化類常用碼每一筆至少落在一個器官或症狀', F.ICD_COMMON.filter(r=> /食道|胃|腸|肝|膽|胰|腹部/.test(r.g) && !F.ICD_ORGANS.some(o=> o[1].test(r.c))).map(r=> r.c).join(), '');
 eq('圖上的器官都有規則，規則除了症狀都在圖上', F.ICD_ORGANS.map(o=> o[0]).filter(n=> n !== '症狀').sort().join(), Object.keys(F.ICD_FIG.shapes).sort().join());
 eq('器官可以和機制一起縮小', top('', {organ: '膽囊', mech: '結石'}).includes('K8020') && !top('', {organ: '膽囊', mech: '結石'}).includes('C23'), true);
 
+/* ── 選了部位之後的專屬分類：每個都查得到、都縮小範圍；細分只列真的能把結果切開的 ── */
+const places = F.ICD_ORGANS.map(o=> ['organ', o[0]]).concat(F.ICD_PARTS.map(p=> ['part', p[0]]));
+eq('每個部位都有專屬分類', places.filter(p=> !F.ICD_CLASSES[p[1]]).map(p=> p[1]).join(), '');
+for(const [k, n] of places){
+  const base = rows.filter(r=> F.icdFilter(r, {[k]: n})), names = F.icdClasses({[k]: n}), size = m=> base.filter(r=> F.icdFilter(r, {[k]: n, mech: m})).length;
+  eq('「' + n + '」分類 5 至 16 個、不重複', names.length >= 5 && names.length <= 16 && new Set(names).size === names.length, true);
+  eq('「' + n + '」每個分類都有碼、都縮小範圍', names.filter(m=> !size(m) || size(m) >= base.length).join(), '');
+  const lost = base.filter(r=> !names.some(m=> F.icdFilter(r, {[k]: n, mech: m})));
+  if(process.argv[2] === '看') console.log(n, base.length, names.map(m=> m + size(m)).join(' '), '未歸類', lost.length, lost.slice(0, 14).map(r=> r.c + r.zh.slice(0, 12)).join(' '));
+}
+for(const [n, list] of Object.entries({'胃':'潰瘍 瘜肉 感染 發炎', '食道':'潰瘍 瘜肉 感染 發炎', '大腸':'潰瘍 瘜肉 感染 發炎', '肝臟':'結石 鈣化 囊腫', '腎臟':'結石 鈣化 囊腫'}))
+  eq('院長指定「' + n + '」的分類都在', list.split(' ').filter(m=> !F.icdClasses({organ: n}).includes(m)).join(), '');
+for(const [n, m, yes, no] of [
+  ['胃', '潰瘍', 'K259 K254', 'K2970'], ['胃', '瘜肉', 'K317', 'K259'], ['胃', '感染', 'B9681', 'K259'], ['食道', '逆流', 'K2100 K219', 'K2270'], ['食道', '感染', 'B3781', 'K219'],
+  ['大腸', '瘜肉', 'K635 D126', 'C189'], ['大腸', '潰瘍', 'K633', 'K5190'], ['大腸', '憩室', 'K5732', 'K635'],
+  ['肝臟', '結石', 'K8050', 'K760'], ['肝臟', '囊腫', 'Q446', 'K760'], ['肝臟', '鈣化', 'K7689', 'K760'], ['肝臟', '脂肪肝', 'K760 K7581', 'K7460'], ['膽囊', '瘜肉', 'K824', 'K8020'],
+  ['腎臟', '結石', 'N200', 'N184'], ['腎臟', '囊腫', 'N281 Q6102', 'N200'], ['腎臟', '鈣化', 'N2889', 'N200'], ['腎臟', '慢性腎臟病', 'N184', 'N179'], ['攝護腺', '增生', 'N400 N401', 'C61']
+]){
+  const got = top('', {organ: n, mech: m});
+  eq('「' + n + '＋' + m + '」該有的有、不該有的沒有', yes.split(' ').filter(c=> !got.includes(c)).concat(no.split(' ').filter(c=> got.includes(c))).join(), '');
+}
+eq('沒選部位時是全域分類', F.icdClasses({}).join(), F.ICD_MECHS.map(m=> m[0]).join());
+{
+  const pick = f=> rows.filter(r=> F.icdFilter(r, f)), ulcer = pick({organ: '胃', mech: '潰瘍'}), names = F.icdRefines(ulcer, {organ: '胃'}).map(x=> x[1]);
+  eq('胃潰瘍可細分急慢性、出血、穿孔', ['急性', '慢性', '出血', '穿孔'].filter(x=> !names.includes(x)).join(), '');
+  eq('胃潰瘍不列側別', names.includes('右側'), false);
+  const sprain = pick({part: '下肢', mech: '扭傷'}), r2 = F.icdRefines(sprain, {part: '下肢'}).map(x=> x[1]);
+  const typed = (g)=> F.icdRefines(pick(g), g).some(x=> /^第.型$/.test(x[1]));
+  eq('骨折的細分不出現第一型、第二型（那是開放性骨折分級）', typed({part: '上肢', mech: '骨折'}), false);
+  eq('糖尿病的細分有第一型、第二型', typed({part: '全身', mech: '糖尿病'}), true);
+  eq('下肢扭傷可細分踝、膝、側別、就診別', ['踝', '膝', '右側', '初期照護'].filter(x=> !r2.includes(x)).join(), '');
+  eq('細分後真的變少', pick({part: '下肢', mech: '扭傷', mark: '踝'}).length > 0 && pick({part: '下肢', mech: '扭傷', mark: '踝'}).length < sprain.length, true);
+}
+
 /* ── 器官底下的順序是院長指定的：常見疾病、功能性問題、良性腫瘤、惡性腫瘤 ── */
 const kindRows = (n, src)=> F.icdKinds(src.filter(r=> F.icdHas(F.ICD_ORGANS, n, r.c, '')), n, src === use ? '診所' : '其他');
 const kindText = (n, src)=> kindRows(n, src).map(k=> k.n + ' ' + k.rows.map(r=> r.c).join(' ')).join('；');
-eq('大腸常用碼的順序', kindText('大腸', use), '息肉 K5140 K635；發炎與感染 A09 K529 A084 K5090 K5180 K5190；其他常見疾病 K5732 K5790；功能性問題 K580 K581 K582 K589 K5900 K599；良性腫瘤 D126；惡性腫瘤 C189；病史與篩檢 Z1211 Z85038 Z86010 Z800');
-eq('胃的息肉、潰瘍、發炎在最前面', kindText('胃', use), '息肉 K317；潰瘍 K250 K253 K257 K259 K279；發炎與感染 B9681 K2900 K2920 K2940 K2970 K2971 K2990；其他常見疾病 K3189 K319；功能性問題 K30；惡性腫瘤 C169；病史與篩檢 Z8711');
+eq('大腸常用碼的順序', kindText('大腸', use), '瘜肉 K5140 K635；發炎與感染 A09 K529 A084 K5090 K5180 K5190；其他常見疾病 K5732 K5790；功能性問題 K580 K581 K582 K589 K5900 K599；良性腫瘤 D126；惡性腫瘤 C189；病史與篩檢 Z1211 Z85038 Z86010 Z800');
+eq('胃的瘜肉、潰瘍、發炎在最前面', kindText('胃', use), '瘜肉 K317；潰瘍 K250 K253 K257 K259 K279；發炎與感染 B9681 K2900 K2920 K2940 K2970 K2971 K2990；其他常見疾病 K3189 K319；功能性問題 K30；惡性腫瘤 C169；病史與篩檢 Z8711');
 eq('肝臟的腫瘤順序', kindText('肝臟', use).split('；').slice(2).join('；'), '良性腫瘤 D1803；惡性腫瘤 C220 C221 C228；原位癌與性質未定的腫瘤 D376');
 eq('痔瘡依度數排', kindText('直腸與肛門', use).split('；')[1], '其他常見疾病 K600 K601 K602 K640 K641 K642 K643 K648 K649');
 eq('症狀不叫常見疾病', kindRows('症狀', use).map(k=> k.n).join(), '常見症狀,功能性問題');
@@ -118,9 +156,9 @@ for(const [n] of F.ICD_ORGANS){
   const own = use.filter(r=> F.icdHas(F.ICD_ORGANS, n, r.c, '')), heads = own.map(r=> r.c.slice(0, 3)), [near, far] = F.icdNear(all, own);
   eq('「' + n + '」相同開頭的分在前面、一筆不漏', [near.every(r=> heads.includes(r.c.slice(0, 3))), far.some(r=> heads.includes(r.c.slice(0, 3))), near.length + far.length].join(), 'true,false,' + all.length);
   eq('「' + n + '」完整碼不超過一次列出的上限', all.length <= 400, true);
-  const seen = ['功能性問題', '良性腫瘤與息肉', '惡性腫瘤'].map(at).filter(i=> i >= 0);
+  const seen = ['功能性問題', '良性腫瘤與瘜肉', '惡性腫瘤'].map(at).filter(i=> i >= 0);
   eq('「' + n + '」功能性、良性、惡性依序排', seen.join(), seen.slice().sort((a, b)=> a - b).join());
-  const bad = ks.flatMap(k=> k.rows.filter(r=> !/^Z/.test(r.c) && (/惡性/.test(r.zh) && k.n !== '惡性腫瘤' || /良性/.test(r.zh) && k.n !== '良性腫瘤與息肉')).map(r=> r.c + r.zh));
+  const bad = ks.flatMap(k=> k.rows.filter(r=> !/^[ZR]/.test(r.c) && (/惡性/.test(r.zh) && k.n !== '惡性腫瘤' || /良性.*瘤/.test(r.zh) && k.n !== '良性腫瘤與瘜肉')).map(r=> r.c + r.zh));
   eq('「' + n + '」名稱寫良性、惡性的都在對的類別', bad.join(), '');
 }
 
@@ -145,4 +183,4 @@ eq('官方檔每一筆都在搜尋範圍', [...official.keys()].filter(c=> !reac
 /* ── 相近的碼並列 ── */
 eq('標出不同的段落', JSON.stringify(F.icdDiff(['腸躁症，腹瀉型', '腸躁症，便秘型'])), JSON.stringify([[['腸躁症', false], ['，腹瀉型', true]], [['腸躁症', false], ['，便秘型', true]]]));
 eq('完全不同就不標', JSON.stringify(F.icdDiff(['胃炎', '腸炎'])), '[[["胃炎",false]],[["腸炎",false]]]');
-done();
+if(done()) process.exit(1);
