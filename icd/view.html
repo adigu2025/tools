@@ -36,12 +36,12 @@ input{font:inherit; color:var(--text);}
 .i-chip.none[aria-pressed="true"]{background:var(--acc); color:#fff;}
 .i-left{display:flex; flex-direction:column; gap:8px; min-width:0; min-height:0; padding:12px 14px 12px 18px; border-right:1px solid var(--line);}
 #i-organ{display:none;}
-/* 部位：和上面的分類是兩種篩選，用底色、分隔線與標題分開。分類的列數會變，
-   所以電腦版替分類預留固定高度（--rows 列），部位才不會被推著上下跑 */
-.i-places{display:flex; align-items:center; gap:10px; margin:0 -18px; padding:9px 18px; border-top:1px solid var(--line-strong); background:var(--sunken);}
-.i-plab{flex:none; font-size:14px; font-weight:600; color:var(--muted);}
+/* 部位：和下面的分類是兩種篩選，用底色與標題分開。分類的列數會變，
+   所以部位放在分類上方，換部位時這一列才不會上下跑，也不必替分類預留空位 */
+.i-places{display:flex; align-items:center; gap:10px; margin:0 -18px; padding:9px 18px; background:color-mix(in srgb, var(--acc) 14%, var(--surface-alt));}
+.i-plab{flex:none; font-size:14px; font-weight:600; color:var(--text);}
 .i-right{display:grid; grid-template-rows:auto minmax(0,1fr); min-width:0; min-height:0;}
-.i-nav{display:grid; gap:8px; padding:12px 18px 0; border-bottom:1px solid var(--line); background:var(--surface-alt);}
+.i-nav{display:grid; gap:8px; padding:12px 18px 10px; border-bottom:1px solid var(--line); background:var(--surface-alt);}
 .i-bar{display:flex; align-items:center; gap:12px; min-width:0; min-height:36px;}
 .i-crumb{flex:1; min-width:0; margin:0; font-size:16px; line-height:1.4; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .i-back{order:1; border:1px solid var(--acc); background:var(--surface); color:var(--acc-dark); border-radius:8px; padding:4px 14px; font-size:15px; font-weight:600; cursor:pointer; white-space:nowrap;}
@@ -120,13 +120,12 @@ button:focus-visible{outline:2px solid var(--acc); outline-offset:-2px;}
 /* 電腦：首頁分類從外傷起換列；1280 以上才放得下兩列，按鈕平均撐滿欄寬，較窄時照原本大小折行 */
 @media (min-width:901px){
   .i-br{flex:0 0 100%; height:0; margin-top:-6px;}
-  #i-mech{--rows:4; min-height:calc(var(--rows) * 42px - 6px); align-content:flex-start;}
+  #i-mech.home{row-gap:3px;}
   #i-mech .i-chip{height:36px; padding:0 9px;}
   #i-mech .i-n{min-width:1.6em; margin-left:3px;}
 }
 @media (min-width:1280px){
   .i-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
-  #i-mech{--rows:3;}
   #i-mech.home .i-chip{flex:1 1 auto; text-align:center;}
   #i-part{flex:1; flex-wrap:nowrap;}
   #i-part .i-chip{flex:1 1 auto; padding:6px 6px; text-align:center;}
@@ -151,7 +150,7 @@ button:focus-visible{outline:2px solid var(--acc); outline-offset:-2px;}
   .i-status{display:none;}
   .i-status.warn{display:block;}
   .i-chip{flex:none; padding:6px 12px;}
-  .i-nav{padding:4px 12px 0; gap:6px;}
+  .i-nav{padding:4px 12px 8px; gap:8px;}
   .i-lab{font-size:54px;}
   .i-br{display:none;}
   .i-map{display:block; container-type:normal; margin:0 auto 18px; max-width:560px;}
@@ -173,12 +172,12 @@ button:focus-visible{outline:2px solid var(--acc); outline-offset:-2px;}
   <div class="i-right">
     <div class="i-nav" id="i-nav">
       <div class="i-bar"><button type="button" class="i-back off" id="i-back">← 回上一層</button><p class="i-crumb" id="i-crumb"></p></div>
-      <div class="i-chips" id="i-mech" role="group" aria-label="分類"></div>
       <div class="i-places" id="i-places" role="group" aria-labelledby="i-plab">
         <span class="i-plab" id="i-plab">部位</span>
         <div class="i-chips" id="i-organ"></div>
         <div class="i-chips" id="i-part"></div>
       </div>
+      <div class="i-chips" id="i-mech" role="group" aria-label="分類"></div>
     </div>
     <div class="i-list" id="i-list"><div class="i-chips i-more" id="i-more" role="group" aria-label="細分"></div></div>
   </div>

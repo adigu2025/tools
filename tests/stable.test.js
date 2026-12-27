@@ -266,12 +266,14 @@ async function run(){
     // 首頁分類：院長指定的 5 個放第二列
     var itop=function(v){return Math.round(ID.querySelector('#i-mech .i-chip[data-v='+v+']').getBoundingClientRect().top);},i2=['外傷','退化硬化','先天','症狀與檢查異常','健檢與病史'].map(itop);
     if(innerWidth>=1280&&(i2.some(function(y){return y!==i2[0];})||itop('發炎')!==itop('代謝內分泌')||itop('代謝內分泌')>=i2[0]))res.push('ICD-10 首頁分類沒有排成指定的兩列');
-    // 部位在右欄、分類下方，自成一區；換任何部位都不可上下跑
+    // 部位在右欄、分類上方，用底色自成一區；換任何部位都不可上下跑，分類下方不留多餘空位
     var ipl=ID.getElementById('i-places'),imc=ID.getElementById('i-mech'),ipt={};
-    if(!imc.parentNode.contains(ipl)||ipl.getBoundingClientRect().top<imc.getBoundingClientRect().bottom)res.push('ICD-10 部位沒有放在右欄的分類下方');
-    if(!(parseFloat(getComputedStyle(ipl).borderTopWidth)>0))res.push('ICD-10 部位與分類之間沒有分隔線');
+    if(!imc.parentNode.contains(ipl)||ipl.getBoundingClientRect().bottom>imc.getBoundingClientRect().top)res.push('ICD-10 部位沒有放在右欄的分類上方');
+    if([getComputedStyle(imc.parentNode).backgroundColor,'rgba(0, 0, 0, 0)'].indexOf(getComputedStyle(ipl).backgroundColor)>=0)res.push('ICD-10 部位與分類的底色一樣，分不出兩區');
     var ipk=['x='].concat(ICD_ORGANS.map(function(x){return 'organ='+x[0];}),ICD_PARTS.map(function(x){return 'part='+x[0];}));
-    for(var iu=0;iu<ipk.length;iu++){ICD_GO(ipk[iu]);await tick(30);var iut=Math.round(ipl.getBoundingClientRect().top);(ipt[iut]=ipt[iut]||[]).push(ipk[iu]);}
+    for(var iu=0;iu<ipk.length;iu++){ICD_GO(ipk[iu]);await tick(30);var iut=Math.round(ipl.getBoundingClientRect().top);(ipt[iut]=ipt[iut]||[]).push(ipk[iu]);
+      var icb=[].slice.call(imc.querySelectorAll('.i-chip')).map(function(b){return b.getBoundingClientRect();}),igt=Math.min.apply(0,icb.map(function(b){return b.top;}))-ipl.getBoundingClientRect().bottom,igb=imc.parentNode.getBoundingClientRect().bottom-Math.max.apply(0,icb.map(function(b){return b.bottom;}));
+      if(igt>12||igb>12)res.push('ICD-10 '+ipk[iu]+' 分類上下留了多餘空位：上 '+Math.round(igt)+'、下 '+Math.round(igb));}
     if(Object.keys(ipt).length>1)res.push('ICD-10 部位那一列會上下跑：'+JSON.stringify(ipt).slice(0,160));
     ICD_GO('x=');await tick(100);
     var IS=['organ=胃','organ=大腸','part=腹','mech=外傷','side=右側','visit=初期照護','x='];
