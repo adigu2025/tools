@@ -240,7 +240,7 @@ async function run(){
     if(sb){sb.click();await tick(200);var ms=moved(ml,m0,null);if(ms.length)res.push('用藥查詢點小類：'+ms.length+' 個移位 '+ms.slice(0,3).join('、'));}
     MEDS_GO('all');
   }
-  // 6. ICD-10：選按鈕、搜尋、清除時，左欄（搜尋、器官圖、部位）與回上一層不可以跳；換分類時分類按鈕與清單不可以跳
+  // 6. ICD-10：選按鈕、搜尋、清除時，搜尋、器官圖、部位與回上一層不可以跳；換分類時分類按鈕與清單不可以跳
   setView('icd');
   for(var ii=0;ii<100&&!window.ICD_GO;ii++)await tick(100);
   if(!window.ICD_GO)res.push('ICD-10 沒有載入');
@@ -263,6 +263,17 @@ async function run(){
       var d=e.getAttribute('d'),q=d?d.split('Z').filter(Boolean).map(function(c){var v=c.match(/-?[0-9.]+ -?[0-9.]+/g).map(function(t){return t.split(' ').map(Number);}),x=v.map(function(a){return a[0];}),y=v.map(function(a){return a[1];});return [Math.min.apply(0,x),Math.min.apply(0,y),Math.max.apply(0,x),Math.max.apply(0,y)];}):[(function(r){return [r.x,r.y,r.x+r.width,r.y+r.height];})(e.getBBox())];
       q.forEach(function(r){if(n==='十二指腸'&&r[0]>500||/^(膽囊|膽管)$/.test(n)&&r[2]<300)return;b[0]=Math.min(b[0],r[0]);b[1]=Math.min(b[1],r[1]);b[2]=Math.max(b[2],r[2]);b[3]=Math.max(b[3],r[3]);});});});});
     Object.keys(ib).forEach(function(a,i,all){all.slice(i+1).forEach(function(c){var g=Math.max(ib[c][0]-ib[a][2],ib[a][0]-ib[c][2],ib[c][1]-ib[a][3],ib[a][1]-ib[c][3])/ICD_FIG.w*100;if(g<6)res.push('ICD-10「'+a+'」與「'+c+'」兩張圖只隔 '+g.toFixed(1)+'%，至少要 6%');});});
+    // 搜尋列：在右欄最上面、和右欄同寬，與結果清單同一欄；「清除條件」疊在搜尋列右端，出現時搜尋列不變窄
+    var isr=ID.querySelector('.i-search'),inv=ID.getElementById('i-nav'),icr=ID.getElementById('i-crumb');
+    if(innerWidth>900){
+      var isb=isr.getBoundingClientRect(),inb=inv.getBoundingClientRect();
+      if(!inv.contains(isr)||isb.bottom>icr.getBoundingClientRect().top)res.push('ICD-10 搜尋列沒有放在右欄最上面');
+      if(Math.abs(isb.left-inb.left-18)>1||Math.abs(inb.right-isb.right-18)>1)res.push('ICD-10 搜尋列沒有和右欄同寬');
+      ICD_GO('organ=胃');await tick(100);var isc=ID.getElementById('i-clear').getBoundingClientRect(),isq=ID.getElementById('i-q'),isp=isq.getBoundingClientRect();isb=isr.getBoundingClientRect();
+      if(isc.left<isb.left||isc.right>isb.right||isc.top<isb.top||isc.bottom>isb.bottom)res.push('ICD-10「清除條件」沒有放在搜尋列裡');
+      if(isp.right>isc.left)res.push('ICD-10「清除條件」蓋到輸入的文字');
+      ICD_GO('x=');await tick(100);
+    }
     // 首頁分類：院長指定的 5 個放第二列
     var itop=function(v){return Math.round(ID.querySelector('#i-mech .i-chip[data-v='+v+']').getBoundingClientRect().top);},i2=['外傷','退化硬化','先天','症狀與檢查異常','健檢與病史'].map(itop);
     if(innerWidth>=1280&&(i2.some(function(y){return y!==i2[0];})||itop('發炎')!==itop('代謝內分泌')||itop('代謝內分泌')>=i2[0]))res.push('ICD-10 首頁分類沒有排成指定的兩列');
