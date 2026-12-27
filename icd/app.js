@@ -59,7 +59,7 @@
   function setChips(box, list){
     var id = list.join('|'); if(box.dataset.list === id) return;
     var a = ID.activeElement, had = a && box.contains(a) ? a.dataset.v : '';
-    box.dataset.list = id; box.replaceChildren.apply(box, list.map(function(x){ return chip(x[0], x[1]); })); box.scrollLeft = 0;
+    box.dataset.list = id; box.replaceChildren.apply(box, list.map(function(x){ return x[0] === 'br' ? el('span', 'i-br') : chip(x[0], x[1]); })); box.scrollLeft = 0;
     if(had){ var b = box.querySelector('[data-v="' + had + '"]'); if(b) b.focus({preventScroll: true}); }
   }
   function syncChips(){
@@ -82,7 +82,10 @@
   function nav(text){
     var place = f.organ || f.part, base = place || text ? rowsOf(text, {organ: f.organ, part: f.part}) : null;
     var names = icdClasses(f), g = {organ: f.organ, part: f.part, mech: f.mech};
-    setChips($('i-mech'), names.map(function(n){ return ['mech', n]; }));
+    var list = names.map(function(n){ return ['mech', n]; });
+    if(!place) list.splice(names.indexOf('退化硬化'), 0, ['br']);   // 首頁：退化硬化起的 4 個放第二列（院長指定）
+    $('i-mech').classList.toggle('home', !place);
+    setChips($('i-mech'), list);
     $('i-mech').querySelectorAll('.i-chip').forEach(function(b){
       number(b, base && full ? base.filter(function(r){ return icdFilter(r, {organ: f.organ, part: f.part, mech: b.dataset.v}); }).length : null, !place);
     });
@@ -115,11 +118,15 @@
     Object.keys(ICD_FIG.shapes).sort(function(a, b){ return thin(a) - thin(b); }).forEach(function(n){
       var p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICD_FIG.shapes[n]); p.setAttribute('class', 'i-shape' + (thin(n) ? ' thin' : '')); p.dataset.organ = n;
       p.setAttribute('role', 'button'); p.setAttribute('tabindex', '0'); p.setAttribute('aria-label', n); p.setAttribute('aria-pressed', 'false'); svg.appendChild(p);
-      var t = document.createElementNS(NS, 'text'); t.setAttribute('x', LABELS[n][0]); t.setAttribute('y', LABELS[n][1]); t.setAttribute('class', 'i-lab' + (/^(胃|小腸|大腸|肝臟|膀胱)$/.test(n) ? ' in' : '')); t.dataset.organ = n; t.textContent = n; top.appendChild(t);
+      var t = document.createElementNS(NS, 'text'); t.setAttribute('x', LABELS[n][0]); t.setAttribute('y', LABELS[n][1]); t.setAttribute('class', 'i-lab' + (/^(胃|小腸|大腸|肝臟|膀胱)$/.test(n) ? ' in' : '')); t.dataset.organ = n; t.textContent = n;
+      // 名稱也能點：膽管、輸尿管這類細小的器官不好點，範圍比字大一圈。鍵盤與報讀走器官本身，這裡不重複
+      var h = document.createElementNS(NS, 'rect'), at = LABELS[n]; h.setAttribute('class', 'i-hit'); h.dataset.organ = n;
+      h.setAttribute('x', at[0] - 14); h.setAttribute('y', at[1] - 46); h.setAttribute('width', n.length * 38 + 28); h.setAttribute('height', 66);
+      top.appendChild(h); top.appendChild(t);
     });
     function thin(n){ return n === '闌尾' ? 2 : n === '膽管' || n === '輸尿管' ? 1 : 0; }
     fig.appendChild(svg); fig.appendChild(ink); fig.appendChild(top); mapEl.appendChild(fig);
-    mapEl.addEventListener('click', function(e){ var p = e.target.closest('.i-shape'); if(p) pick('organ', p.dataset.organ); });
+    mapEl.addEventListener('click', function(e){ var p = e.target.closest('[data-organ]'); if(p) pick('organ', p.dataset.organ); });
     mapEl.addEventListener('keydown', function(e){
       if(e.isComposing || e.keyCode === 229) return;
       var p = e.target.closest('.i-shape');
@@ -128,13 +135,13 @@
   })();
   // 圖與按鈕互相標亮
   function over(n){
-    mapEl.querySelectorAll('.i-shape').forEach(function(p){ p.classList.toggle('over', p.dataset.organ === n); });
+    mapEl.querySelectorAll('[data-organ]').forEach(function(p){ p.classList.toggle('over', p.dataset.organ === n); });
     $('i-organ').querySelectorAll('.i-chip').forEach(function(b){ b.classList.toggle('over', b.dataset.v === n); });
   }
   [mapEl, $('i-organ')].forEach(function(box){
     box.addEventListener('pointerover', function(e){
       if(e.pointerType === 'touch') return;
-      var t = e.target.closest('.i-shape, .i-chip'); over(t ? t.dataset.organ || t.dataset.v : '');
+      var t = e.target.closest('[data-organ], .i-chip'); over(t ? t.dataset.organ || t.dataset.v : '');
     });
     box.addEventListener('pointerleave', function(){ over(''); });
   });

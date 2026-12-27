@@ -25,7 +25,7 @@ input{font:inherit; color:var(--text);}
 .i-btn:hover{border-color:var(--acc); color:var(--acc-dark);}
 .i-btn.off{visibility:hidden;}
 .i-chips{display:flex; flex-wrap:wrap; align-items:center; gap:6px;}
-.i-chip{border:1px solid var(--line-strong); background:var(--surface); border-radius:999px; padding:4px 12px; font-size:14px; line-height:1.5; cursor:pointer; white-space:nowrap;}
+.i-chip{border:1px solid var(--line-strong); background:var(--surface); border-radius:999px; padding:6px 13px; font-size:15px; line-height:1.5; cursor:pointer; white-space:nowrap;}
 .i-chip:hover{border-color:var(--acc);}
 .i-chip[aria-pressed="true"]{background:var(--acc); border-color:var(--acc); color:#fff;}
 /* 筆數：載入前先留位置，按鈕才不會變寬跳動 */
@@ -50,18 +50,21 @@ input{font:inherit; color:var(--text);}
 
 /* ── 器官圖：線稿用遮罩上色，深色模式自動變淺線；可點範圍是疊在上面的 SVG（icd/organs.js） ── */
 .i-map{flex:1; min-height:0; container-type:size; display:grid; place-items:center;}
-.i-fig{position:relative; aspect-ratio:1290 / 930; width:min(100cqw, 100cqh * 1290 / 930);}
+/* 圖只用可用範圍的 76%，四周留白；最小 480px，名稱才不會小於 13px */
+.i-fig{--fit:min(100cqw, 100cqh * 1290 / 930); position:relative; aspect-ratio:1290 / 930; width:min(var(--fit), max(480px, var(--fit) * .76));}
 .i-fig svg{position:absolute; inset:0; width:100%; height:100%; display:block;}
 .i-line{fill:none; stroke:var(--text); stroke-width:3; stroke-linecap:round; stroke-linejoin:round;}
 .i-ink{position:absolute; left:0; top:0; height:100%; background:var(--text); -webkit-mask-size:100% 100%; mask-size:100% 100%; pointer-events:none;}
 .i-shape{fill:var(--surface); stroke:transparent; stroke-width:2; cursor:pointer; pointer-events:all;}
-.i-shape.thin{stroke-width:26;}
+.i-shape.thin{stroke-width:34;}
+.i-hit{fill:transparent; cursor:pointer; pointer-events:all;}
 .i-shape:focus{outline:none;}
 .i-shape:focus-visible{stroke:var(--acc); stroke-width:10;}
 .i-shape.over{fill:var(--acc-soft);}
 .i-shape.on{fill:var(--acc);}
 .i-lab{font-size:36px; font-weight:600; fill:var(--text); stroke:var(--bg); stroke-width:7px; stroke-linejoin:round; paint-order:stroke; pointer-events:none;}
-.i-lab.on{fill:var(--acc-dark);}
+.i-lab.on, .i-lab.over{fill:var(--acc-dark);}
+.i-lab.over{text-decoration:underline; text-underline-offset:6px;}
 .i-lab.in.on{fill:var(--bg); stroke:none;}   /* 字在器官裡面：選中後底色是主色，改用底色當字色 */
 .i-chip.over{border-color:var(--acc); background:var(--acc-soft); color:var(--text);}
 .i-chip.over[aria-pressed="true"]{background:var(--acc); color:#fff;}
@@ -103,6 +106,14 @@ button:focus-visible{outline:2px solid var(--acc); outline-offset:-2px;}
 .i-notice{position:absolute; left:50%; bottom:22px; transform:translateX(-50%); background:var(--text); color:#fff; border-radius:10px; padding:8px 16px; font-size:14px; box-shadow:0 6px 24px rgba(0,0,0,.2); z-index:5;}
 .i-notice.bad{background:#8A2E25;}
 
+/* 電腦：首頁分類從退化硬化起換列；1280 以上才放得下兩列，按鈕平均撐滿欄寬，較窄時照原本大小折行 */
+@media (min-width:901px){
+  .i-br{flex:0 0 100%; height:0; margin-top:-6px;}
+}
+@media (min-width:1280px){
+  #i-mech.home .i-chip{flex:1 1 auto; padding:7px 6px; text-align:center;}
+  #i-part .i-chip{flex:1 1 auto; padding:8px 8px; font-size:16px; text-align:center;}
+}
 /* 手機與平板：單欄，每組按鈕一排左右滑，不佔高度；圖放在首頁清單最上面 */
 @media (max-width:900px){
   .i-body{grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr);}
@@ -117,7 +128,8 @@ button:focus-visible{outline:2px solid var(--acc); outline-offset:-2px;}
   .i-status.warn{display:block;}
   .i-chip{flex:none; padding:6px 12px;}
   .i-nav{padding:4px 12px 8px; gap:6px;}
-  .i-lab{font-size:42px;}
+  .i-lab{font-size:46px;}
+  .i-br{display:none;}
   .i-map{display:block; container-type:normal; margin:0 auto 18px; max-width:560px;}
   .i-fig{width:100%;}
   .i-list{padding:12px 12px 24px;}

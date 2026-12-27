@@ -28,12 +28,14 @@
 :host([data-theme="dark"]) .i-line{fill:none; stroke:var(--text);}
 :host([data-theme="dark"]) .i-ink{background:var(--text);}
 :host([data-theme="dark"]) .i-shape{fill:var(--surface); stroke:transparent;}
+:host([data-theme="dark"]) .i-hit{fill:transparent;}
 :host([data-theme="dark"]) .i-shape:focus{outline:none;}
 :host([data-theme="dark"]) .i-shape:focus-visible{stroke:var(--acc);}
 :host([data-theme="dark"]) .i-shape.over{fill:var(--acc-soft);}
 :host([data-theme="dark"]) .i-shape.on{fill:var(--acc);}
 :host([data-theme="dark"]) .i-lab{fill:var(--text); stroke:var(--bg);}
-:host([data-theme="dark"]) .i-lab.on{fill:var(--acc-dark);}
+:host([data-theme="dark"]) .i-lab.on,
+:host([data-theme="dark"]) .i-lab.over{fill:var(--acc-dark);}
 :host([data-theme="dark"]) .i-lab.in.on{fill:var(--bg); stroke:none;}
 :host([data-theme="dark"]) .i-chip.over{border-color:var(--acc); background:var(--acc-soft); color:var(--text);}
 :host([data-theme="dark"]) .i-chip.over[aria-pressed="true"]{background:var(--acc); color:#292724;}

@@ -247,6 +247,18 @@ async function run(){
   else{
     await tick(200);
     var ie=[].slice.call(ID.querySelectorAll('#i-organ .i-chip, #i-part .i-chip, #i-q, #i-map, .i-fig, .i-crumb, #i-back')).filter(vis),i0=snap(ie);
+    // 器官圖留白：是可用範圍的 70 至 80%（螢幕太小時以文字看得清楚為準）；名稱要看得清楚，點名稱等於點器官
+    var imr=ID.getElementById('i-map').getBoundingClientRect(),ifr=ID.querySelector('.i-fig').getBoundingClientRect(),ifit=ifr.width/Math.min(imr.width,imr.height*1290/930);
+    if(innerWidth>=1280&&ifr.width>500&&(ifit<.7||ifit>.8))res.push('ICD-10 器官圖佔可用範圍 '+Math.round(ifit*100)+'%，應該是 70 至 80%');
+    [].slice.call(ID.querySelectorAll('.i-lab')).forEach(function(t){
+      var n=t.dataset.organ,r=t.getBoundingClientRect(),h=ID.elementFromPoint(r.left+r.width/2,r.top+r.height/2),px=parseFloat(getComputedStyle(t).fontSize)*ifr.width/1290;
+      if(px<12)res.push('ICD-10 器官名稱「'+n+'」只有 '+px.toFixed(1)+'px');
+      if(!h||h.dataset.organ!==n){res.push('ICD-10 點名稱「'+n+'」點到的是「'+(h&&h.dataset.organ||'空白')+'」');return;}
+      ['click','click'].forEach(function(e,i){h.dispatchEvent(new MouseEvent(e,{bubbles:true}));var on=ID.querySelector('.i-shape[data-organ='+n+']').getAttribute('aria-pressed')==='true';if(on!==(i===0))res.push('ICD-10 點名稱「'+n+'」第 '+(i+1)+' 下沒有反應');});
+    });
+    // 首頁分類：院長指定的 4 個放第二列
+    var itop=function(v){return Math.round(ID.querySelector('#i-mech .i-chip[data-v='+v+']').getBoundingClientRect().top);},i2=['退化硬化','先天','症狀與檢查異常','健檢與病史'].map(itop);
+    if(innerWidth>=1280&&(i2.some(function(y){return y!==i2[0];})||itop('發炎')!==itop('代謝內分泌')||itop('代謝內分泌')>=i2[0]))res.push('ICD-10 首頁分類沒有排成指定的兩列');
     var IS=['organ=胃','organ=大腸','part=腹','mech=外傷','side=右側','visit=初期照護','x='];
     for(var ik=0;ik<IS.length;ik++){ICD_GO(IS[ik]);await tick(300);var im=moved(ie,i0,null);if(im.length)res.push('ICD-10 切到「'+IS[ik]+'」：'+im.length+' 個移位 '+im.slice(0,3).join('、'));}
     var IP=['organ=胃','organ=大腸','organ=肝臟','organ=腎臟','part=上肢'];
