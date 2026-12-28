@@ -286,7 +286,7 @@ const CATEGORIES = [
       { id:'lb_13002', name:'Troponin-I 心肌旋轉蛋白 I', price:800 },
       { id:'lb_13003', name:'hs-CRP 高敏感度 C 反應蛋白', price:360 },
       { id:'lb_13004', name:'Homocysteine 同半胱胺酸', price:800 },
-      { id:'lb_13005', name:'NT-proBNP 心臟衰竭標記', price:1200 },
+      { id:'lb_13005', name:'NT-proBNP 心臟衰竭標記', price:800 },
       { id:'lb_s13', type:'section', name:'血清免疫學檢查' },
       { id:'lb_14001', name:'RA 類風濕因子（比濁法）', price:300 },
       { id:'lb_14002', name:'CRP C 反應蛋白（比濁法）', price:300 },

@@ -15,7 +15,7 @@ const RX_RULES = {
     title: '降血脂藥物給付規定',
     code: '藥品給付規定 第 2 節 2.6.1',
     effective: '115 年 12 月 1 日（2026-12-01）',
-    checked: '2026-11-22',
+    checked: '2026-12-28',
     change: '115/12/1：Livalo 2 mg、Livalo OD 2 mg 與 Atova 10 mg 移出「只適用表二」清單，改適用表一；2.6.3 的 Zovastin、Livazebe HD 不必再滿 3 個月；PCSK9 新增 2.6.4.3 inclisiran。115/9/1：依「2025 台灣血脂管理臨床路徑共識」改以 ASCVD 風險分級訂 LDL-C 起始值與目標（表一），舊制分級改列表二，兩表並存。',
     source: { label: '健保署：藥品給付規定修訂對照表 第 2 節（115/12/1 生效）', url: 'https://www.nhi.gov.tw/ch/dl-103688-cb3cda4e3dad4851a3c186dfa11bf113-1.pdf' },
     sections: [

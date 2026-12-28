@@ -18,7 +18,7 @@
    7. 平板寬度（865 至 1300）：頂端列不可以超出右邊（2026-12-27 加第 7 個分頁後，1180 寬超出 44px）。
    差超過 1px 或倍率不同就列出來。全部沒問題時最後一行是「全部通過」。
    自我測試：node tests/stable.test.js --self-test，故意讓切到臨床計算時分頁變寬、某個計算項目改變倍率，要抓得到才算過；
-   也檢查瀏覽器結束後會不會空等它另外開的程式、有沒有連到食藥署、Mac 的畫面高度對不對。 */
+   也檢查瀏覽器結束後會不會空等它另外開的程式、有沒有連到食藥署、畫面大小對不對。 */
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -369,7 +369,6 @@ if(window===window.top)window.addEventListener('load',function(){setTimeout(asyn
 })();
 </script>`;
 
-const MAC = process.platform === 'darwin';
 const SELF_TEST = process.argv.includes('--self-test');
 // 自我測試用的破壞：切到臨床計算時頂端分頁變寬（第 3 個計算項目的倍率在 PROBE 裡改）
 const BREAK = '<style>body[data-view="calc"] .hub-tab{padding-right:40px}</style><script>window.__BREAK=1</script>';
@@ -379,7 +378,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 // 量測試環境用的小網頁：回報實際畫面高度，以及連不連得到食藥署（被拒絕也算連到，no-cors 只有連不上才會失敗）
 const ENV_PAGE = `<!doctype html><html><body><script>
-fetch('https://mcp.fda.gov.tw/',{mode:'no-cors'}).then(function(){return true;},function(){return false;}).then(function(f){document.body.textContent='[env '+innerHeight+' '+f+']';});</script></body></html>`;
+fetch('https://mcp.fda.gov.tw/',{mode:'no-cors'}).then(function(){return true;},function(){return false;}).then(function(f){document.body.textContent='[env '+innerWidth+' '+innerHeight+' '+f+']';});</script></body></html>`;
 
 function serve() {
   const server = http.createServer((req, res) => {
@@ -417,16 +416,16 @@ function runDump(cmd, args, limit) {
   });
 }
 
-// Mac 的無頭 Chrome 把視窗外框也算進 --window-size，畫面會比指定的矮（2026-12-27 量到少 87px，
-// 1366x768 的字級因此被縮到 11.3px）。開跑前量一次差多少，之後補回去；其他系統不補，標準不變
-let pad = 0;
+// 無頭 Chrome 會把視窗外框也算進 --window-size，畫面比指定的小（Mac 少 87px 高；Windows 的 Chrome 159
+// 少 16px 寬、151px 高），1366x768 的字級因此被縮到 11px 左右。開跑前量一次差多少，之後補回去，標準不變
+let pad = { w: 0, h: 0 };
 
 // 用全新的無頭瀏覽器開 url，收下跑完之後的網頁。
 // 不連食藥署：它拒絕無頭瀏覽器，一次要很多張外觀照時還會卡住，整支測試超過 3 分鐘跑不完（2026-12-27）
 async function dump(url, w, h, limit) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-stable-'));
   const out = await runDump(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--user-data-dir=' + path.join(tmp, 'prof'),
-    '--virtual-time-budget=120000', `--window-size=${w},${h + pad}`, '--host-resolver-rules=MAP mcp.fda.gov.tw ~NOTFOUND', '--dump-dom', url], limit);
+    '--virtual-time-budget=120000', `--window-size=${w + pad.w},${h + pad.h}`, '--host-resolver-rules=MAP mcp.fda.gov.tw ~NOTFOUND', '--dump-dom', url], limit);
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
   return out;
 }
@@ -452,23 +451,24 @@ async function pipeTest() {
 }
 
 async function readEnv(port) {
-  const m = (await dump(`http://127.0.0.1:${port}/__env`, 1366, 768, 30000)).match(/\[env (\d+) (true|false)\]/);
+  const m = (await dump(`http://127.0.0.1:${port}/__env`, 1366, 768, 30000)).match(/\[env (\d+) (\d+) (true|false)\]/);
   if (!m) throw new Error('量不到測試用瀏覽器的畫面高度');
-  return { height: +m[1], fda: m[2] === 'true' };
+  return { width: +m[1], height: +m[2], fda: m[3] === 'true' };
 }
 
-// 自我測試：測試不可以連到食藥署，Mac 的畫面高度要和指定的一樣
+// 自我測試：測試不可以連到食藥署，畫面大小要和指定的一樣
 async function envTest(port) {
   const e = await readEnv(port), bad = [];
   if (e.fda) bad.push('測試時連到食藥署，會被拒絕或卡住');
-  if (MAC && e.height !== 768) bad.push(`指定 768 高，實際只有 ${e.height}`);
+  if (e.width !== 1366 || e.height !== 768) bad.push(`指定 1366x768，實際是 ${e.width}x${e.height}`);
   return bad.join('；');
 }
 
 (async () => {
   const server = await serve();
   const port = server.address().port;
-  if (MAC) pad = 768 - (await readEnv(port)).height;
+  const env = await readEnv(port);
+  pad = { w: 1366 - env.width, h: 768 - env.height };
   if (SELF_TEST) {
     const err = [await envTest(port), await pipeTest()].filter(Boolean).join('；');
     if (err) { console.log('自我測試失敗：' + err); process.exit(1); }
