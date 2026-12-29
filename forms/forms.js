@@ -341,7 +341,7 @@ function formScalesHtml(d){
 // 健康紀錄表（兩頁 A4），欄位對應系統的追蹤紀錄（TRACK_COLS）、檢驗判讀標準（LAB_META）與報告的回診時程。
 // 減重系統有資料時傳入 d 自動帶入：基本資料、起始與目標體重、超音波結果、已存的追蹤紀錄與回診日期；空白時就是可手寫的空白表。
 const QS_CHK = '<svg viewBox="0 0 16 16" fill="none" stroke="#152831" stroke-width="1.3"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M4.2 8.3l2.6 2.6 5-5.6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const HR_SIDE_EFFECTS = ['噁心','嘔吐','腹瀉','便秘','腹脹或胃脹','食慾很差','注射部位紅腫','其他'];
+const HR_SIDE_EFFECTS = ['噁心','嘔吐','腹瀉','便祕','腹脹或胃脹','食慾很差','注射部位紅腫','其他'];
 const HR_LAB_ROWS = 7, HR_BODY_ROWS = 18;
 const HR_FOOT = '本紀錄表由醫療人員協助填寫，請妥善保管並於回診時攜帶';
 
@@ -405,11 +405,10 @@ function formHealthRecordHtml(d){
   // 回診時程：與醫師評語的回診清單、報告第 06 章一致
   const addD = d.addDays, addM = d.addMonths;
   const plan = [
-    ['一週後', hrStaffDate(start, addD, 7), '確認副作用與劑量'],
-    ['一個月後', hrStaffDate(start, addM, 1), '測量體重，評估是否調整劑量'],
-    ['一個療程', '', '用完一盒藥物時測量身體組成'],
-    ['三個月後', hrStaffDate(start, addM, 3), '評估療效並複查抽血'],
-    ['六個月後', hrStaffDate(start, addM, 6), '腹部超音波，追蹤脂肪肝'],
+    ['1 至 2 週', hrStaffDate(start, addD, 14), '確認副作用與劑量'],
+    ['1 個月', hrStaffDate(start, addM, 1), '測量體重與身體組成，評估是否調整劑量，之後約每 4 週回診'],
+    ['3 個月', hrStaffDate(start, addM, 3), '評估療效並複查抽血'],
+    ['6 個月', hrStaffDate(start, addM, 6), '腹部超音波，追蹤脂肪肝'],
   ];
   const planRows = plan.map(([w, d, what])=>
     `<tr><td class="w">${w}</td><td>${formEsc(d)}</td><td class="l">${what}</td><td></td><td>${QS_BOX}</td></tr>`).join('');
@@ -459,8 +458,10 @@ function formHealthRecordHtml(d){
     <div class="hr-alert">
       <div class="h">出現下列狀況，請提早回診或就醫</div>
       <ul>
-        <li>上腹痛延伸到背部、持續嘔吐無法進食，或出現黃疸，請立即就醫。</li>
-        <li>嚴重腹瀉、頭暈、尿量明顯減少，可能是脫水，請盡快回診。</li>
+        <li>上腹劇痛延伸到背部，或右上腹痛合併發燒或眼白變黃，請立即就醫。</li>
+        <li>吐到喝不下水、尿量變少，或嚴重脹氣、排不出氣或大便，請立即就醫。</li>
+        <li>突然看不清楚、臉或喉嚨腫、呼吸困難，請立即就醫。</li>
+        <li>同時使用胰島素或磺醯尿素類降血糖藥，出現冒冷汗、手抖、心悸，請先補充糖分再就醫。</li>
         <li>計畫懷孕、已懷孕或開始哺乳，請先停藥並回診討論。</li>
       </ul>
       <div class="tel">木子澄安診所　07-3739496　高雄市仁武區仁孝路 282 號</div>

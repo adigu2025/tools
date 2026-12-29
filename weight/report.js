@@ -238,7 +238,7 @@ function rChSummary(d){
       if(endW >= d.w) goal = `<p>目標體重 ${endW.toFixed(1)} kg 不低於目前體重 ${d.w.toFixed(1)} kg，請確認「目標體重」欄位。</p>`;
       else goal = `<div class="goal n${st.length}">${st.map(([l, w, c])=> `<div class="st ${c}"><div class="pt"></div><div class="lbl">${l}</div>` +
         `<div class="w">${w.toFixed(1)}<small>kg</small></div><div class="b">BMI ${bmiOf(w)}</div></div>`).join('')}</div>` +
-        `<p class="note-line">${tgt != null ? `目標體重需減少約 ${pct.toFixed(1)}%。<br>` : ''}<span class="mark">先以 3 至 6 個月內減少初始體重 5% 至 10% 為階段目標</span>；<br>減重 5% 以上，血糖、血壓、血脂與脂肪肝就會開始改善。</p>`;
+        `<p class="note-line">${tgt != null ? `目標體重需減少約 ${pct.toFixed(1)}%。<br>` : ''}<span class="mark">3 至 6 個月先減 5%，再往 10% 前進</span>；<br>減重 5% 以上，血糖、血壓、血脂與脂肪肝就會開始改善。</p>`;
     } else if(d.bmi < 18.5){
       goal = `<p>目前 BMI ${d.bmi.toFixed(1)}，屬體重過輕（低於 18.5）。<br>不建議減重，應增加熱量與蛋白質攝取，配合肌力訓練。</p>`;
     } else {
@@ -495,7 +495,7 @@ function rChPlan(d){
   const tiers = [
     ['第一階', '生活型態介入', '飲食調整、運動、行為改變、睡眠管理。<br>所有人都需要，貫穿全程。', 'BMI ≥ 24，或腰圍超標'],
     ['第二階', '藥物治療', '以腸泌素類藥物為主，搭配生活型態調整。<br>BMI 24 至 27、腰圍超標且有共病者，<br>先調整生活 3 至 6 個月，未達標再評估。', 'BMI ≥ 30，<br>或 BMI ≥ 27 合併共病'],
-    ['第三階', '內視鏡輔助減重', '胃內肉毒桿菌注射、胃內水球置放、內視鏡縮胃術。<br>自費項目，需完整說明效果、風險與費用。', '藥物治療 3 個月，<br>減重未達 5%，或無法用藥'],
+    ['第三階', '內視鏡輔助減重', '胃內肉毒桿菌注射、胃內水球置放、內視鏡縮胃術。<br>自費項目，需完整說明效果、風險與費用。', '維持劑量約 3 個月，<br>減重未達 5%，或無法用藥'],
     ['第四階', '減重手術', '袖狀胃切除、胃繞道，轉介外科評估。', 'BMI ≥ 37.5，<br>或 BMI ≥ 32.5 合併嚴重共病'],
   ];
   // 本次在哪一階：醫師在「治療分層流程」點選的優先，沒點就用系統預設（app.js 的 wTier）

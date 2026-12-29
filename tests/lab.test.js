@@ -149,6 +149,30 @@ t.eq('分層：BMI 30', tier(30), 2); t.eq('分層：BMI 25 已選用藥', tier(
   // 台灣肥胖醫學會第三版（2025 年 12 月）：BMI 24 至 27 要腰圍超標且有共病，先調整生活 3 至 6 個月
   t.eq(f + ' 的 BMI 24 至 27 條件', s.includes('BMI 24 至 27、腰圍超標且有共病者'), true); });
 
+// 減重說法各處一致（2026-12-29，以減重門診衛教圖卡為準）：報告、健康紀錄表、用藥衛教寫同一件事時，重點字要一樣
+const WARN = ['上腹劇痛延伸到背部', '右上腹痛合併發燒或眼白變黃', '吐到喝不下水', '排不出氣或大便', '突然看不清楚', '臉或喉嚨腫、呼吸困難', '先補充糖分'];
+[['weight/app.js', '減重報告'], ['forms/forms.js', '健康紀錄表']].forEach(([f, n])=>{ const s = read(f);
+  WARN.forEach(w=> t.eq(n + '的提早就醫：' + w, s.includes(w), true));
+  t.eq(n + '的回診寫約每 4 週', s.includes('之後約每 4 週'), true); });
+const wApp = read('weight/app.js'), wView = read('weight/view.html');
+const tell = wApp.split('const MED_TELL')[1].split(/\r?\n/)[0];
+['視網膜病變', '腎功能不佳', '麻醉或手術', '膽囊疾病'].forEach(w=> t.eq('用藥前主動告知：' + w, tell.includes(w), true));
+t.eq('睡前 3 小時不進食', wApp.includes('睡前 3 小時不進食'), true);
+t.eq('比較表沒有舊的 4 天註記', wView.includes('統一寫 4 天'), false);
+t.eq('比較表順序同圖卡', wView.includes('<th>Mounjaro 猛健樂</th><th>Wegovy 週纖達</th><th>Rybelsus 瑞倍適</th>'), true);
+// 2026-12-29 定案：維持劑量約 3 個月才評估藥效、先減 5% 再往 10%、所有人 3 個月抽血、代謝症候群只看腰圍、營養素與飲水同一套
+const plain = f=> read(f).replace(/<br>/g, '');
+['weight/report.js', 'weight/view.html'].forEach(f=>{ t.eq(f + ' 的第三階：維持劑量約 3 個月', plain(f).includes('維持劑量約 3 個月，減重未達'), true);
+  t.eq(f + ' 沒有舊的藥效評估時間', /藥物治療 3 個月，|最大劑量使用 3 個月/.test(plain(f)), false); });
+['weight/report.js', 'weight/app.js', 'checkup/app.js'].forEach(f=> t.eq(f + ' 的階段目標', plain(f).includes('3 至 6 個月先減 5%，再往 10%'), true));
+const eduFu = read('edu-src/weight.html').split('data-out="edu-follow-up-schedule"')[1].split('</section>')[0];
+t.eq('圖卡：3 個月抽血是所有人', eduFu.includes('原本血糖、血脂或肝功能異常的人') || !eduFu.includes('每個人都要抽血'), false);
+t.eq('代謝症候群判定標準不含 BMI', read('calc/app.js').includes('cm，或 BMI ≧ 27'), false);
+t.eq('代謝症候群註明 BMI 27 是收案條件', read('calc/view.html').includes('BMI ≧ 27 是防治計畫的收案條件'), true);
+t.eq('臨床計算營養素比例同減重報告', read('calc/view.html').includes('脂肪占總熱量 25%') && !read('calc/view.html').includes('碳水化合物 40%'), true);
+t.eq('臨床計算飲水同圖卡', read('calc/view.html').includes('每日飲水 1,500 至 2,000 mL'), true);
+t.eq('臨床計算的手術門檻', read('calc/view.html').includes('BMI ≥ 32.5 合併嚴重共病'), true);
+
 // 報告逐列擷取：模擬優品 PDF 一頁（x 座標依頁寬 595）
 const row = (y, ...cells)=> ({y, items: cells.map(([x, s])=> ({x, s}))});
 const lines = [

@@ -326,7 +326,9 @@ t.eq('代謝症候群截圖讀到 TG、HDL、HbA1c、性別', [msOcr.tg, msOcr.h
   s = ms({'ms-waist': 85, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-glu': 95, 'ms-tg': 120, 'ms-hdl': 50, 'ms-bptx': true, 'ms-dmtx': true, 'ms-lipidtx': true});
   t.eq('代謝症候群：服藥算該項異常', [s.mets, s.bad.join('、')].join('|'), 'yes|空腹血糖、血壓、三酸甘油酯');
   s = ms({'ms-waist': 85, 'ms-height': 160, 'ms-weight': 70, 'ms-glu': 108, 'ms-tg': 180});
-  t.eq('代謝症候群：腰圍未達但 BMI ≧ 27 算腹部肥胖', s.bad[0], '腰圍');
+  t.eq('代謝症候群：腰圍未達、BMI ≧ 27 不算腹部肥胖', [s.mets, s.bad.join('、')].join('|'), 'miss|空腹血糖、三酸甘油酯');
+  s = ms({'ms-height': 160, 'ms-weight': 70, 'ms-glu': 108, 'ms-tg': 180, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-hdl': 50});
+  t.eq('代謝症候群：只有 BMI 沒有腰圍，請補腰圍', [s.mets, s.miss.join('、')].join('|'), 'miss|腰圍');
   t.eq('BMI 顯示', M.doc.text('ms-bmi'), '27.3');
   s = ms({'ms-glu': 108, 'ms-tg': 180});
   t.eq('代謝症候群：兩項異常其他未填，尚無法判定', [s.mets, s.miss.join('、')].join('|'), 'miss|腰圍、血壓、HDL');
@@ -334,6 +336,12 @@ t.eq('代謝症候群截圖讀到 TG、HDL、HbA1c、性別', [msOcr.tg, msOcr.h
   t.eq('女性腰圍 80、HDL 50 的切點', s.bad.join('、'), '腰圍、空腹血糖、HDL');
   s = ms({'ms-sex': '', 'ms-hdl': 45, 'ms-glu': 90});
   t.eq('沒選性別：HDL 不判定', s.miss.indexOf('性別') >= 0, true);
+  // TDEE 營養素：與減重報告同一算法（脂肪 25%、蛋白質 1.2 至 1.5 g/kg、其餘碳水；BMI ≧ 40 用調整體重）
+  Object.assign(M.doc.getElementById('tdee-activity'), {options: [{text: '輕度活動（測試）'}], selectedIndex: 0});
+  const TD = v=> { M.run(Object.assign({'tdee-sex': 'male', 'tdee-age': '40', 'tdee-height': '170', 'tdee-weight': '80', 'tdee-activity': '1.375'}, v), 'tdee-weight'); return M.T.copy('tdee'); };
+  t.has('TDEE 營養素：80 kg', TD({}), '蛋白質 96 至 120 g、碳水 216 至 240 g、脂肪 50 g');
+  t.has('TDEE 營養素：BMI 41.5 用調整體重', TD({'tdee-weight': '120'}), '蛋白質 93 至 117 g');
+  t.has('TDEE 飲水同圖卡', M.doc.text('tdee-water'), '1,500 至 2,000 mL');
   // MASLD
   s = ms({'ms-glu': 90, 'ms-tg': 120, 'ms-hdl': 50, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-waist': 85});
   t.eq('沒勾脂肪肝不判定 MASLD', s.masld, 'off');

@@ -637,16 +637,26 @@
     $('tdee-timeline').innerHTML = html;
 
     var waterLo = Math.round(wt * 30 / 50) * 50, waterHi = Math.round(wt * 35 / 50) * 50;
-    $('tdee-water').textContent = '每日飲水 30 至 35 mL/kg（以您的體重約 ' + fmtInt(waterLo) + ' 至 ' + fmtInt(waterHi) + ' mL）';
+    // 給病人的飲水量以減重衛教圖卡為準；每公斤算法只給醫療人員參考
+    $('tdee-water').textContent = '每日飲水 1,500 至 2,000 mL';
+    var waterRef = '醫療人員參考：以 30 至 35 mL/kg 估算，飲水約 ' + fmtInt(waterLo) + ' 至 ' + fmtInt(waterHi) + ' mL／天';
 
-    var protein = Math.round(target * 0.30 / 4);
-    var carbs = Math.round(target * 0.40 / 4);
-    var fat = Math.round(target * 0.30 / 9);
+    // 營養素與減重報告同一算法（weight/app.js 的 computeCalorie）：脂肪占 25%、蛋白質 1.2 至 1.5 g/kg、其餘為碳水；
+    // BMI 40 以上改用調整體重（理想體重＋0.25×超出量）
+    var hM = ht / 100, ibw = 22 * hM * hM, adj = wt / (hM * hM) >= 40;
+    var refW = adj ? ibw + 0.25 * (wt - ibw) : wt;
+    var fatK = target * 0.25, pLo = refW * 1.2, pHi = refW * 1.5;
+    var cLo = Math.max(0, (target - fatK - pHi * 4) / 4), cHi = Math.max(0, (target - fatK - pLo * 4) / 4);
+    var protein = Math.round(pLo) + ' 至 ' + Math.round(pHi);
+    var carbs = Math.round(cLo) + ' 至 ' + Math.round(cHi);
+    var fat = Math.round(fatK / 9);
+    $('tdee-macro-note').textContent = (adj ? 'BMI ≥ 40，蛋白質以調整體重 ' + refW.toFixed(1) + ' kg 計算。' : '') +
+      (cLo < 100 ? '蛋白質吃到上限時，碳水化合物不到 100 g，請於門診確認是否可行。' : '') + waterRef + '。';
     $('tdee-macros').innerHTML =
       '<div class="mini"><div class="mini-label">蛋白質</div><div class="mini-val" style="color:var(--blue)">' + protein + '</div><div class="mini-unit">g／天</div></div>' +
       '<div class="mini"><div class="mini-label">碳水化合物</div><div class="mini-val" style="color:var(--green)">' + carbs + '</div><div class="mini-unit">g／天</div></div>' +
       '<div class="mini"><div class="mini-label">脂肪</div><div class="mini-val" style="color:var(--gold)">' + fat + '</div><div class="mini-unit">g／天</div></div>' +
-      '<div class="mini"><div class="mini-label">飲水</div><div class="mini-val water">' + (waterLo / 1000).toFixed(1) + ' 至 ' + (waterHi / 1000).toFixed(1) + '</div><div class="mini-unit">L／天</div></div>';
+      '<div class="mini"><div class="mini-label">飲水</div><div class="mini-val water">' + '1.5 至 2.0</div><div class="mini-unit">L／天</div></div>';
 
     var actSel = $('tdee-activity');
     var actName = actSel.options[actSel.selectedIndex].text.replace(/（.*$/, '');
@@ -658,7 +668,7 @@
                 '蛋白質 ' + protein + ' g、碳水 ' + carbs + ' g、脂肪 ' + fat + ' g';
     COPY_MORE.tdee =
       '減重時程預估（每日減少 ' + deficit + ' kcal）：' + labels.map(function(l, i){ return l + ' −' + loss[i] + ' kg'; }).join('、') +
-      '\n建議：每日攝取 ' + fmtInt(Math.round(target)) + ' kcal（蛋白質 30%、碳水 40%、脂肪 30%）；' + $('tdee-water').textContent + '。' +
+      '\n建議：每日攝取 ' + fmtInt(Math.round(target)) + ' kcal（脂肪占 25%、蛋白質每公斤體重 1.2 至 1.5 g、其餘為碳水）；' + $('tdee-water').textContent + '。' +
       (floorNote ? '\n注意：' + floorNote : '');
     CARD.tdee = { value: fmtInt(Math.round(tdee)), pill: actName, say: '您一天大約消耗 ' + fmtInt(Math.round(tdee)) + ' 大卡。',
       parts: [['基礎代謝', bmr, fmtInt(Math.round(bmr))], ['活動消耗', tdee - bmr, '+' + fmtInt(Math.round(tdee - bmr))]],
@@ -1034,7 +1044,8 @@
 
   /* ======================================================
      代謝症候群（檢驗版）與 MASLD（2026-12-20）
-     代謝症候群：國健署代謝症候群防治計畫（115-11-02 修正）五項，三項以上符合；腰圍未達標而 BMI ≧ 27 也算。
+     代謝症候群：國健署代謝症候群防治計畫（115-11-02 修正）五項，三項以上符合。腹部肥胖只看腰圍；
+       BMI ≧ 27 是該計畫的收案條件，不算進五項（2026-12-29 定案，與減重報告、衛教圖卡一致）。
        服藥算該項異常是本院判讀方式（YT 2026-12-20 定案），國健署原文沒有寫用藥條件。
      MASLD：Rinella 2023 多學會共識，脂肪肝加任一項心血管代謝條件；BMI 亞洲切點 23、腰圍亞洲切點 90／80。
        HDL 依共識用「≤」（男 ≦ 40、女 ≦ 50，或服降血脂藥），代謝症候群依國健署用「<」，兩者不同。
@@ -1046,12 +1057,11 @@
   function msJudge(I){
     var male = I.sex === 'M', sexOk = !!I.sex;
     var waistBad = I.waist != null && sexOk ? I.waist >= (male ? 90 : 80) : null;
-    var bmiBad27 = I.bmi != null ? I.bmi >= 27 : null;
     var M = [
-      { k: 'waist', name: '腰圍', rule: '男 ≧ 90、女 ≧ 80 cm，或 BMI ≧ 27',
-        bad: waistBad || bmiBad27 ? true : (waistBad === false ? false : null),
+      { k: 'waist', name: '腰圍', rule: '男 ≧ 90、女 ≧ 80 cm',
+        bad: waistBad,
         need: I.waist == null ? '腰圍' : (!sexOk ? '性別' : ''),
-        val: I.waist != null ? I.waist + ' cm' : (I.bmi != null ? 'BMI ' + I.bmi.toFixed(1) : '') },
+        val: I.waist != null ? I.waist + ' cm' : '' },
       { k: 'glu', name: '空腹血糖', rule: '≧ 100 mg/dL，或糖尿病、服降血糖藥',
         bad: I.dmtx ? true : (I.glu != null ? I.glu >= 100 : null), need: '空腹血糖',
         val: (I.glu != null ? I.glu + ' mg/dL' : '') + (I.dmtx ? (I.glu != null ? '；' : '') + '糖尿病或服降血糖藥' : '') },
