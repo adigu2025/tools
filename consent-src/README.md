@@ -12,7 +12,7 @@
 | `crop/` | 診所標誌與插圖（灰階），多數裁切自舊版同意書，裁切座標見 `crop.html` |
 | `serve.ps1` | 本機輸出用的伺服器（連接埠 8769），接收瀏覽器輸出的圖片並存進 `out/` |
 
-麻醉同意書（`img/consent-anesthesia-*.webp`）沿用舊版圖檔，不在這裡產生。
+麻醉同意書（`img/consent-anesthesia-*.webp`）沿用舊版圖檔，不在這裡產生。處方箋的兩份切結書（`img/consent-rx-reissue-1.webp`、`img/consent-rx-full-supply-1.webp`）由 YT 提供的 PDF 原樣轉圖，也不在這裡產生。
 
 ## 輸出步驟
 

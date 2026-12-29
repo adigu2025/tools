@@ -2,14 +2,14 @@
      node kit/render-images.js                     列出可以產生的項目
      node kit/render-images.js a5                  重新產生全部 A5 衛教單
      node kit/render-images.js a5 edu-a5-gerd edu-a5-fatty-liver   只產生這幾張
-     node kit/render-images.js all                 全部重新產生（a5、cards、patch、consent、guide、analgesia）
+     node kit/render-images.js all                 全部重新產生（a5、weight、consent、guide、analgesia、anatomy）
    加上 --no-copy 只輸出到各原始檔資料夾的 out/，不複製到 img/。
 
    做的事（原本 edu-src、consent-src、guide-src README 的手動步驟）：
    1. consent：先把 head.html、p-*.html、tail.html 串成 pages.html。
    2. 開本機伺服器（提供 tools 資料夾的檔案，並接收頁面送回的圖片 POST /__save?name=）。
    3. 用電腦上的 Chrome 或 Edge（無頭模式，透過 DevTools 通訊協定控制）打開原始檔，
-      先跑 fitReport() 檢查內容有沒有壓到頁尾，壓到就停下來不輸出；再跑 renderAll()（patch 是 saveAll()）。
+      先跑 fitReport() 檢查內容有沒有壓到頁尾，壓到就停下來不輸出；再跑 renderAll()。
    4. 把這次輸出的圖片複製到 img/，內容有變的才複製；有複製就把 sw.js 的快取版號加一。
    不需要另外安裝套件（Node 22 以上內建 WebSocket）。字型從 Google Fonts 載入，要連網。
    最後一行是「完成」或錯誤原因；有錯誤時結束碼 1。 */
@@ -22,8 +22,8 @@ const {spawn} = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const JOBS = {
   a5:      {page: 'edu-src/a5.html',     save: 'edu-src/out',  out: 'edu-src/out',          run: 'renderAll', min: 4, wait: 0},
-  cards:   {page: 'edu-src/cards.html',  save: 'edu-src/out',  out: 'edu-src/out',          run: 'renderAll', min: 1, wait: 0},
-  patch:   {page: 'edu-src/patch.html',  save: 'edu-src/out',  out: 'edu-src/out',          run: 'saveAll',   min: null, wait: 3000},
+  // 減重門診 A4 橫式。舊的 cards.html、patch.html 輸出同檔名的直式舊版，2026/12/29 起不再列為產圖項目，免得蓋掉新圖
+  weight:  {page: 'edu-src/weight.html', save: 'edu-src/out',  out: 'edu-src/out',          run: 'renderAll', min: 1, wait: 0},
   consent: {page: 'consent-src/pages.html', save: 'consent-src', out: 'consent-src/out/tools', run: 'renderAll', min: 1, wait: 0},
   guide:   {page: 'guide-src/sedation-guide.html', save: 'consent-src', out: 'consent-src/out/tools', run: 'renderAll', min: 1, wait: 0},
   analgesia: {page: 'guide-src/analgesia-guide.html', save: 'consent-src', out: 'consent-src/out/tools', run: 'renderAll', min: 1, wait: 0},

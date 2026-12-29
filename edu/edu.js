@@ -9,17 +9,18 @@
    多頁的 A4 衛教與同意書、表單一樣，在表單預覽區把所有頁面一起顯示、捲動看完，不必另外點第 2 頁。
    第 6 欄寫 'A5' 的是 A5 衛教單：圖是整張 A4 直式、內容只在上半頁（210 × 148.5 mm），列印時就是一般 A4 直式，
    紙匣放 A5 紙、長邊先進紙，印出來就是一張 A5。側欄與標題都會註記 A4 或 A5。A5 版面原始檔在 edu-src/a5.html。
-   圖卡原始檔：減重「用藥 02」與「檢查與治療」類自製圖卡的版面在 edu-src/，改文字後重新輸出圖片。 */
+   圖卡原始檔：減重門診（A4 橫式）在 edu-src/weight.html，A5 衛教單在 edu-src/a5.html，改文字後重新輸出圖片。 */
 const W = p=> BASE + p;
 // 「衛教與表單」分頁的分類：衛教圖卡與列印表單合併在同一個側欄，同一類先列衛教、再列表單。
-// 減重門診的衛教與表單併成一類（初診時衛教、問卷、同意書會一起用到）；檢查的衛教與同意書項目多，分成兩類。
+// 減重門診的衛教與表單併成一類（初診時衛教、問卷會一起用到）；檢查的衛教與同意書項目多，分成兩類。
 // 2026/11/23 依 YT 要求重排：減重門診、管藥與麻醉、檢查治療同意書、檢查治療衛教在前；
 // 原「疾病衛教」拆成腸胃疾病、肝膽疾病、其他內科疾病（腎臟與慢性病）；用藥衛教與疫苗衛教合併為「用藥與疫苗」
+// 2026/12/29 「檢查治療同意書」改名「同意書」，腸泌素自費同意書從減重門診移過來，並加入兩份處方箋切結書
 // 2026/12/24 「用藥與疫苗」拆回「用藥」「疫苗」兩類
 const EDU_GROUPS = [
   {key:'weight',   label:'減重門診'},
   {key:'ctrl',     label:'管藥與麻醉'},
-  {key:'consent',  label:'檢查治療同意書'},
+  {key:'consent',  label:'同意書'},
   {key:'exam',     label:'檢查治療衛教'},
   {key:'gi',       label:'腸胃疾病'},
   {key:'hepato',   label:'肝膽疾病'},
@@ -63,12 +64,12 @@ const ICON = {
 };
 // sec：圖卡角落的系列名稱，同一系列在側欄排在一起並加上小標
 const EDU_LIST = [
+  // 2026/12/29 減重門診 11 份重新查核並改成 A4 橫式；「肥胖越來越常見」移除，瑞倍適由 A5 改 A4
   ['weight', '療程',     '第一次來減重門診', ICON.assess,   ['img/edu-clinical-assessment.webp']],
-  ['weight', '療程',     '治療一步一步來',   ICON.path,     ['img/edu-treatment-pathway.webp']],
+  ['weight', '療程',     '減重治療的選擇',   ICON.path,     ['img/edu-treatment-pathway.webp']],
   ['weight', '療程',     '內視鏡減重治療',   ICON.scope,    ['img/edu-endoscopic-treatment.webp']],
   ['weight', '療程',     '回診時程',         ICON.calendar, ['img/edu-follow-up-schedule.webp']],
-  ['weight', '認識肥胖', '肥胖與代謝症候群', ICON.scale,    ['img/edu-obesity-metabolic-syndrome.webp']],
-  ['weight', '認識肥胖', '肥胖越來越常見',   ICON.globe,    ['img/edu-obesity-trend.webp']],
+  ['weight', '認識肥胖', '體重與腰圍標準',   ICON.scale,    ['img/edu-obesity-metabolic-syndrome.webp']],
   ['weight', '認識肥胖', '為什麼會胖？',     ICON.dna,      ['img/edu-obesity-causes.webp']],
   ['weight', '認識肥胖', '何時該開始治療', ICON.light,     ['img/edu-when-to-intervene.webp']],
   ['weight', '用藥',     '減重藥物怎麼選',   ICON.pill,     ['img/edu-medication-options.webp']],
@@ -76,9 +77,9 @@ const EDU_LIST = [
   // 側欄名稱的例外：圖卡標題仍是「腸泌素針劑怎麼打？」，側欄依 YT 要求寫「針劑注意事項」（2026/11/09）
   ['weight', '用藥',     '針劑注意事項',     ICON.pen,     ['img/edu-glp1-guide-1.webp', 'img/edu-glp1-guide-2.webp']],
   // 2026/11/12：原「腸泌素副作用」A5 併入上面的針劑注意事項第 2 頁並刪除；用藥 03 改成瑞倍適服法與注意事項
-  ['weight', '用藥',     '瑞倍適怎麼吃',     ICON.pill,     ['img/edu-a5-rybelsus.webp'], 'A5'],
+  ['weight', '用藥',     '瑞倍適怎麼吃',     ICON.pill,     ['img/edu-rybelsus.webp']],
   // 地中海飲食衛教原本放在列印表單，合併後歸到減重衛教
-  ['weight', '飲食',     '地中海飲食衛教',   ICON.leaf,     ['img/diet-mediterranean-1.webp', 'img/diet-mediterranean-2.webp']],
+  ['weight', '飲食',     '減重飲食怎麼吃',   ICON.leaf,     ['img/diet-mediterranean-1.webp', 'img/diet-mediterranean-2.webp']],
   // 2026/11/09 重新排列：同類的衛教相鄰（內視鏡檢查前、瘜肉切除與追蹤、上消化道、下消化道）
   ['exam',   '檢查前',   '胃鏡檢查前須知', ICON.stomach,   ['img/edu-a5-gastroscopy-prep.webp'], 'A5'],
   ['exam',   '檢查前',   '大腸鏡檢查前須知', ICON.scope,    ['img/edu-a5-colonoscopy-prep.webp'], 'A5'],
@@ -151,13 +152,12 @@ const sheetCount = p=> p.pages.reduce((n, pg)=> n + (pg.split || 1), 0);
 const sizeTag = p=> `<span class="sz${p.size === 'A5' ? ' a5' : ''}">${p.size}</span>`;
 
 // 列印表單：問卷與健康紀錄表由 forms/forms.js 產生空白表（與減重系統共用版面）；
-// 腸泌素同意書、管藥與麻醉紀錄、檢查同意書、院內指引都是圖片，放在工作台的 img/（檢查同意書由 consent-src/ 輸出，院內指引由 guide-src/ 輸出）。
+// 同意書、管藥與麻醉紀錄、院內指引都是圖片，放在工作台的 img/（同意書由 consent-src/ 輸出，院內指引由 guide-src/ 輸出）。
 // group 對應上方 EDU_GROUPS；sec 是側欄小標。
 const C = n=> Array.from({length:n.pages}, (_, i)=> W(`img/consent-${n.file}-${i + 1}.webp`));
 let FORMS = [
   {group:'weight', sec:'表單', label:'健康狀態評估問卷', note:'共 2 頁', pages:[], kind:'html', html:()=> formScalesHtml()},
   {group:'weight', sec:'表單', label:'健康紀錄表', note:'共 2 頁', pages:[], kind:'html', html:()=> formHealthRecordHtml()},
-  {group:'weight', sec:'表單', label:'腸泌素自費同意書', note:'共 2 頁', pages:[W('img/consent-glp1-1.webp'), W('img/consent-glp1-2.webp')], kind:'img'},
   // 管制藥品處方箋為橫式 A4，列印時依圖片比例自動改橫式紙
   {group:'ctrl', label:'Midazolam', note:'共 1 頁', pages:[W('img/ctrl-midazolam.jpg')], kind:'img'},
   {group:'ctrl', label:'Fentanyl',  note:'共 1 頁', pages:[W('img/ctrl-fentanyl.jpg')],  kind:'img'},
@@ -180,6 +180,10 @@ let FORMS = [
   {label:'甲狀腺穿刺同意書', file:'thyroid-fna', pages:1},
   {label:'CT／MRI 個資同意書', file:'imaging',     pages:1},
   {label:'案例分享個資同意書', file:'case',        pages:1},
+  {label:'腸泌素自費同意書', file:'glp1',        pages:2},
+  // 兩份切結書照 YT 給的 PDF 原樣轉圖，沒有版面原始檔；要改版時請 YT 給新的 PDF
+  {label:'重新開立切結書',   file:'rx-reissue',     pages:1},
+  {label:'一次領藥切結書',   file:'rx-full-supply', pages:1},
 ].map(n=> ({group:'consent', label:n.label, note:`共 ${n.pages} 頁`, pages:C(n), kind:'img'})));
 
 // 側欄的完整清單：同一分類先列衛教圖卡、再列表單，切換、翻頁都用這一份

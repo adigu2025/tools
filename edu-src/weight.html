@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>減重門診衛教原始檔（A4 橫式）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* A4 橫式 1123 × 794，輸出 1755 × 1241。顏色、字體沿用 cards.html；頁首與頁尾由最下方的程式依 data-no 產生 */
+:root{--ink:#1F2A2E; --body:#2B2E30; --sub:#5E6366; --gold:#9C7A3C; --red:#B0432E; --blue:#2E5566;
+  --line:#E6E2DA; --beige:#F7F4EC; --pink:#FAF0EC; --mist:#EDF1F2; --hl:#F0E1C3;}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:#9AA5AA; font-family:'Noto Sans TC',sans-serif; color:var(--body); text-spacing-trim:space-all;}
+.page{width:1123px; height:794px; margin:24px auto; background:#fff; padding:0 48px; display:flex; flex-direction:column; position:relative; font-size:17px; line-height:1.6;}
+p, li, td, .c{text-wrap:pretty;}
+.top{margin-top:26px; display:flex; justify-content:space-between; align-items:baseline; font-size:12px; letter-spacing:.14em; color:#6A6E70;}
+.top .no{letter-spacing:.06em; color:#3A3F42;}
+.top .no b{font-family:'Noto Serif TC',serif; font-weight:900; color:var(--gold); font-size:15px; margin-left:8px; letter-spacing:.02em;}
+h1{font-family:'Noto Serif TC',serif; font-weight:900; font-size:35px; line-height:1.3; color:var(--ink); margin-top:6px;}
+/* 每頁最重要的一句話 */
+.lead{font-size:18px; font-weight:700; color:#1F4557; background:#E6EEF1; border-left:6px solid var(--blue); padding:8px 16px; margin-top:9px; line-height:1.5;}
+.main{flex:1; display:flex; flex-direction:column; justify-content:space-evenly; gap:12px; padding:12px 0 8px; min-height:0;}
+.g{display:grid; column-gap:32px;}
+.g2{grid-template-columns:1fr 1fr;} .g3{grid-template-columns:repeat(3,1fr);} .g4{grid-template-columns:repeat(4,1fr); column-gap:22px;} .g5{grid-template-columns:repeat(5,1fr); column-gap:18px;}
+h2{font-weight:700; font-size:20px; line-height:1.4; color:var(--blue); margin-bottom:5px;}
+h2 small{font-weight:700; font-size:15px; color:#7D6029; letter-spacing:.04em; margin-right:8px;}
+.ln{border-top:2px solid var(--blue); padding-top:8px;}
+ul.d, ol.n{list-style:none;}
+ul.d li{position:relative; padding-left:15px; margin-bottom:3px;}
+ul.d li::before{content:''; position:absolute; left:1px; top:.72em; width:5px; height:5px; background:var(--gold);}
+ol.n{counter-reset:n;}
+ol.n li{counter-increment:n; position:relative; padding-left:27px; margin-bottom:3px;}
+ol.n li::before{content:counter(n); position:absolute; left:2px; font-family:'Noto Serif TC',serif; font-weight:900; color:var(--gold); font-size:17px;}
+b{color:var(--ink);}
+.red, .red b{color:var(--red); font-weight:700;}
+.hl{font-weight:700; color:var(--ink); background:linear-gradient(transparent 58%, var(--hl) 58%); padding:0 2px; white-space:nowrap;}
+.note{font-size:15px; color:#4A5053; line-height:1.55;}
+.box{display:grid; grid-template-columns:150px 1fr; column-gap:14px; align-items:center; background:var(--beige); padding:10px 18px;}
+.box .t{font-weight:700; font-size:19px; color:#7D6029; line-height:1.4;}
+.box .t span{display:block; font-weight:500; font-size:14px;}
+.box.alert{background:var(--pink); border-left:6px solid var(--red);} .box.alert .t{color:var(--red); font-size:21px;}
+.nw{white-space:nowrap;}
+.sos{display:grid; grid-template-columns:1fr 1.12fr 1fr; column-gap:14px; list-style:none; color:var(--ink); font-weight:500;}
+.sos li{position:relative; padding-left:16px;} .sos li::before{content:''; position:absolute; left:1px; top:.66em; width:7px; height:7px; background:var(--red);}
+.card{background:var(--beige); padding:11px 16px;} .card.m{background:var(--mist);} .card.p{background:var(--pink);}
+.big{font-family:'Noto Serif TC',serif; font-weight:900; font-size:27px; line-height:1.3; color:var(--ink);}
+.big small{font-size:15px;}
+table.tb{width:100%; border-collapse:collapse; font-size:16px; line-height:1.5;}
+table.tb th{text-align:left; font-weight:700; color:var(--ink); border-bottom:2px solid var(--blue); padding:5px 8px;}
+table.tb td{border-bottom:1px solid var(--line); padding:5px 8px; vertical-align:top;}
+table.tb td:first-child{font-weight:700; color:var(--ink); white-space:nowrap;}
+table.num th, table.num td{text-align:center;} table.num th:first-child, table.num td:first-child{text-align:left;}
+.bar{display:grid; grid-template-columns:1fr 1.5fr 1fr 1.3fr; text-align:center; font-size:16px; line-height:1.45;}
+.bar div{padding:8px 4px;} .bar b{display:block; font-size:18px;}
+.flow{display:grid; grid-template-columns:1fr 1fr 1fr 1fr; column-gap:14px; align-items:stretch;}
+.lad{display:grid; grid-template-columns:62px 1fr; align-items:center; column-gap:8px; margin-bottom:7px;}
+.steps{display:flex; gap:4px;}
+.steps div{flex:1; background:var(--beige); text-align:center; padding:4px 1px; font-size:13px; color:#4A5053; line-height:1.35;}
+.steps i{display:block; font-style:normal; font-weight:700; font-size:18px; color:var(--ink);}
+.steps div.mx{background:#E1EAED;} .steps div.mx i{color:var(--blue);}
+.week{display:grid; grid-template-columns:62px 1.4fr 1fr 74px; border-top:2px solid var(--blue); font-size:15px; text-align:center; line-height:1.45; margin-top:6px;}
+.week div{padding:6px 3px;} .week b{display:block;} .week .go{background:var(--mist);} .week .skip{background:var(--pink);}
+.src{font-size:12px; color:#666B6D; line-height:1.5; padding-bottom:6px;}
+.foot{border-top:1px solid #E0DCD4; padding:12px 0 26px; font-size:12px; color:#666B6D; line-height:1.6;}
+.foot span{margin-left:12px;}
+/* 右下角只放診所 LOGO，不放文字 */
+.mark{position:absolute; right:48px; top:741px; height:36px;}
+.fit-bad{outline:3px solid #C0392B;}
+</style>
+</head>
+<body>
+
+<!-- ═════════ 療程 ═════════ -->
+<section class="page" data-out="edu-clinical-assessment" data-no="療程|01">
+  <h1>第一次來減重門診，會做什麼？</h1>
+  <p class="lead">先了解你的身體狀況，再一起訂計畫。記得帶正在吃的藥和最近的檢查報告。</p>
+  <div class="main">
+    <div class="g g3">
+      <div class="ln"><h2><small>01</small>先量身體</h2><ul class="d">
+        <li>身高、體重，算出 BMI</li><li>腰圍</li><li>身體組成：體脂肪與肌肉量</li></ul></div>
+      <div class="ln"><h2><small>02</small>再問生活與病史</h2><ul class="d">
+        <li>生過的病、正在吃的藥</li><li>家人有沒有糖尿病、甲狀腺癌等疾病</li><li>平常怎麼吃、怎麼動、睡得好不好</li><li>以前試過哪些減重方法</li></ul></div>
+      <div class="ln"><h2><small>03</small>需要時安排檢查</h2><ul class="d">
+        <li>抽血：血糖、血脂、肝功能、腎功能</li><li>腹部超音波：看有沒有脂肪肝、膽結石</li></ul></div>
+    </div>
+    <div class="g g2">
+      <div class="card"><h2>接著一起訂計畫</h2>
+        <p>每個人都從飲食、運動和作息開始調整。體重與健康狀況符合條件，我會和你討論要不要搭配藥物。</p></div>
+      <div class="card m"><h2>效果不如預期怎麼辦？</h2>
+        <p>藥物用到維持劑量約 3 個月，體重<b>下降還不到 5%</b>，或身體不適合用藥，我們會再討論換藥、內視鏡治療或手術。</p></div>
+    </div>
+    <div class="box"><div class="t">來之前先準備</div>
+      <div class="c">正在吃的藥或藥袋、最近的抽血或健檢報告。正在懷孕、哺乳或計畫懷孕，請先告訴我們。</div></div>
+  </div>
+</section>
+
+<section class="page" data-out="edu-treatment-pathway" data-no="療程|02">
+  <h1>減重治療有哪些選擇？</h1>
+  <p class="lead">生活調整是每一步的基礎，藥物、內視鏡和手術再依身體狀況與效果加上去。</p>
+  <div class="main">
+    <div class="flow">
+      <div class="card"><h2><small>第一步</small><br>生活調整</h2><p>飲食、運動、睡眠與行為改變。</p><p style="margin-top:8px"><b>誰適合</b><br>每一位來減重的人，用藥或手術後也要繼續。</p></div>
+      <div class="card"><h2><small>第二步</small><br>藥物</h2><p>以腸泌素類藥物為主。</p><p style="margin-top:8px"><b>什麼時候考慮</b><br><span class="hl">BMI 30 以上</span>，或 27 以上合併肥胖相關疾病。</p></div>
+      <div class="card"><h2><small>第三步</small><br>內視鏡治療</h2><p>胃內水球、內視鏡縮胃術等。</p><p style="margin-top:8px"><b>什麼時候考慮</b><br>用到維持劑量約 3 個月，體重<span class="hl">下降不到 5%</span>，或無法用藥。</p></div>
+      <div class="card"><h2><small>第四步</small><br>減重手術</h2><p>袖狀胃切除、胃繞道等，轉介外科評估。</p><p style="margin-top:8px"><b>什麼時候考慮</b><br><span class="hl">BMI 37.5 以上</span>，或 32.5 以上合併嚴重的相關疾病。</p></div>
+    </div>
+    <div class="g g2">
+      <div class="ln"><h2>一定要一步一步來嗎？</h2>
+        <p>不一定。已經符合用藥條件，可以在調整生活的同時開始用藥；符合手術條件，也可以直接請外科評估。</p></div>
+      <div class="ln"><h2>BMI 24 至 27 怎麼做？</h2>
+        <p>腰圍超標且有相關疾病的人，先調整生活 3 至 6 個月。沒有達到目標，再回診評估下一步。</p></div>
+    </div>
+    <div class="box"><div class="t">肥胖相關疾病</div>
+      <div class="c">常見的有高血壓、血糖偏高、血脂異常、心血管疾病與睡眠呼吸中止。</div></div>
+  </div>
+</section>
+
+<section class="page" data-out="edu-endoscopic-treatment" data-no="療程|03">
+  <h1>內視鏡減重治療有哪幾種？</h1>
+  <p class="lead">內視鏡從口腔進到胃裡操作，身體表面沒有傷口；治療後仍要配合飲食與運動。</p>
+  <div class="main">
+    <div class="g g3">
+      <div><img src="weight/endo-balloon.png" alt="" style="display:block;height:96px;margin:0 auto 4px">
+        <div class="ln"><h2>胃內水球</h2><ul class="d">
+          <li>在胃裡放入裝生理食鹽水的球，減少<span class="nw">胃能裝的食物</span>。</li>
+          <li>依水球種類決定放多久，<b>最長 12 個月，到期一定要取出</b>。</li>
+          <li>剛放時常噁心、嘔吐、腹脹；少數會胃潰瘍或穿孔、胰臟炎、腸阻塞。</li>
+          <li>曾做過胃部或減重手術、有胃潰瘍或較大的裂孔疝氣，不適合放。</li></ul></div></div>
+      <div><img src="weight/endo-esg.png" alt="" style="display:block;height:96px;margin:0 auto 4px">
+        <div class="ln"><h2>內視鏡縮胃術（ESG）</h2><ul class="d">
+          <li>用縫線從胃的內側把胃縫小，不切除胃。</li>
+          <li>一項 209 人的隨機試驗，1 年時體重<b>平均減少 13.6%</b>，只調整生活的一組減少 0.8%。</li>
+          <li>術後常見噁心、腹痛；少數會出血或胃周圍積液。試驗中約 2% 發生嚴重不良事件。</li></ul></div></div>
+      <div><img src="weight/endo-botox.png" alt="" style="display:block;height:96px;margin:0 auto 4px">
+        <div class="ln"><h2>胃內肉毒注射</h2><ul class="d">
+          <li>把肉毒桿菌素打進胃壁，希望讓胃排空變慢。</li>
+          <li>各研究的結果不一致，減重效果有限。</li>
+          <li>少數人會胃部不適或便祕。</li>
+          <li class="red">用於減重屬於適應症外使用，要先和醫師充分討論。</li></ul></div></div>
+    </div>
+    <div class="g g2">
+      <div class="card"><b>誰可以考慮？</b>　國際指引建議水球與縮胃術用於 <span class="nw">BMI 30 以上</span>，或 27 以上合併相關疾病。Orbera365 水球台灣核准 BMI 30 至 50。</div>
+      <div class="card p"><span class="red">放水球後請立即就醫：</span>劇烈腹痛、一直吐、肚子越來越脹。飽足感突然消失，可能是水球消風，也要盡快回診。</div>
+    </div>
+  </div>
+  <p class="src">資料來源：ASGE／ESGE 減重內視鏡指引 2024；MERIT 試驗，Lancet 2022（收案 BMI 30 至 40）；Orbera365 胃內水球中文仿單。</p>
+</section>
+
+<section class="page" data-out="edu-follow-up-schedule" data-no="療程|04">
+  <h1>開始治療後，什麼時候回診？</h1>
+  <p class="lead">第 1 至 2 週先回診一次，之後約每 4 週一次。實際日期以你的預約為準。</p>
+  <div class="main">
+    <div class="g g5">
+      <div class="ln"><h2><small>第 1 至 2 週</small><br>用藥順不順利</h2><p>確認有沒有噁心、便祕等不舒服，注射或服藥的方法對不對。</p></div>
+      <div class="ln"><h2><small>約每 4 週</small><br>要不要調劑量</h2><p>量體重、腰圍、體脂肪與肌肉量，討論飲食與運動，再決定加量或維持。</p></div>
+      <div class="ln"><h2><small>約 3 個月</small><br>抽血追蹤</h2><p>原本血糖、血脂或肝功能異常的人，看看有沒有改善。</p></div>
+      <div class="ln"><h2><small>維持劑量滿 3 個月</small><br>評估效果</h2><p>看體重有沒有<span class="nw"><b>下降 5% 以上</b></span>。沒有達到，就討論下一步。</p></div>
+      <div class="ln"><h2><small>之後每 3 至 6 個月</small><br>維持體重</h2><p>注意有沒有復胖。<span class="nw">有脂肪肝的人</span>，定期安排腹部超音波。</p></div>
+    </div>
+    <div class="g g2">
+      <div class="card"><h2>每次回診帶什麼？</h2><ul class="d"><li>在家量的體重紀錄</li><li>打針或吃藥的日期、有沒有漏掉</li><li>不舒服的時間和情況</li></ul></div>
+      <div class="card m"><h2>想停藥，先回來談</h2><p>停藥後食慾會回來，<b>體重也容易回升</b>。停藥前後更需要追蹤，我們會一起安排飲食、運動和回診時間。</p></div>
+    </div>
+    <div class="box alert"><div class="t">立即就醫<span>不必等到回診日</span></div>
+      <div class="c"><ul class="sos"><li>上腹劇痛延伸到背部</li><li>右上腹痛合併發燒或眼白變黃</li><li>吐到喝不下水、尿量變少</li><li>嚴重脹氣、排不出氣或大便</li><li>突然看不清楚</li><li>臉或喉嚨腫、呼吸困難</li></ul></div></div>
+  </div>
+</section>
+
+<!-- ═════════ 認識肥胖 ═════════ -->
+<section class="page" data-out="edu-obesity-metabolic-syndrome" data-no="認識肥胖|01">
+  <h1>我的體重和腰圍超標了嗎？</h1>
+  <p class="lead">BMI 和腰圍都要量。BMI 24 以上，或腰圍男性 90、女性 80 公分以上，就是超標。</p>
+  <div class="main">
+    <div class="g" style="grid-template-columns:1.55fr 1fr">
+      <div><h2>BMI：體重（公斤）除以身高（公尺）的平方</h2>
+        <div class="bar"><div style="background:#EDF1F2"><b>未滿 18.5</b>過輕</div><div style="background:#DFE9E4"><b>18.5 至未滿 24</b>健康體重</div><div style="background:#F4E8CD"><b>24 至未滿 27</b>過重</div><div style="background:#F3DCD3"><b>27 以上</b>肥胖</div></div>
+        <p class="note" style="margin-top:6px">例如 160 公分、70 公斤：70 ÷（1.6 × 1.6）= 27.3。</p></div>
+      <div><h2>腰圍</h2>
+        <div class="g g2" style="column-gap:12px"><div class="card" style="padding:8px 14px"><b>男性</b><div class="big">90 <small>公分以上</small></div></div><div class="card" style="padding:8px 14px"><b>女性</b><div class="big">80 <small>公分以上</small></div></div></div>
+        <p class="note" style="margin-top:6px">BMI 正常但腰圍超標，內臟脂肪仍可能過多。</p></div>
+    </div>
+    <div class="g" style="grid-template-columns:1.55fr 1fr">
+      <div class="ln"><h2>五項中有三項，就是代謝症候群</h2>
+        <table class="tb">
+          <tr><td>腰圍</td><td>男性 90 公分以上，女性 80 公分以上</td></tr>
+          <tr><td>血壓</td><td>收縮壓 130 或舒張壓 85 mmHg 以上，或正在吃降血壓藥</td></tr>
+          <tr><td>空腹血糖</td><td>100 mg/dL 以上，或正在吃降血糖藥</td></tr>
+          <tr><td>三酸甘油酯</td><td>150 mg/dL 以上，或正在吃降三酸甘油酯的藥</td></tr>
+          <tr><td>好膽固醇（HDL）</td><td>男性低於 40 mg/dL，女性低於 50 mg/dL</td></tr>
+        </table></div>
+      <div class="ln"><h2>為什麼要在意？</h2><ul class="d">
+        <li>有代謝症候群的人，日後得到糖尿病、高血壓、高血脂、心臟病與中風的風險，約是一般人<span class="nw">的 <b>2 至 6 倍</b></span>。</li>
+        <li>肥胖也是睡眠呼吸中止、脂肪肝和膝關節退化的危險因子。</li>
+        <li>糖化血色素 5.7 至 6.4% 屬於糖尿病前期，雖然不在這五項裡，也要追蹤。</li></ul></div>
+    </div>
+  </div>
+  <p class="src">資料來源：衛生福利部國民健康署，成人肥胖定義與代謝症候群判定標準。</p>
+</section>
+
+<section class="page" data-out="edu-obesity-causes" data-no="認識肥胖|02">
+  <h1>為什麼會胖？</h1>
+  <p class="lead">體重受遺傳、環境和生活習慣一起影響，不能只怪意志力。</p>
+  <div class="main">
+    <div class="g g3">
+      <div class="card"><b>全球</b><div class="big">約 11 億人</div><p>有肥胖問題，世界衛生組織把肥胖列為慢性病。</p></div>
+      <div class="card"><b>台灣男性</b><div class="big">61.5%</div><p>19 歲以上過重或肥胖，大約每 5 人有 3 人。</p></div>
+      <div class="card"><b>台灣女性</b><div class="big">41.0%</div><p>19 歲以上過重或肥胖，大約每 5 人有 2 人。</p></div>
+    </div>
+    <div class="g g2">
+      <div class="ln"><h2><small>01</small>遺傳有影響，但不是全部</h2><ul class="d">
+        <li>雙胞胎研究估計，人與人之間的 BMI 差異約 47 至 90% 和遺傳有關；家族研究的估計是 24 至 81%。</li>
+        <li>目前找到 900 多個和 BMI 有關的基因位點，合起來只能解釋<span class="nw">約 6% 的差異</span>。</li></ul></div>
+      <div class="ln"><h2><small>02</small>有肥胖基因，運動還有用嗎？</h2><ul class="d">
+        <li>有。一項整合 21.8 萬名成人的研究發現，常活動的人，FTO 基因對肥胖的影響<b>減少約 27%</b>。</li>
+        <li>台灣 1.8 萬人的研究也看到，規律運動的人受遺傳的影響較小，其中以慢跑最一致。</li></ul></div>
+    </div>
+    <div class="ln"><h2><small>03</small>生活裡容易讓人變胖的原因</h2>
+      <div class="g g3">
+        <div><b>吃進去的多</b><p>含糖飲料、甜食、油炸與加工肉品，<span class="nw">外食份量大</span>。</p></div>
+        <div><b>消耗的少</b><p>久坐、活動量不足，肌肉跟著流失。</p></div>
+        <div><b>身體調節受干擾</b><p>睡眠不足、壓力大，有些藥物也會讓體重增加。</p></div>
+      </div></div>
+  </div>
+  <p class="src">資料來源：WHO 2026（2024 年資料）；國健署國民營養健康狀況變遷調查 2021 至 2025 年；Elks 2012；Yengo 2018；Kilpeläinen 2011；Lin 2019。<br>遺傳的百分比說的是一群人之間的差異，不能用來推算個人的體重有多少來自遺傳。</p>
+</section>
+
+<section class="page" data-out="edu-when-to-intervene" data-no="認識肥胖|03">
+  <h1>什麼時候該開始治療？</h1>
+  <p class="lead">BMI 27 以上就是肥胖，要開始治療；24 以上先調整生活。</p>
+  <div class="main">
+    <div class="g" style="grid-template-columns:1.25fr 1fr">
+      <div><table class="tb">
+        <tr><th>BMI</th><th>建議怎麼做</th></tr>
+        <tr><td>30 以上</td><td>調整生活，同時可以討論用藥。</td></tr>
+        <tr><td>27 至未滿 30</td><td>已經是肥胖，要開始治療。<br>有相關疾病的人，可以同時討論用藥。</td></tr>
+        <tr><td>24 至未滿 27</td><td>先調整飲食、運動與睡眠。<br>腰圍超標<b>且</b>有相關疾病，調整 3 至 6 個月，<br>沒有達到目標，再回診評估。</td></tr>
+        <tr><td>未滿 24</td><td>維持體重，也要量腰圍。</td></tr></table>
+        <p class="note" style="margin-top:8px">相關疾病：高血壓、血糖偏高、血脂異常、心血管疾病、睡眠呼吸中止等。減重藥物在台灣核准用於 BMI 30 以上，或 27 以上合併相關疾病的成人。</p></div>
+      <div><table class="tb num" style="line-height:1.45">
+        <tr><th>身高（cm）</th><th>BMI 24</th><th>BMI 27</th><th>BMI 30</th></tr>
+        <tr><td>150</td><td>54.0</td><td>60.8</td><td>67.5</td></tr><tr><td>155</td><td>57.7</td><td>64.9</td><td>72.1</td></tr><tr><td>160</td><td>61.4</td><td>69.1</td><td>76.8</td></tr><tr><td>165</td><td>65.3</td><td>73.5</td><td>81.7</td></tr><tr><td>170</td><td>69.4</td><td>78.0</td><td>86.7</td></tr><tr><td>175</td><td>73.5</td><td>82.7</td><td>91.9</td></tr><tr><td>180</td><td>77.8</td><td>87.5</td><td>97.2</td></tr></table>
+        <p class="note" style="margin-top:4px">表中是體重（公斤），找到自己的身高就能對照。</p></div>
+    </div>
+    <div class="ln"><h2>早一點開始，有什麼差別？</h2>
+      <div class="g g3">
+        <div><b>血糖</b><p>第二型糖尿病或糖尿病前期的人，減重 <b>5 至 10%</b> 有助於改善血糖。</p></div>
+        <div><b>脂肪肝</b><p>293 位脂肪性肝炎病人的研究中，減重 10% 以上的人，<b>90% 肝炎緩解</b>。</p></div>
+        <div><b>癌症</b><p>肥胖與<b>至少 13 種癌症</b>有關，包括大腸直腸癌、肝癌與胰臟癌。</p></div>
+      </div></div>
+    <div class="box"><div class="t">今天就能開始</div><div class="c">少喝含糖飲料、控制總熱量；每週運動累積 150 分鐘；每天睡滿 7 小時。</div></div>
+  </div>
+  <p class="src">資料來源：台灣肥胖醫學會治療指引；週纖達、猛健樂仿單；Vilar-Gomez 2015；美國國家癌症研究所。</p>
+</section>
+
+<!-- ═════════ 用藥 ═════════ -->
+<section class="page" data-out="edu-medication-options" data-no="用藥|01">
+  <h1>減重藥物怎麼選？</h1>
+  <p class="lead">三種藥都會降低食慾、延長飽足感，不可以兩種一起用。適合哪一種，由醫師評估。</p>
+  <div class="main">
+    <table class="tb">
+      <tr><th style="width:104px"></th><th>猛健樂（Mounjaro）</th><th style="width:33%">週纖達（Wegovy）</th><th style="width:26%">瑞倍適（Rybelsus）</th></tr>
+      <tr><td>怎麼用</td><td>每週打一針</td><td>每週打一針</td><td>每天空腹吃一顆</td></tr>
+      <tr><td>作用</td><td>GIP 與 GLP-1 雙重作用</td><td>GLP-1</td><td>GLP-1，和週纖達同成分</td></tr>
+      <tr><td>劑量</td><td>2.5 mg 開始，4 週後 5 mg，之後每次加 2.5 mg、至少間隔 4 週，最高 15 mg</td><td>0.25 mg 開始，每 4 週評估調升，維持 <span class="nw">1.7 或 2.4 mg</span>；部分成人經評估最高 7.2 mg</td><td>3 mg 開始，每階段至少約一個月，再評估調到 7 mg、14 mg</td></tr>
+      <tr><td>減重核准</td><td>成人 BMI 30 以上，或 27 以上合併相關疾病</td><td>成人 BMI 30 以上，或 27 以上合併相關疾病；<br>12 歲以上、體重超過 60 公斤的肥胖青少年</td><td><span class="red">沒有減重適應症，用於減重屬於適應症外使用</span></td></tr>
+      <tr><td>其他核准</td><td>第二型糖尿病；BMI 30 以上的中重度阻塞性睡眠呼吸中止</td><td>已有心血管疾病且 BMI 27 以上，降低重大心血管事件；特定心臟衰竭與脂肪性肝炎</td><td>第二型糖尿病</td></tr>
+    </table>
+    <div class="g g3">
+      <div class="card p"><h2 style="color:var(--red)">不能使用</h2><ul class="d"><li>本人或家人有甲狀腺髓質癌</li><li>第 2 型多發性內分泌腫瘤症候群</li><li>對藥物成分嚴重過敏</li><li>懷孕或哺乳中</li></ul></div>
+      <div class="card"><h2>用藥前先告訴我們</h2><ul class="d"><li>得過胰臟炎或膽囊疾病</li><li>糖尿病、視網膜病變、腎功能不佳</li><li>正在用胰島素或磺醯尿素類降血糖藥</li><li>計畫懷孕，或近期要麻醉、手術</li></ul></div>
+      <div class="card m"><h2>可能的副作用</h2><ul class="d"><li>常見：噁心、嘔吐、腹瀉、便祕，<span class="nw">多在剛開始</span>與加量後出現</li><li>少見：胰臟炎、膽結石、低血糖</li></ul></div>
+    </div>
+  </div>
+  <p class="src">資料來源：週纖達、猛健樂、瑞倍適仿單（2026/12 查核）。</p>
+</section>
+
+<section class="page" data-out="edu-glp1-guide-1" data-no="用藥|02">
+  <h1>腸泌素針劑怎麼打？</h1>
+  <p class="lead">適用週纖達（Wegovy）與猛健樂（Mounjaro）。每支筆有 4 劑，每週固定同一天打一次。</p>
+  <div class="main">
+    <div class="g g3">
+      <div class="ln"><h2><small>01</small>打之前</h2><ul class="d">
+        <li>每次換新針頭，不可和別人共用。</li>
+        <li><b>週纖達</b>：每支新筆第一次使用前，要做流量檢查。</li>
+        <li><b>猛健樂</b>：每次注射前都要排氣。</li>
+        <li>藥液應該清澈，混濁、變色或有顆粒就不要用。</li></ul></div>
+      <div class="ln"><h2><small>02</small>注射</h2><ol class="n">
+        <li>每週固定同一天，飯前飯後都可以。</li>
+        <li>打在腹部（離肚臍 5 公分以上）、大腿前側或上臂外側，每次換位置。</li>
+        <li>針頭完全插入，按住注射鈕。</li>
+        <li>劑量歸零後，<span class="hl">停留 6 秒以上</span>再拔針。</li></ol></div>
+      <div class="ln"><h2><small>03</small>打完後</h2><ul class="d">
+        <li>皮膚上有一滴藥液是正常的。</li>
+        <li>立即卸下針頭，放進硬質容器，帶回診所或藥局回收。</li>
+        <li>4 劑打完，筆裡還有剩餘藥液是正常的，<span class="red">不要再打</span>。</li></ul></div>
+    </div>
+    <div class="g" style="grid-template-columns:1fr 1.25fr">
+      <div class="ln"><h2><small>04</small>保存</h2>
+        <table class="tb"><tr><td>還沒開始用</td><td>冷藏 2 至 8°C，<span class="red">不可冷凍</span>，<br>結凍過就不能再用。</td></tr>
+        <tr><td>開始用以後</td><td>30°C 以下或冷藏。<br>週纖達可放 <b>6 週</b>，猛健樂 <b>30 天</b>。</td></tr></table>
+        <p class="note" style="margin-top:6px">遠離冰箱出風口，避開高溫與日曬，不要放在車上。</p></div>
+      <div class="ln"><h2><small>05</small>忘記打怎麼辦？</h2><ul class="d">
+        <li>週纖達 <b>5 天</b>內、猛健樂 <b>4 天</b>內想起來，盡快補打；超過就跳過，下次<span class="nw">照原訂日期</span>。</li>
+        <li><span class="red">不可以一次打兩倍。</span>連續漏打 2 次以上，先問醫師怎麼調整。</li>
+        <li>想換注射日，兩次要隔至少 3 天。</li></ul>
+        <p class="note" style="margin-top:4px">以固定週一打猛健樂為例：</p>
+        <div class="week"><div><b>週一</b>忘記打</div><div class="go"><b>週二至週五</b>可以補打</div><div class="skip"><b>週六、週日</b>跳過這次</div><div><b>下週一</b>照常打</div></div></div>
+    </div>
+  </div>
+  <p class="src">資料來源：週纖達、猛健樂仿單（2026/12 查核）。</p>
+</section>
+
+<section class="page" data-out="edu-glp1-guide-2" data-no="用藥|02 續">
+  <h1>用藥期間要注意什麼？</h1>
+  <p class="lead">腸胃不適多半在剛開始與加量後出現，通常會慢慢減輕。</p>
+  <div class="main">
+    <div class="g g4">
+      <div class="ln"><h2>噁心、想吐</h2><ul class="d"><li>少量多餐，七分飽就停</li><li>避開油炸、油膩、辛辣</li><li>先選涼的、清淡的食物</li></ul></div>
+      <div class="ln"><h2>便祕</h2><ul class="d"><li>水分喝足，多吃蔬菜與全穀</li><li>3 天以上沒解，可以用<span class="nw">醫師開的軟便藥</span></li></ul></div>
+      <div class="ln"><h2>腹瀉、脹氣、打嗝</h2><ul class="d"><li>補充水分，暫停高油食物</li><li>吃慢一點，少喝氣泡飲料</li><li>睡前 3 小時不吃</li></ul></div>
+      <div class="ln"><h2>食量變小</h2><ul class="d"><li><b>先吃蛋、豆腐、魚、肉</b>，減少肌肉流失</li><li>不要極端節食，避免大量飲酒</li></ul></div>
+    </div>
+    <div class="g" style="grid-template-columns:1.35fr 1fr">
+      <div class="ln"><h2>劑量怎麼調？<span class="note" style="font-weight:400;margin-left:10px">單位 mg，每階段至少 4 週</span></h2>
+        <div class="lad"><b>週纖達</b><div class="steps"><div><i>0.25</i>第 1 至 4 週</div><div><i>0.5</i>5 至 8 週</div><div><i>1</i>9 至 12 週</div><div><i>1.7</i>13 至 16 週</div><div class="mx"><i>1.7 或 2.4</i>17 週起維持</div></div></div>
+        <div class="lad"><b>猛健樂</b><div class="steps"><div><i>2.5</i>第 1 至 4 週</div><div class="mx"><i>5</i>可維持</div><div><i>7.5</i></div><div class="mx"><i>10</i>可維持</div><div><i>12.5</i></div><div class="mx"><i>15</i>最高</div></div></div>
+        <p><span class="hl">不一定要升到最高劑量。</span>不舒服到影響吃飯，先不要加量，回診再討論。週纖達部分成人經醫師評估，最高可用到 7.2 mg。</p></div>
+      <div class="ln"><h2>懷孕與避孕</h2><ul class="d">
+        <li>懷孕或哺乳期間<span class="red">不可使用</span>。</li>
+        <li>計畫懷孕：週纖達要停藥至少 2 個月；猛健樂請提早<span class="nw">和醫師討論</span>。</li>
+        <li>猛健樂會影響口服避孕藥。開始用藥和每次加量後 4 週內，要加用保險套，或改用非口服的避孕方式。</li></ul></div>
+    </div>
+    <div class="box alert"><div class="t">立即就醫<span>不必等到回診日</span></div>
+      <div class="c"><ul class="sos"><li>上腹劇痛延伸到背部</li><li>右上腹痛合併發燒或眼白變黃</li><li>吐到喝不下水、尿量變少</li><li>嚴重脹氣、排不出氣或大便</li><li>突然看不清楚</li><li>臉或喉嚨腫、呼吸困難</li></ul><p style="margin-top:3px">併用胰島素或磺醯尿素類降血糖藥，出現冒冷汗、手抖、心悸，先補充糖分再就醫。</p></div></div>
+  </div>
+  <p class="src">資料來源：週纖達、猛健樂仿單（2026/12 查核）；Wharton S 等，Postgrad Med 2022;134(1):14-19。</p>
+</section>
+
+<section class="page" data-out="edu-rybelsus" data-no="用藥|03">
+  <h1>瑞倍適怎麼吃？</h1>
+  <p class="lead">瑞倍適（Rybelsus）是口服腸泌素。空腹吃、少量水、等 30 分鐘，才吸收得到。</p>
+  <div class="main">
+    <div class="g g3">
+      <div class="card"><h2><small>1</small>起床先吃藥</h2><p>每天起床空腹吃一顆，先不要吃早餐和其他藥。</p></div>
+      <div class="card"><h2><small>2</small>水不能多</h2><p>配<b>不超過 120 mL</b> 的白開水整顆吞，<span class="red">不可壓碎、剝半或咀嚼</span>。</p></div>
+      <div class="card"><h2><small>3</small>等 30 分鐘</h2><p>至少等 <b>30 分鐘</b>，才可以吃東西、喝飲料或吃其他藥。</p></div>
+    </div>
+    <div class="g g3">
+      <div class="ln"><h2>劑量</h2><p>從 3 mg 開始吃一個月，再調到 7 mg；至少再一個月後，依醫師評估<span class="nw">調到 14 mg</span>。</p><p class="red">不可以用兩顆 7 mg 代替一顆 14 mg。</p></div>
+      <div class="ln"><h2>忘記吃</h2><p><b>當天跳過，隔天照常。</b><span class="red">不要一次吃兩顆。</span></p></div>
+      <div class="ln"><h2>保存</h2><p>放在 30°C 以下，留在原本的鋁箔包裝裡，要吃的時候才取出。</p></div>
+    </div>
+    <div class="ln"><h2>有這些情況，先告訴醫師</h2>
+      <div class="g g2"><ul class="d"><li>懷孕、哺乳中<span class="red">不可使用</span>；計畫懷孕，先問醫師何時停藥。</li><li>本人或家人有甲狀腺髓質癌、第 2 型多發性內分泌腫瘤症候群，或對藥物成分嚴重過敏，<span class="red">不可使用</span>。</li></ul>
+      <ul class="d"><li>正在吃甲狀腺素：吸收量會改變，可能要抽血追蹤。</li><li>正在用胰島素或磺醯尿素類降血糖藥：容易低血糖，先問醫師怎麼調整。</li></ul></div></div>
+    <div class="box alert"><div class="t">立即就醫<span>不必等到回診日</span></div><div class="c"><ul class="sos"><li>上腹劇痛延伸到背部</li><li>右上腹痛合併發燒或眼白變黃</li><li>吐到喝不下水、尿量變少</li><li>嚴重脹氣、排不出氣或大便</li><li>突然看不清楚</li><li>臉或喉嚨腫、呼吸困難</li></ul></div></div>
+  </div>
+  <p class="src">資料來源：瑞倍適仿單（2026/12 查核）。台灣核准用於第二型糖尿病，用於體重管理屬於適應症外使用。</p>
+</section>
+
+<!-- ═════════ 飲食 ═════════ -->
+<section class="page" data-out="diet-mediterranean-1" data-no="飲食|01">
+  <h1>減重時，一餐怎麼配？</h1>
+  <p class="lead">照地中海飲食的原則：半盤菜、一掌蛋白質、一拳全穀，不必每餐算熱量。</p>
+  <div class="main">
+    <div class="g" style="grid-template-columns:320px 1fr 1.15fr; column-gap:28px; align-items:center">
+      <img src="weight/plate.png" alt="" style="display:block;width:320px">
+      <div><table class="tb" style="font-size:17px">
+        <tr><td class="big" style="font-size:22px">半盤</td><td>蔬菜，顏色多一點</td></tr>
+        <tr><td class="big" style="font-size:22px">一掌</td><td>魚、蛋、豆腐或雞肉</td></tr>
+        <tr><td class="big" style="font-size:22px">一拳</td><td>糙米、地瓜等全穀雜糧</td></tr></table>
+        <p style="margin-top:10px"><span class="hl">先吃菜和蛋白質，</span>最後吃飯。</p></div>
+      <div class="card"><h2>平常這樣選</h2><ul class="d">
+        <li>多吃蔬菜、豆類、全穀與原型食物</li><li>蛋白質選魚、豆腐、蛋、雞肉</li><li>用橄欖油等植物油，堅果每天一小把</li><li>每天喝水 1500 至 2000 mL</li><li>不喝含糖飲料</li></ul>
+        <p class="note">心臟衰竭或腎臟病需要限水的人，照醫師的建議喝。</p></div>
+    </div>
+    <div class="g" style="grid-template-columns:1fr 1.45fr">
+      <div class="ln"><h2>蛋白質要吃多少？</h2>
+        <p>減重時每天每公斤體重約 <span class="hl">1.2 至 1.5 公克</span>，可以減少肌肉流失。</p>
+        <p>例如 70 公斤的人，一天約 84 至 105 公克，分到三餐吃。</p>
+        <p class="red" style="margin-top:4px">腎功能不佳的人，先和醫師討論。</p></div>
+      <div class="ln"><h2>常見食物的蛋白質</h2>
+        <div class="g g2" style="column-gap:24px"><table class="tb"><tr><td>雞胸肉 100 g</td><td>約 23 g</td></tr><tr><td>鮭魚 100 g</td><td>約 20 g</td></tr><tr><td>雞蛋 1 顆</td><td>約 7 g</td></tr></table>
+        <table class="tb"><tr><td>傳統豆腐 100 g</td><td>約 8 g</td></tr><tr><td>無糖豆漿 240 mL</td><td>約 8 g</td></tr><tr><td>無糖優格 200 g</td><td>約 7 g</td></tr></table></div>
+        <p class="note" style="margin-top:5px">數值為概略值，不同品牌與部位會有差異。</p></div>
+    </div>
+  </div>
+  <p class="src">資料來源：Kokura 2024，Clin Nutr ESPEN，47 篇研究的統合分析：每天超過 1.3 g/kg 預期可增加肌肉量，低於 1.0 g/kg 流失風險較高。</p>
+</section>
+
+<section class="page" data-out="diet-mediterranean-2" data-no="飲食|02">
+  <h1>怎麼吃，比較不容易餓？</h1>
+  <p class="lead">三餐定時，每餐都有蛋白質和蔬菜，比跳餐更容易持續。</p>
+  <div class="main">
+    <div class="g g4">
+      <div class="card"><h2>早餐</h2><ul class="d"><li>無糖優格配莓果，<span class="nw">加一小把堅果</span></li><li>全麥吐司一片</li><li>無糖豆漿一杯</li></ul></div>
+      <div class="card"><h2>午餐</h2><ul class="d"><li>糙米藜麥飯一拳</li><li>煎魚排一掌</li><li>燙青菜半盤</li></ul></div>
+      <div class="card"><h2>晚餐</h2><ul class="d"><li>豆腐溫沙拉</li><li>烤時蔬</li><li>清湯一碗</li><li>地瓜半拳至一拳</li></ul></div>
+      <div class="card m"><h2>餓了再加的點心</h2><ul class="d"><li>番茄、小黃瓜</li><li>水果一份，約一個拳頭</li><li>蒟蒻或少量堅果</li></ul></div>
+    </div>
+    <div class="g g2">
+      <div class="ln"><h2>六個小方法</h2><ol class="n">
+        <li>三餐定時，不跳餐。</li><li>餐前先喝一碗清湯。</li><li>細嚼慢嚥，一餐至少吃 20 分鐘。</li><li>想吃東西時，先喝水，看看是不是口渴。</li><li>點心先裝成一小份，不要整包拿著吃。</li><li>睡滿 7 小時，睡不夠容易想吃東西。</li></ol></div>
+      <div class="ln"><h2>正在用減重藥物的人</h2><ul class="d">
+        <li><b>不餓也要定時吃</b>，份量可以小一點。</li><li>食量變小，所以<b>先吃蛋白質</b>，再吃菜，最後吃飯。</li><li>腸胃不舒服時，先改成稀飯、蒸蛋、蔬菜湯，舒服了再<span class="nw">恢復原本的餐盤</span>。</li><li>吃不下超過一天，請提早回診；<span class="red">連水都喝不下，立即就醫</span>。</li></ul></div>
+    </div>
+    <div class="box"><div class="t">菜單只是參考</div><div class="c">外食也能照著做：便當先夾菜，飯減半，主菜選蒸、煮、烤。有糖尿病、腎臟病或其他需要控制飲食的疾病，先和醫師討論份量。</div></div>
+  </div>
+</section>
+
+<script>
+// 頁首與頁尾：每頁相同，由 data-no="系列|編號" 產生
+document.querySelectorAll('.page').forEach(p=>{
+  const [s, n] = p.dataset.no.split('|');
+  p.insertAdjacentHTML('afterbegin', `<div class="top"><span>木子澄安診所　減重門診衛教</span><span class="no">${s}<b>${n}</b></span></div>`);
+  p.insertAdjacentHTML('beforeend', '<div class="foot">木子澄安診所<span>高雄市仁武區仁孝路 282 號</span><span>07-3739496</span><span>v. 2026/12</span></div><img class="mark" src="../img/logo-mark.png" alt="">');
+});
+</script>
+<script src="../kit/keep-words.js"></script>
+<script>
+const kwReady = document.fonts.ready.then(()=> keepWords());
+/* 每頁剩餘空間（px）：.main 會撐滿，所以量裡面各段的高度總和；小於 1 就是壓到頁尾 */
+function fitReport(){
+  return [...document.querySelectorAll('.page')].map(p=>{
+    const m = p.querySelector('.main'), used = [...m.children].reduce((h, c)=> h + c.getBoundingClientRect().height, 0);
+    const wide = [...p.querySelectorAll('*')].some(e=> e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline' && !/^(IMG|BR)$/.test(e.tagName));
+    const over = p.scrollHeight > 794;
+    const room = Math.round(m.getBoundingClientRect().height - 20 - used - 12 * (m.children.length - 1));
+    const v = wide || over ? -1 : room;
+    p.classList.toggle('fit-bad', v < 1);
+    return p.dataset.out + '：' + v;
+  }).join('\n');
+}
+/* 輸出 WebP（1755 × 1241），存到 edu-src/out/ */
+async function renderAll(only){
+  await kwReady;
+  await document.fonts.ready;
+  const done = [];
+  for(const el of document.querySelectorAll('.page')){
+    if(only && !only.includes(el.dataset.out)) continue;
+    el.classList.remove('fit-bad');
+    const canvas = await html2canvas(el, {scale: 1241 / 794, backgroundColor:'#ffffff', useCORS:true, logging:false});
+    const webp = await new Promise(r=> canvas.toBlob(r, 'image/webp', 0.9));
+    await fetch('/__save?name=' + el.dataset.out + '.webp', {method:'POST', body: webp});
+    done.push(el.dataset.out);
+  }
+  return done;
+}
+</script>
+</body>
+</html>
