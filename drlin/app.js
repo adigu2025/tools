@@ -86,62 +86,6 @@ function abdNormalReset(org,normalVal){
     ['gbstone-list','gbpoly-list'].forEach(function(id){var l=gEl(id);if(l)l.innerHTML='';});
   }
 }
-// 胃鏡選正常：關閉該段（食道、胃、十二指腸）所有細項面板並清空內容
-function egdNormalReset(grp){
-  if(grp==='esoph'){
-    Object.keys(eFillCfg).forEach(function(k){
-      var c=eFillCfg[k];var p=gEl(c.panel);if(p)p.style.display='none';
-      clrCls(gEl(c.btn));c.inputs.forEach(function(id){var e=gEl(id);if(e)e.value='';});
-    });
-    removeFillVal('__EULCER__');removeFillVal('__EPOLYP__');
-    // Reset EGD ml V2 esoph panels
-    ['eulcer','epolyp'].forEach(function(id){
-      egdMlState[id]={lesions:[],activeIdx:0};
-      var p=RD.getElementById(id+'-panel');if(p)p.style.display='none';
-      clrCls(RD.getElementById('ftag-'+id+'-btn'));
-      ['tabs','panels'].forEach(function(s){var e=RD.getElementById(id+'-'+s);if(e)e.innerHTML='';});
-    });
-    // Close LA panel and clear grade
-    var laP=gEl('la-panel');if(laP)laP.style.display='none';
-    if(laGrade){removeFillVal('Mucosal breaks');laGrade=null;}
-    clrCls(gEl('ftag-la-btn'));['la-A','la-B','la-C','la-D'].forEach(function(id){clrCls(gEl(id));});
-    // Close eca panel
-    var ecaP=gEl('eca-panel');if(ecaP)ecaP.style.display='none';
-    if(ecaType){removeEcaFromSel();ecaType=null;}
-    clrCls(gEl('ftag-eca-btn'));['eca-semi','eca-adv','eca-steno'].forEach(function(id){clrCls(gEl(id));});
-    ['eca-sub-semi','eca-sub-adv','eca-sub-steno'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-    // Close eatyp panel
-    var eatypP=gEl('eatyp-panel');if(eatypP)eatypP.style.display='none';
-    clrCls(gEl('ftag-eatyp-btn'));
-  }
-  if(grp==='stomach'){
-    Object.keys(sFillCfg).forEach(function(k){
-      var c=sFillCfg[k];var p=gEl(c.panel);if(p)p.style.display='none';
-      clrCls(gEl(c.btn));c.inputs.forEach(function(id){var e=gEl(id);if(e)e.value='';});
-    });
-    removeStomachFill('__ULCER__');removeStomachFill('__GPOLYP__');removeStomachFill('__OGAST__');
-    // Reset EGD ml V2 stomach panels
-    ['ulcer','gpolyp'].forEach(function(id){
-      egdMlState[id]={lesions:[],activeIdx:0};
-      var p=RD.getElementById(id+'-panel');if(p)p.style.display='none';
-      clrCls(RD.getElementById('ftag-'+id+'-btn'));
-      ['tabs','panels'].forEach(function(s){var e=RD.getElementById(id+'-'+s);if(e)e.innerHTML='';});
-    });
-    oGastType=null;oGastKTReset();var ogp=gEl('ogastritis-panel');if(ogp)ogp.style.display='none';
-    clrCls(gEl('ftag-ogastritis-btn'));
-    ['ogast-chronic','ogast-atrophic','ogast-bile','ogast-hemorrhagic'].forEach(function(id){clrCls(gEl(id));});
-  }
-  if(grp==='duo'){
-    removeDuoFill('__DULCER__');removeDuoFill('__DPOLYP__');
-    // Reset EGD ml V2 duo panels
-    ['dulcer','dpolyp'].forEach(function(id){
-      egdMlState[id]={lesions:[],activeIdx:0};
-      var p=RD.getElementById(id+'-panel');if(p)p.style.display='none';
-      clrCls(RD.getElementById('ftag-'+id+'-btn'));
-      ['tabs','panels'].forEach(function(s){var e=RD.getElementById(id+'-'+s);if(e)e.innerHTML='';});
-    });
-  }
-}
 /* ── 共用片語引擎 ─────────────────────────────────────────────
    腹超、甲狀腺、頸動脈、胃鏡、大腸鏡的片語按鈕共用三個函式：
      tag(el, 段落)                    點一下選、再點取消
@@ -202,8 +146,7 @@ var PH={
     // 有 prefix 時（IMT、ICA 狹窄），同一組互斥片語的外觀也一起清掉
     onNormal:function(g,normalVal,re){
       if(re) RD.querySelectorAll('#page-car .ftag[data-group]').forEach(function(e){ if(re.test(e.dataset.val||'')) clrCls(e); });
-    }}),
-  egd:phArr(function(){return egdSel;},function(){return egdSelText;},function(g){egdUpdStatus(g);},function(){egdAutoPreview();},'esec-',{onNormal:egdNormalReset})
+    }})
 };
 function phPage(el){ return el.closest('.page'); }
 /* tagNormal(el, 段落, 正常值[, prefix])：選「正常」時先清掉同段的異常與細項面板再選；
@@ -734,14 +677,11 @@ var abdSimpleCfg={
   Lkmass: {org:'kid',  label:'left renal mass',   lv:'danger',normalVal:'left kidney unremarkable', impSing:'Left renal mass',        impPlur:'Left renal masses'},
 };
 /* 細項面板外框：HTML 只在按鈕旁放 <div data-panel="id"> 佔位，外框由設定表產生。
-   腹超單純病灶（abdSimpleCfg）是清單＋新增鈕；胃鏡（egdMlCfg）與大腸鏡（cMlCfg、CML）多病灶是分頁＋新增鈕。
+   腹超單純病灶（abdSimpleCfg）是清單＋新增鈕。
    lv 為 ok 的用 note-box，其他用 sub-panel 加顏色。 */
 function panelShell(id,lv,inner){
   var ph=RD.querySelector('[data-panel="'+id+'"]');if(!ph)return;
   ph.outerHTML='<div class="'+(lv==='ok'?'note-box':'sub-panel '+lv)+'" id="'+id+'-panel" style="display:none">'+inner+'</div>';
-}
-function mlShell(id,lv,addCall){
-  panelShell(id,lv,'<div class="row-head"><div class="chips" id="'+id+'-tabs"></div><button class="mini-btn" onclick="'+addCall+'">+ Add lesion</button></div><div id="'+id+'-panels"></div>');
 }
 Object.keys(abdSimpleCfg).forEach(function(id){
   panelShell(id,abdSimpleCfg[id].lv,'<div id="'+id+'-list"></div><button class="mini-btn" onclick="abdSimplePlusAdd(\''+id+'\')">+ Add lesion</button>');
@@ -1861,7 +1801,7 @@ function copyRpt(id) {
   if (!el) return;
   var text = (el.tagName === 'TEXTAREA') ? el.value : el.innerText || el.textContent;
   if (!text.trim()) { rdToast('報告沒有內容，沒有複製','warn'); return; }
-  if (id==='cfs-rtxt' && cfsHold()) return;   // 大腸鏡還有必填沒填
+  if ((id==='cfs-rtxt' && cfsHold()) || (id==='egd-rtxt' && egdHold())) return;   // 還有必填沒填
   var btn = el.closest('.report-out') ? el.closest('.report-out').querySelector('.btn-copy') : null;
   var ok   = function() { if(btn){btn.textContent='✓ 已複製'; setTimeout(function(){btn.textContent='複製';},1500);} };
   var fail = function() { if(btn){btn.textContent='✗ 失敗'; setTimeout(function(){btn.textContent='複製';},1500);} };
@@ -2085,50 +2025,6 @@ function opdGenNote() {
   }, 1200);
 }
 
-var egdSel     = {prep:[],esoph:[],ej:[],stomach:[],duo:[],eoth:[],ereco:[]};
-// parallel store: val -> button label text (innerText)
-var egdSelText = {prep:{},esoph:{},ej:{},stomach:{},duo:{},eoth:{},ereco:{}};
-
-// Default pre-selections for EGD
-var egdDef = {
-  prep: [
-    {v:'Simethicone (20mg/mL) 5mL PO', lv:'ok'},
-    {v:'10% Lidocaine local spray', lv:'ok'},
-    {v:'Hyoscine (Scopolamine) 20mg IV slowly', lv:'ok'},
-    {v:'adequate preparation', lv:'ok'},
-    {v:'performed without sedation', lv:'ok'}
-  ],
-  esoph: [{v:'No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor.', lv:'ok'}],
-  ej:    [],
-  stomach:[{v:'Clear lumen with good contraction and insufflation.', lv:'ok'},{v:'stomach mucosa normal', lv:'ok'}],
-  duo:   [{v:'No active mucosal lesion nor mass of the bulb. Negative findings of the proximal 2nd portion. (papilla not approachable)', lv:'ok'}],
-  eoth:  [],
-  ereco: []
-};
-
-function egdInit() {
-  for(var grp in egdDef){
-    egdDef[grp].forEach(function(item){
-      egdSel[grp].push(item.v);
-      var el = RD.querySelector('#page-egd .ftag[data-val="'+item.v.replace(/"/g,'\\"')+'"]');
-      egdSelText[grp][item.v] = el ? el.innerText.trim() : item.v;
-      RD.querySelectorAll('#page-egd .ftag[data-val="'+item.v+'"]').forEach(function(el){
-        el.classList.add('sel-'+item.lv);
-      });
-    });
-    egdUpdStatus(grp);
-  }
-}
-// EGD esophagus panel state
-var kodsiGrade=null, laGrade=null, varicesForm=null, causticGrade=null;
-var laVals={
-  A:{val:'Mucosal breaks < 5 mm at squamous columnar junction that do not extend between the tops of two mucosal folds.',lv:'warn'},
-  B:{val:'Mucosal breaks > 5 mm at squamous columnar junction that do not extend between the tops of two mucosal folds.',lv:'warn'},
-  C:{val:'Mucosal breaks at squamous columnar junction that are continuous between the tops of two mucosal folds but which involve less than 75% of the circumference.',lv:'danger'},
-  D:{val:'Mucosal breaks at squamous columnar junction which involve at least 75% of the circumference.',lv:'danger'}
-};
-var causticLvMap={'0':'ok','I':'warn','IIA':'warn','IIB':'warn','IIIA':'danger','IIIB':'danger','IV':'danger'};
-
 // Generic helpers
 function gEl(id){return RD.getElementById(id);}
 function gVal(id){return (gEl(id)||{value:''}).value.trim()||'__';}
@@ -2140,1080 +2036,6 @@ function unselect(tool,g,val){ RD.querySelectorAll('#page-'+tool+' .ftag[data-va
 function flash(el){ if(!el) return; el.style.outline='2px solid var(--danger)'; setTimeout(function(){ el.style.outline=''; },600); }
 function clrCls(el){if(el)el.classList.remove('sel-ok','sel-warn','sel-danger');}
 function setCls(el,lv){if(el){clrCls(el);el.classList.add('sel-'+lv);}}
-function removeFillVal(key){
-  var arr=egdSel.esoph;
-  for(var i=arr.length-1;i>=0;i--){
-    if(arr[i].indexOf(key)===0){delete egdSelText.esoph[arr[i]];arr.splice(i,1);}
-  }
-}
-function pushEsoph(val,label){egdSel.esoph.push(val);egdSelText.esoph[val]=label;}
-function esophRefresh(){egdUpdStatus('esoph');egdAutoPreview();}
-
-// Generic toggle for simple grade-based panels (KODSI/LA/Varices/Caustic)
-function toggleGradePanel(panelId,btnId,childIds,stateRef,clearFn){
-  var btn=gEl(btnId),opening=panelFlip(panelId);
-  if(opening===null)return;
-  if(!opening){clearFn();clrCls(btn);childIds.forEach(function(id){clrCls(gEl(id));});esophRefresh();}
-}
-
-// LA
-var ESOPH_UNREM='No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor.';
-function clearEsophUnrem(){
-  var idx=egdSel.esoph.indexOf(ESOPH_UNREM);
-  if(idx>-1){egdSel.esoph.splice(idx,1);delete egdSelText.esoph[ESOPH_UNREM];}
-  RD.querySelectorAll('#page-egd .ftag[data-val="'+ESOPH_UNREM+'"]').forEach(clrCls);
-}
-function toggleLaPanel(){
-  var opening=gEl('la-panel')&&gEl('la-panel').style.display==='none';
-  if(opening)clearEsophUnrem();
-  toggleGradePanel('la-panel','ftag-la-btn',['la-A','la-B','la-C','la-D'],null,function(){
-    removeFillVal('Mucosal breaks');laGrade=null;
-  });
-}
-function selectLa(el){
-  var grade=el.dataset.grade;
-  ['la-A','la-B','la-C','la-D'].forEach(function(id){clrCls(gEl(id));});
-  removeFillVal('Mucosal breaks');
-  if(laGrade&&laGrade===grade){laGrade=null;clrCls(gEl('ftag-la-btn'));esophRefresh();return;}
-  laGrade=grade;
-  clearEsophUnrem(); // remove unremarkable when LA grade selected
-  var info=laVals[grade];
-  pushEsoph(info.val,'Reflux esophagitis LA grade '+grade);
-  setCls(el,info.lv);setCls(gEl('ftag-la-btn'),info.lv);
-  esophRefresh();
-}
-
-// Varices
-function toggleVaricesPanel(){toggleGradePanel('varices-panel','ftag-varices-btn',['varices-F1','varices-F2','varices-F3'],null,function(){
-  removeFillVal('Varices,');varicesForm=null;
-});}
-function selectVarices(el){
-  var form=el.dataset.form,shape=el.dataset.shape;
-  ['varices-F1','varices-F2','varices-F3'].forEach(function(id){clrCls(gEl(id));});
-  removeFillVal('Varices,');
-  if(varicesForm&&varicesForm===form){varicesForm=null;clrCls(gEl('ftag-varices-btn'));esophRefresh();return;}
-  varicesForm=form;
-  pushEsoph('Varices, '+shape+', color blue, location inferior, without red color sign, without active bleeding.','Esophageal varices ('+form+')');
-  setCls(el,'danger');setCls(gEl('ftag-varices-btn'),'danger');
-  esophRefresh();
-}
-
-// Esophageal cancer
-var ecaType=null;
-function toggleEcaPanel(){
-  var btn=gEl('ftag-eca-btn'),opening=panelFlip('eca-panel');
-  if(opening===null)return;
-  if(!opening){
-    ecaType=null;
-    removeEcaFromSel();clrCls(btn);
-    ['eca-semi','eca-adv','eca-steno'].forEach(function(id){clrCls(gEl(id));});
-    ['eca-sub-semi','eca-sub-adv','eca-sub-steno'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-    ['eca-loc1','eca-cm1','eca-cm2','eca-loc3'].forEach(function(id){var e=gEl(id);if(e)e.value='';});
-    esophRefresh();
-  }
-}
-function removeEcaFromSel(){
-  var arr=egdSel.esoph;
-  for(var i=arr.length-1;i>=0;i--){
-    if(arr[i].indexOf('__ECA__')===0){delete egdSelText.esoph[arr[i]];arr.splice(i,1);}
-  }
-}
-function selectEca(type){
-  ['eca-semi','eca-adv','eca-steno'].forEach(function(id){clrCls(gEl(id));});
-  ['eca-sub-semi','eca-sub-adv','eca-sub-steno'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  removeEcaFromSel();
-  if(ecaType===type){ecaType=null;clrCls(gEl('ftag-eca-btn'));esophRefresh();return;}
-  ecaType=type;
-  setCls(gEl('eca-'+type),'danger');
-  var sub=gEl('eca-sub-'+type);if(sub)sub.style.display='block';
-  setCls(gEl('ftag-eca-btn'),'danger');
-  updateEcaVal();
-}
-function updateEcaVal(){
-  removeEcaFromSel();
-  var val='';
-  if(ecaType==='semi') val='One semi-circumferential ulcerative lesion with easy contact bleeding at '+(gVal('eca-loc1')||'__')+', s/p biopsy.';
-  else if(ecaType==='adv') val='Long segment, ulcerative, punch-out esophageal tumor occupying 75% of the circumference, extending from '+(gVal('eca-cm1')||'__')+'cm level from incisor, cause lumen stenosis at '+(gVal('eca-cm2')||'__')+'cm level, s/p biopsy.';
-  else if(ecaType==='steno') val='Stenotic esophageal tumor at '+(gVal('eca-loc3')||'__')+'cm from incisor, scope could not pass, s/p biopsy.';
-  if(val){pushEsoph('__ECA__'+val,'Esophageal cancer');setCls(gEl('ftag-eca-btn'),'danger');}
-  else clrCls(gEl('ftag-eca-btn'));
-  esophRefresh();
-}
-
-// Caustic
-function toggleCausticPanel(){toggleGradePanel('caustic-panel','ftag-caustic-btn',['caustic-0','caustic-I','caustic-IIA','caustic-IIB','caustic-IIIA','caustic-IIIB','caustic-IV'],null,function(){
-  removeFillVal('Esophageal caustic injury,');causticGrade=null;
-});}
-function selectCaustic(el){
-  var grade=el.dataset.grade,desc=el.dataset.desc;
-  ['caustic-0','caustic-I','caustic-IIA','caustic-IIB','caustic-IIIA','caustic-IIIB','caustic-IV'].forEach(function(id){clrCls(gEl(id));});
-  removeFillVal('Esophageal caustic injury,');
-  if(causticGrade&&causticGrade===grade){causticGrade=null;clrCls(gEl('ftag-caustic-btn'));esophRefresh();return;}
-  causticGrade=grade;
-  var lv=causticLvMap[grade]||'warn';
-  pushEsoph('Esophageal caustic injury, Zargar classification grade '+grade+': '+desc+'.','Esophageal caustic injury (Zargar grade '+grade+')');
-  setCls(el,lv);setCls(gEl('ftag-caustic-btn'),lv);
-  esophRefresh();
-}
-
-// Generic fillable mini-panels
-function toggleFillPanel(panelId,btnId,key){
-  var btn=gEl(btnId),opening=panelFlip(panelId);
-  if(opening===null)return;
-  if(!opening){removeFillVal(key);clrCls(btn);esophRefresh();}
-}
-
-// Esoph simple fill panels (data-driven)
-var eFillCfg={
-  EATYP:{panel:'eatyp-panel',btn:'ftag-eatyp-btn',key:'__EATYP__',inputs:['eatyp-loc'],lv:'danger',
-    build:function(){return{val:'__EATYP__',label:'Atypical infection'};},},
-  ESOPHX:{panel:'esophx-panel',btn:'ftag-esophx-btn',key:'__ESOPHX__',inputs:['esophx-cm'],lv:'warn',
-    build:function(){return{val:'__ESOPHX__Status post partial esophagectomy with suture stitches retention and anastomosis site at '+gVal('esophx-cm')+'cm from incisor.',label:'Status post partial esophagectomy with gastric pulled-up'};},},
-};
-function toggleEFill(key){
-  var c=eFillCfg[key];toggleFillPanel(c.panel,c.btn,c.key);
-}
-function updateEFill(key){
-  var c=eFillCfg[key];removeFillVal(c.key);
-  var r=c.build();pushEsoph(r.val,r.label);setCls(gEl(c.btn),c.lv);esophRefresh();
-}
-
-// ---- Papilloma multi-lesion ----
-var papilItems=[];
-function togglePapilPanel(){
-  var btn=gEl('ftag-papil-btn'),opening=panelFlip('papil-panel');
-  if(opening===null)return;
-  if(opening){
-    clearEsophUnrem();
-    if(!papilItems.length)papilItems=[{cm:'',lv:''}];
-    papilRender();setCls(btn,'warn');
-  } else {
-    papilItems=[];removeFillVal('__PAPIL__');clrCls(btn);
-    var li=gEl('papil-list');if(li)li.innerHTML='';
-    esophRefresh();
-  }
-}
-function papilAdd(){papilItems.push({cm:'',lv:''});papilRender();papilUpdate();}
-function papilRemove(i){papilItems.splice(i,1);if(!papilItems.length)papilItems=[{cm:'',lv:''}];papilRender();papilUpdate();}
-function papilField(i,f,v){papilItems[i][f]=v;papilUpdate();}
-function papilRender(){
-  var el=gEl('papil-list');if(!el)return;
-  el.innerHTML=papilItems.map(function(item,i){
-    return '<div style="margin-bottom:6px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;">'
-      +'<span class="fs12">One</span>'
-      +'<input class="in-sm w44" type="text" value="'+(item.cm||'')+'" oninput="papilField('+i+',\'cm\',this.value)">'
-      +'<span class="fs12">cm whitish wart-like polyp at esophagus,</span>'
-      +'<input class="in-sm w44" type="text" value="'+(item.lv||'')+'" oninput="papilField('+i+',\'lv\',this.value)">'
-      +'<span class="fs12">cm from incisor, favor papilloma, s/p biopsy.</span>'
-      +(papilItems.length>1?'<button class="mini-btn-xs" onclick="papilRemove('+i+')">✕</button>':'')
-      +'</div>';
-  }).join('');
-}
-function papilUpdate(){
-  removeFillVal('__PAPIL__');
-  if(!papilItems.length){clrCls(gEl('ftag-papil-btn'));esophRefresh();return;}
-  papilItems.forEach(function(item,i){
-    var val='__PAPIL__'+i+'__One '+(item.cm||'__')+'cm whitish and wart-like projection polyp at esophagus, '+(item.lv||'__')+'cm from incisor, favor papilloma, s/p biopsy.';
-    pushEsoph(val,'Esophageal papilloma, s/p biopsy');
-  });
-  setCls(gEl('ftag-papil-btn'),'warn');esophRefresh();
-}
-// ---- end Papilloma ----
-// ---- Atypical Infection Panel ----
-var eatypType=null, candLoc='', hcmvLoc='', kodsiGradeC=null;
-function toggleEatypPanel(){
-  var btn=gEl('ftag-eatyp-btn'),opening=panelFlip('eatyp-panel');
-  if(opening===null)return;
-  if(opening){
-    clearEsophUnrem();
-    setCls(btn,'danger');
-  } else {
-    clearEatypState();clrCls(btn);esophRefresh();
-  }
-}
-function clearEatypState(){
-  eatypType=null;candLoc='';hcmvLoc='';kodsiGradeC=null;
-  ['eatyp-hcmv','eatyp-cand','hcmv-upper','hcmv-mid','hcmv-lower','cand-upper','cand-mid','cand-lower','kodsi-I','kodsi-II','kodsi-III','kodsi-IV'].forEach(function(id){clrCls(gEl(id));});
-  ['eatyp-sub-hcmv','eatyp-sub-cand'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  var el=gEl('eatyp-loc');if(el)el.value='';
-  removeFillVal('Several circumferential ulcers');removeFillVal('Multiple small white plaques');
-}
-function selectEatyp(type){
-  clearEatypState();
-  if(eatypType===type){eatypType=null;clrCls(gEl('ftag-eatyp-btn'));esophRefresh();return;}
-  eatypType=type;
-  var sub=gEl('eatyp-sub-'+type);if(sub)sub.style.display='block';
-  setCls(gEl('eatyp-'+type),'danger');
-  setCls(gEl('ftag-eatyp-btn'),'danger');
-  updateEatypVal();
-}
-function updateEatypVal(){
-  removeFillVal('Several circumferential ulcers');removeFillVal('Multiple small white plaques');
-  if(!eatypType){clrCls(gEl('ftag-eatyp-btn'));esophRefresh();return;}
-  if(eatypType==='hcmv'){
-    var loc=hcmvLoc||'__';
-    pushEsoph('Several circumferential ulcers at '+loc+' esophagus, suspect atypical infection related (ex HSV, CMV), s/p biopsy.','Atypical infection (HSV/CMV), s/p biopsy');
-  } else if(eatypType==='cand'){
-    var kd=kodsiGradeC?'('+gEl('kodsi-'+kodsiGradeC).dataset.kd+') ':'';
-    var loc2=candLoc||'__';
-    pushEsoph('Multiple small white plaques '+kd+'along the '+loc2+' esophageal lumen, suspect esophageal candidiasis, s/p biopsy.',"Esophageal candidiasis, KODSI's grade "+(kodsiGradeC||'__')+', s/p biopsy');
-  }
-  setCls(gEl('ftag-eatyp-btn'),'danger');
-  esophRefresh();
-}
-function selectCandLoc(el){
-  ['cand-upper','cand-mid','cand-lower'].forEach(function(id){clrCls(gEl(id));});
-  candLoc=el.dataset.loc;setCls(el,'ok');updateEatypVal();
-}
-function selectHcmvLoc(el){
-  ['hcmv-upper','hcmv-mid','hcmv-lower'].forEach(function(id){clrCls(gEl(id));});
-  hcmvLoc=el.dataset.loc;setCls(el,'ok');updateEatypVal();
-}
-function selectKodsi(el){
-  var kg=el.dataset.kg;
-  ['kodsi-I','kodsi-II','kodsi-III','kodsi-IV'].forEach(function(id){clrCls(gEl(id));});
-  if(kodsiGradeC===kg){kodsiGradeC=null;updateEatypVal();return;}
-  kodsiGradeC=kg;setCls(el,'danger');updateEatypVal();
-}
-// ---- end Atypical Infection Panel ----
-function toggleEsophxPanel(){toggleEFill('ESOPHX');}function updateEsophxVal(){updateEFill('ESOPHX');}
-     function updateSmlVal(){updateEFill('SML');}
-
-function toggleInletPanel(){
-  var btn=gEl('ftag-inlet-btn'),opening=panelFlip('inlet-panel');
-  if(opening===null)return;
-  if(opening){ updateInletVal(); }
-  else{ removeFillVal('__INLET__');clrCls(btn);['inlet-cm1','inlet-cm2'].forEach(function(id){var e=gEl(id);if(e)e.value='';});esophRefresh(); }
-}
-function updateInletVal(){
-  removeFillVal('__INLET__');
-  var val='__INLET__One '+gVal('inlet-cm1')+'cm salmon-colored mucosa patch at '+gVal('inlet-cm2')+'cm level from incisor, favor ectopic gastric mucosa.';
-  pushEsoph(val,'Esophageal cervical inlet patch');setCls(gEl('ftag-inlet-btn'),'warn');esophRefresh();
-}
-
-// s/p OP panel (stomach group)
-var spopType = null;
-var egdSpopActive = false;
-var spopVals = {
-  BII: {
-    findings: 'Status post subtotal gastrectomy. Some bile juice retained in the stomach. Reddish mucosa with edema over the remain stomach. Patent afferent & efferent loop. No mass or ulcer noted at the anastomosis site & saddle.',
-    label: "Status post subtotal gastrectomy + Billroth's II anastomosis. Stoma gastritis.",
-    lv: 'warn'
-  },
-  ROUX: {
-    findings: 'Post radical gastrectomy with Roux-en-Y double tract reconstruction (esophagojejunostomy and gastrojejunostomy) with several retained stitches over anastomosis. The efferent loop is patent. The end of afferent loop can be reached.',
-    label: 'Status post radical gastrectomy with Roux-en-Y double tract reconstruction (esophagojejunostomy and gastrojejunostomy) with retained stitches.',
-    lv: 'warn'
-  }
-};
-function toggleSpopPanel(){
-  var btn=gEl('ftag-spop-btn'),opening=panelFlip('spop-panel');
-  if(opening===null)return;
-  if(!opening){
-    removeStomachFill('__SPOP__');spopType=null;egdSpopActive=false;clrCls(btn);
-    ['spop-bii','spop-roux'].forEach(function(id){clrCls(gEl(id));});
-    egdUpdStatus('stomach');egdAutoPreview();
-  }
-}
-function clearEjStomachForSpop(){
-  // Clear ej
-  egdSel.ej.forEach(function(v){delete egdSelText.ej[v];});
-  egdSel.ej=[];
-  RD.querySelectorAll('#esec-ej .ftag').forEach(function(t){t.classList.remove('sel-ok','sel-warn','sel-danger');});
-  var ep=gEl('esem-panel');if(ep)ep.style.display='none';
-  // Clear stomach
-  egdSel.stomach=[];
-  Object.keys(egdSelText.stomach).forEach(function(k){delete egdSelText.stomach[k];});
-  RD.querySelectorAll('#esec-stomach .ftag').forEach(function(t){t.classList.remove('sel-ok','sel-warn','sel-danger');});
-  ['gero-panel','im-panel','angio-panel','rugae-panel','xanth-panel','gsml-panel'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  laGrade=null;var lp=gEl('la-panel');if(lp)lp.style.display='none';
-  // Clear duo
-  egdSel.duo.forEach(function(v){delete egdSelText.duo[v];});
-  egdSel.duo=[];
-  RD.querySelectorAll('#esec-duo .ftag').forEach(function(t){t.classList.remove('sel-ok','sel-warn','sel-danger');});
-  var duoOt=gEl('eot-duo');if(duoOt)duoOt.value='';
-  rutResult=null;incompReasons=[];
-  ['dulcer','dpolyp'].forEach(function(id){egdMlState[id]={lesions:[],activeIdx:0};var panel=gEl(id+'-panel');if(panel)panel.style.display='none';clrCls(gEl('ftag-'+id+'-btn'));['tabs','panels'].forEach(function(s){var e=gEl(id+'-'+s);if(e)e.innerHTML='';});});
-  ['rut-panel','incomp-panel'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  ['ftag-rut-btn','ftag-incomp-btn','rut-pos','rut-neg',
-   'incomp-food','incomp-prep','incomp-blood','incomp-intol'].forEach(function(id){clrCls(gEl(id));});
-  egdUpdStatus('ej');egdUpdStatus('duo');
-}
-function selectSpop(el){
-  var type=el.dataset.type;
-  ['spop-bii','spop-roux'].forEach(function(id){clrCls(gEl(id));});
-  removeStomachFill('__SPOP__');
-  if(spopType&&spopType===type){
-    spopType=null;egdSpopActive=false;clrCls(gEl('ftag-spop-btn'));
-    egdUpdStatus('stomach');egdAutoPreview();return;
-  }
-  clearEjStomachForSpop();
-  spopType=type;egdSpopActive=true;
-  var info=spopVals[type];
-  var val='__SPOP__'+info.findings;
-  egdSel.stomach.push(val);egdSelText.stomach[val]=info.label;
-  setCls(el,info.lv);setCls(gEl('ftag-spop-btn'),info.lv);
-  egdUpdStatus('stomach');egdAutoPreview();
-}
-// ---- Forrest Ulcer Panel (multi-lesion) ----
-var forrestOpts=[
-  {g:'Ia',  desc:'Spurting hemorrhage'},
-  {g:'Ib',  desc:'Oozing hemorrhage'},
-  {g:'IIa', desc:'Nonbleeding visible vessel'},
-  {g:'IIb', desc:'Adherent clot'},
-  {g:'IIc', desc:'Flat pigmented spot'},
-  {g:'III', desc:'Clean ulcer base'}
-];
-var parisOpts=[
-  {g:'0-Ip',  desc:'Polypoid/pedunculated',    shortDesc:'pedunculated'},
-  {g:'0-Isp', desc:'Polypoid/semi-pedunculated',shortDesc:'semi-pedunculated'},
-  {g:'0-Is',  desc:'Polypoid/sessile, broad-based',shortDesc:'sessile, broad-based'},
-  {g:'0-IIa', desc:'Flat and elevated',          shortDesc:'Flat and elevated'},
-  {g:'0-IIb', desc:'Completely flat',             shortDesc:'Completely flat'},
-  {g:'0-IIc', desc:'Superficially depressed',     shortDesc:'Superficially depressed'},
-  {g:'0-III', desc:'Excavated/ulcerated',         shortDesc:'Excavated/ulcerated'}
-];
-var niceOpts=[
-  {g:'NICE 1', desc:'Hyperplastic, no vessel pattern'},
-  {g:'NICE 2', desc:'Adenoma, lacy vessel pattern'},
-  {g:'NICE 3', desc:'Deep submucosal invasion suspected'},
-];
-
-// Shared multi-lesion render engine
-// Esoph helpers
-function _esophRem(k){removeFillVal(k);}
-function _esophPush(v,l){pushEsoph(v,l);}
-function _esophRef(){esophRefresh();}
-// Stomach helpers
-function _stomRem(k){removeStomachFill(k);}
-function _stomPush(v,l){egdSel.stomach.push(v);egdSelText.stomach[v]=l;}
-function _stomRef(){egdUpdStatus('stomach');egdAutoPreview();}
-// Duo helpers
-function removeDuoFill(key){var arr=egdSel.duo;for(var i=arr.length-1;i>=0;i--){if(arr[i].indexOf(key)===0){delete egdSelText.duo[arr[i]];arr.splice(i,1);}}}
-function pushDuo(val,label){egdSel.duo.push(val);egdSelText.duo[val]=label;}
-function _duoRem(k){removeDuoFill(k);}
-function _duoPush(v,l){pushDuo(v,l);}
-function _duoRef(){egdUpdStatus('duo');egdAutoPreview();}
-
-// ============================================================
-// EGD Multi-Lesion V2 — CFS-style
-// ============================================================
-var egdMlCfg={
-  eulcer:{grp:'esoph',type:'ulcer',color:'danger', key:'__EULCER__', locType:'esoph', procList:'ulcer',  pushFn:_esophPush,removeFn:_esophRem,refreshFn:_esophRef,impPfx:'Esophageal ulcer'},
-  epolyp:{grp:'esoph',type:'polyp',color:'warn',   key:'__EPOLYP__', locType:'esoph', procList:'polyp',  pushFn:_esophPush,removeFn:_esophRem,refreshFn:_esophRef,impPfx:'Esophageal polyp'},
-  esml:  {grp:'esoph', type:'sml',  color:'warn',   key:'__ESML__',  locType:'esoph', procList:'ulcer',  pushFn:_esophPush,removeFn:_esophRem,refreshFn:_esophRef,impPfx:'Esophageal submucosal lesion'},
-  eeml:  {grp:'esoph', type:'eml',  color:'danger',  key:'__EEML__',  locType:'esoph', procList:'ulcer',  pushFn:_esophPush,removeFn:_esophRem,refreshFn:_esophRef,impPfx:'Esophageal mucosal lesion'},
-  ulcer: {grp:'stomach',type:'ulcer',color:'danger',key:'__ULCER__',  locType:'stomach',procList:'ulcer', pushFn:_stomPush, removeFn:_stomRem, refreshFn:_stomRef, impPfx:'Gastric ulcer'},
-  gpolyp:{grp:'stomach',type:'polyp',color:'warn',  key:'__GPOLYP__', locType:'stomach',procList:'polyp', pushFn:_stomPush, removeFn:_stomRem, refreshFn:_stomRef, impPfx:'Gastric polyp'},
-  gsml:  {grp:'stomach',type:'sml',  color:'warn',   key:'__GSML__',  locType:'stomach',procList:'ulcer', pushFn:_stomPush, removeFn:_stomRem, refreshFn:_stomRef, impPfx:'Gastric submucosal lesion'},
-  dulcer:{grp:'duo',   type:'ulcer',color:'danger', key:'__DULCER__', locType:'duo',   procList:'ulcer',  pushFn:_duoPush,  removeFn:_duoRem,  refreshFn:_duoRef,  impPfx:'Duodenal ulcer'},
-  dpolyp:{grp:'duo',   type:'polyp',color:'warn',   key:'__DPOLYP__', locType:'duo',   procList:'polyp',  pushFn:_duoPush,  removeFn:_duoRem,  refreshFn:_duoRef,  impPfx:'Duodenal polyp'},
-  dsml:  {grp:'duo',   type:'sml',  color:'warn',   key:'__DSML__',  locType:'duo',   procList:'ulcer',  pushFn:_duoPush,  removeFn:_duoRem,  refreshFn:_duoRef,  impPfx:'Duodenal submucosal lesion'},
-};
-var egdMlLocs={
-  esoph:  {single:['upper third','mid third','lower third']},
-  stomach:{pos:['cardia','high body','mid body','low body','antrum','pylorus'], wall:['anterior wall','posterior wall','greater curvature side','lesser curvature side']},
-  duo:    {single:['bulb','2nd portion']},
-};
-var egdMlState={};
-Object.keys(egdMlCfg).forEach(function(id){egdMlState[id]={lesions:[],activeIdx:0};mlShell(id,egdMlCfg[id].color,'egdMlAdd(\''+id+'\')');});
-
-function egdMlNewLesion(type){return {grade:'',nice:'',cm:'',cm2:'',loc:'',loc2:'',procs:type==='sml'?['bx']:[]};}
-function toggleEgdMlPanel(id){
-  var cfg=egdMlCfg[id];
-  var btn=gEl('ftag-'+id+'-btn'),opening=panelFlip(id+'-panel');
-  if(opening===null)return;
-  if(opening){
-    clearEsophUnrem();
-    var st=egdMlState[id];
-    if(!st.lesions.length)st.lesions=[egdMlNewLesion(cfg.type)];
-    egdMlRender(id);setCls(btn,cfg.color);
-  } else {
-    cfg.removeFn(cfg.key);
-    egdMlState[id]={lesions:[],activeIdx:0};
-    var li=RD.getElementById(id+'-list');if(li)li.innerHTML='';
-    var tabs=RD.getElementById(id+'-tabs');if(tabs)tabs.innerHTML='';
-    var panels=RD.getElementById(id+'-panels');if(panels)panels.innerHTML='';
-    clrCls(btn);cfg.refreshFn();
-  }
-}
-function egdMlAdd(id){
-  var st=egdMlState[id];
-  st.lesions.push(egdMlNewLesion(egdMlCfg[id].type));st.activeIdx=st.lesions.length-1;
-  egdMlRender(id);
-}
-function egdMlRemove(id,i){
-  var st=egdMlState[id];
-  st.lesions.splice(i,1);st.activeIdx=Math.min(st.activeIdx,st.lesions.length-1);
-  if(!st.lesions.length)st.lesions=[egdMlNewLesion(egdMlCfg[id].type)];
-  egdMlRender(id);egdMlUpdate(id);
-}
-function egdMlSetActive(id,i){egdMlState[id].activeIdx=i;egdMlRender(id);}
-function egdMlSetField(id,i,field,val){
-  egdMlState[id].lesions[i][field]=val;
-  if(field==='grade')egdMlRender(id);
-  egdMlUpdate(id);
-}
-function egdMlToggleProc(id,i,procId){
-  var l=egdMlState[id].lesions[i];
-  var idx=l.procs.indexOf(procId);if(idx>-1)l.procs.splice(idx,1);else l.procs.push(procId);
-  egdMlRender(id);egdMlUpdate(id);
-}
-function egdMlRender(id){
-  var cfg=egdMlCfg[id],st=egdMlState[id];
-  var isSml=cfg.type==='sml', isEml=cfg.type==='eml';
-  var tabsEl=RD.getElementById(id+'-tabs');
-  if(tabsEl)tabsEl.innerHTML=st.lesions.map(function(l,i){
-    var lbl=(isSml?'SML':isEml?'EML':cfg.type==='ulcer'?'Ulcer':'Polyp')+' '+(i+1);
-    return '<div class="nodule-tab '+(i===st.activeIdx?'active':'')+'" onclick="egdMlSetActive(\''+id+'\','+i+')">'+lbl+'</div>';
-  }).join('');
-  var panelsEl=RD.getElementById(id+'-panels');if(!panelsEl)return;
-  var locCfg=egdMlLocs[cfg.locType];
-  // Location HTML
-  function buildLocHtml(l){
-    if(locCfg.single){
-      return '<select class="in-sm mx4" oninput="egdMlSetField(\''+id+'\','+st.lesions.indexOf(l)+',\'loc\',this.value)"><option value="">Location</option>'+
-        locCfg.single.map(function(v){return '<option value="'+v+'"'+(l.loc===v?' selected':'')+'>'+v+'</option>';}).join('')+'</select>';
-    }
-    return '<select class="in-sm mx4" oninput="egdMlSetField(\''+id+'\','+st.lesions.indexOf(l)+',\'loc\',this.value)"><option value="">Position</option>'+
-      locCfg.pos.map(function(v){return '<option value="'+v+'"'+(l.loc===v?' selected':'')+'>'+v+'</option>';}).join('')+'</select>'+
-      '<select class="in-sm mx4" oninput="egdMlSetField(\''+id+'\','+st.lesions.indexOf(l)+',\'loc2\',this.value)"><option value="">Wall</option>'+
-      locCfg.wall.map(function(v){return '<option value="'+v+'"'+(l.loc2===v?' selected':'')+'>'+v+'</option>';}).join('')+'</select>';
-  }
-  panelsEl.innerHTML=st.lesions.map(function(l,i){
-    var body='';
-    if(isSml){
-      body='<div class="lh2 mt4">Size: <input class="in-sm w44 mx4" type="text" value="'+(l.cm||'')+'" oninput="egdMlSetField(\''+id+'\','+i+',\'cm\',this.value)">cm'+buildLocHtml(l)+'</div>'
-        +'<div class="mt6 fs12 fw5 c-muted">Procedure:</div>'
-        +'<div class="chips mt4">'+smlProcs.map(function(p){return '<span class="fs12 ftag'+(l.procs.includes(p.id)?' sel-ok':'')+'" onclick="egdMlToggleProc(\''+id+'\','+i+',\''+p.id+'\')">'+p.label+'</span>';}).join('')+'</div>';
-    } else if(isEml){
-      body='<div class="lh2 mt4">Size: <input class="in-sm w44 mx4" type="text" value="'+(l.cm||'')+'" oninput="egdMlSetField(\''+id+'\','+i+',\'cm\',this.value)">cm'+buildLocHtml(l)+'Level: <input class="in-sm w44 mx4" type="text" value="'+(l.cm2||'')+'" oninput="egdMlSetField(\''+id+'\','+i+',\'cm2\',this.value)">cm from incisor</div>'
-        +'<div class="mt6 fs12 fw5 c-muted">Procedure:</div>'
-        +'<div class="chips mt4">'+colonUlcerProcs.map(function(p){return '<span class="fs12 ftag'+(l.procs.includes(p.id)?' sel-ok':'')+'" onclick="egdMlToggleProc(\''+id+'\','+i+',\''+p.id+'\')">'+p.label+'</span>';}).join('')+'</div>';
-    } else {
-      var opts=cfg.type==='ulcer'?forrestOpts:parisOpts;
-      var gradeRow=opts.map(function(o){return '<span class="fs12 ftag'+(l.grade===o.g?' sel-'+cfg.color:'')+'" onclick="egdMlSetField(\''+id+'\','+i+',\'grade\',\''+(l.grade===o.g?'':o.g)+'\')">'+o.g+'</span>';}).join('');
-      var desc=opts.find(function(o){return o.g===l.grade;});
-      var descTxt='';
-      var procList=cfg.type==='ulcer'?colonUlcerProcs:colonProcs;
-      var procRow=procList.map(function(p){return '<span class="fs12 mb3 ftag'+(l.procs.includes(p.id)?' sel-ok':'')+'" onclick="egdMlToggleProc(\''+id+'\','+i+',\''+p.id+'\')">'+p.label+'</span>';}).join('');
-      body='<div class="chips5 mb4">'+gradeRow+'</div>'
-        +descTxt
-        +'<div class="lh2 mt5">Size: <input class="in-sm w44 mx4" type="text" value="'+(l.cm||'')+'" oninput="egdMlSetField(\''+id+'\','+i+',\'cm\',this.value)">cm'+buildLocHtml(l)+'</div>'
-        +'<div class="mt6 fs12 fw5 c-muted">Procedure:</div>'
-        +'<div class="chips mt4">'+procRow+'</div>';
-    }
-    return '<div class="nodule-panel '+(i===st.activeIdx?'active':'')+'">'+body
-      +(st.lesions.length>1?'<button class="mini-btn mt6" onclick="egdMlRemove(\''+id+'\','+i+')">✕ Remove</button>':'')
-      +'</div>';
-  }).join('');
-}
-function egdMlUpdate(id){
-  var cfg=egdMlCfg[id],st=egdMlState[id];
-  cfg.removeFn(cfg.key);
-  var isSml=cfg.type==='sml',isEml=cfg.type==='eml';
-  var hasAny=(isSml||isEml)?st.lesions.some(function(l){return l.cm;}):st.lesions.some(function(l){return l.grade;});
-  if(!hasAny){clrCls(RD.getElementById('ftag-'+id+'-btn'));cfg.refreshFn();return;}
-  var btn=RD.getElementById('ftag-'+id+'-btn');
-  if(isSml||isEml){
-    var procSrc=isSml?smlProcs:colonUlcerProcs;
-    function resolveProcLabel(p){var f=procSrc.find(function(o){return o.id===p;})||colonProcs.find(function(o){return o.id===p;});return f?f.label:p;}
-    var validLesions=st.lesions.filter(function(l){return l.cm;});
-    // Sentinel impression: combined locs + procs
-    var allLocs=[],allProcs=[];
-    validLesions.forEach(function(l){
-      var lp=[l.loc,l.loc2].filter(Boolean).join(', ');
-      if(lp&&allLocs.indexOf(lp)===-1)allLocs.push(lp);
-      l.procs.forEach(function(p){var label=resolveProcLabel(p);if(allProcs.indexOf(label)===-1)allProcs.push(label);});
-    });
-    var locStr=allLocs.length?' at '+allLocs.join(', '):'';
-    var impProc=allProcs.length?', '+allProcs.join(', '):', s/p biopsy';
-    var baseLabel=validLesions.length>1?cfg.impPfx.replace(/lesion$/,'lesions'):cfg.impPfx;
-    cfg.pushFn(cfg.key+'__IMP__',baseLabel+locStr+impProc);
-    // Per-lesion findings
-    validLesions.forEach(function(l,i){
-      var cm=l.cm||'__';
-      var loc=[l.loc,l.loc2].filter(Boolean).join(', ');
-      var lProcStr=l.procs.map(resolveProcLabel).join(', ');
-      var finding;
-      if(isSml){
-        finding='One '+cm+'cm submucosal lesion with intact overlying mucosa'+(loc?' at '+loc:'')+(lProcStr?', '+lProcStr:', s/p biopsy');
-      } else {
-        var cmLevel=l.cm2||'__';
-        finding='One '+cm+'cm Paris 0-IIb mucosal lesion with discoloration'+(loc?' at '+loc:'')+(cmLevel!=='__'?' ('+cmLevel+'cm level)':'')+(lProcStr?', '+lProcStr:', s/p biopsy');
-      }
-      cfg.pushFn(cfg.key+i+'__'+finding+'.','');
-    });
-    setCls(btn,cfg.color);cfg.refreshFn();
-    return;
-  }
-  // ulcer/polyp
-  var isUlcer=cfg.type==='ulcer';
-  var procSrc2=isUlcer?colonUlcerProcs:colonProcs;
-  var opts=isUlcer?forrestOpts:parisOpts;
-  st.lesions.forEach(function(l,i){
-    if(!l.grade)return;
-    var cm=l.cm||'__';
-    var loc=[l.loc,l.loc2].filter(Boolean).join(', ');
-    var locSuf=loc?', '+loc:'';
-    var procStr=l.procs.map(function(p){var f=procSrc2.find(function(o){return o.id===p;})||colonProcs.find(function(o){return o.id===p;});return f?f.label:p;}).join(', ');
-    var impProc=procStr||'s/p biopsy';
-    var desc=opts.find(function(o){return o.g===l.grade;});
-    var finding,imp;
-    if(isUlcer){
-      finding='One Forrest '+l.grade+' ('+(desc?desc.desc:'__')+') ulcer around '+cm+'cm'+(loc?' at '+loc:'')+(procStr?', '+procStr:'');
-      imp=cfg.impPfx+' Forrest ('+l.grade+')'+locSuf+', '+impProc;
-    } else {
-      var sd=desc?(desc.shortDesc||desc.desc):'__';
-      finding='One '+cm+'cm Paris '+l.grade+' ('+sd.toLowerCase()+') polypoid lesion'+(loc?' at '+loc:'')+(procStr?', '+procStr:'');
-      imp=cfg.impPfx+' Paris ('+l.grade+')'+locSuf+', '+impProc;
-    }
-    cfg.pushFn(cfg.key+i+'__'+finding+'.',imp);
-  });
-  setCls(btn,cfg.color);cfg.refreshFn();
-}
-// ============================================================
-
-// ---- end Gastric Polyp Panel ----
-
-// ---- end Duodenum panels ----
-
-// ---- Other Gastritis Panel ----
-var oGastType=null;
-var oGastVals={
-  chronic:    {val:'Reddish uneven mucosa over antrum and low body.',                                                                            imp:'Chronic gastritis',lv:'warn'},
-  atrophic:   {val:'Thinning with discoloration mucosa over (antrum and low body) with increased visibility of vessels and loss of gastric folds after adequate inspiration.', imp:'Atrophic gastritis',lv:'warn'},
-  bile:       {val:'Much bile reflux with hyperemic mucosa over antrum and low body.',                                                           imp:'Bile reflux gastritis',lv:'warn'},
-  hemorrhagic:{val:'Reddish spots with much hematin clots and erythematous patches on mucosa over antrum and body.',                            imp:'Hemorrhagic gastritis',lv:'danger'},
-};
-function toggleOGastritisPanel(){
-  var btn=gEl('ftag-ogastritis-btn'),opening=panelFlip('ogastritis-panel');
-  if(opening===null)return;
-  if(opening){setCls(btn,'warn');}
-  else{
-    if(oGastType){removeStomachFill('__OGAST__');oGastType=null;}
-    ['ogast-chronic','ogast-atrophic','ogast-bile','ogast-hemorrhagic'].forEach(function(id){clrCls(gEl(id));});
-    clrCls(btn);egdUpdStatus('stomach');egdAutoPreview();
-  }
-}
-// Kimura-Takemoto 只描述萎縮範圍，不在報告裡寫追蹤年數（指引間隔尚未查證）
-var oGastKT=null,KT_GRADES=['C-1','C-2','C-3','O-1','O-2','O-3'];
-function oGastKTReset(){oGastKT=null;KT_GRADES.forEach(function(g){clrCls(gEl('kt-'+g));});}
-function selectKimura(g){
-  if(oGastType!=='atrophic')return;
-  removeStomachFill('__OGAST__');
-  oGastKT=(oGastKT===g)?null:g;
-  KT_GRADES.forEach(function(x){clrCls(gEl('kt-'+x));});
-  var info=oGastVals.atrophic,val=info.val,imp=info.imp;
-  if(oGastKT){
-    setCls(gEl('kt-'+g),'warn');
-    val=val.replace(/\.$/,'')+'; endoscopic atrophic border Kimura-Takemoto '+g+' ('+(g[0]==='O'?'open':'closed')+' type).';
-    imp=imp+' (Kimura-Takemoto '+g+')';
-  }
-  egdSel.stomach.push('__OGAST__'+val);egdSelText.stomach['__OGAST__'+val]=imp;
-  egdUpdStatus('stomach');egdAutoPreview();
-}
-function selectOGastritis(type){
-  oGastKTReset();
-  ['ogast-chronic','ogast-atrophic','ogast-bile','ogast-hemorrhagic'].forEach(function(id){clrCls(gEl(id));});
-  if(oGastType)removeStomachFill('__OGAST__');
-  if(oGastType===type){
-    oGastType=null;clrCls(gEl('ftag-ogastritis-btn'));egdUpdStatus('stomach');egdAutoPreview();return;
-  }
-  oGastType=type;
-  var ktRow=gEl('ogast-kt-row');if(ktRow)ktRow.style.display=type==='atrophic'?'block':'none';
-  var info=oGastVals[type];
-  egdSel.stomach.push('__OGAST__'+info.val);
-  egdSelText.stomach['__OGAST__'+info.val]=info.imp;
-  setCls(gEl('ogast-'+type),info.lv);
-  setCls(gEl('ftag-ogastritis-btn'),info.lv);
-  // Remove mucosa normal
-  var ni=egdSel.stomach.indexOf('stomach mucosa normal');
-  if(ni>-1){egdSel.stomach.splice(ni,1);delete egdSelText.stomach['stomach mucosa normal'];}
-  RD.querySelectorAll('#page-egd .ftag[data-val="stomach mucosa normal"]').forEach(clrCls);
-  egdUpdStatus('stomach');egdAutoPreview();
-}
-// ---- end Other Gastritis Panel ----
-
-function removeStomachFill(key){
-  var arr=egdSel.stomach;
-  for(var i=arr.length-1;i>=0;i--){
-    if(arr[i].indexOf(key)===0){delete egdSelText.stomach[arr[i]];arr.splice(i,1);}
-  }
-}
-function removeAllUlcers(){removeStomachFill('__ULCER__');}
-// Gastric cancer
-var gcaType=null;
-function toggleGcaPanel(){
-  var btn=gEl('ftag-gca-btn'),opening=panelFlip('gca-panel');
-  if(opening===null)return;
-  if(!opening){
-    gcaType=null;
-    removeStomachFill('__GCA__');clrCls(btn);
-    ['gca-semi','gca-adv','gca-inf'].forEach(function(id){clrCls(gEl(id));});
-    ['gca-sub-semi','gca-sub-adv','gca-sub-inf'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-    ['gca-loc1','gca-loc2','ginf-cm','ginf-loc'].forEach(function(id){var e=gEl(id);if(e)e.value='';});
-    egdUpdStatus('stomach');egdAutoPreview();
-  }
-}
-function selectGca(type){
-  ['gca-semi','gca-adv','gca-inf'].forEach(function(id){clrCls(gEl(id));});
-  ['gca-sub-semi','gca-sub-adv','gca-sub-inf'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  removeStomachFill('__GCA__');
-  if(gcaType===type){gcaType=null;clrCls(gEl('ftag-gca-btn'));egdUpdStatus('stomach');egdAutoPreview();return;}
-  gcaType=type;
-  setCls(gEl('gca-'+type),'danger');
-  var sub=gEl('gca-sub-'+type);if(sub)sub.style.display='block';
-  setCls(gEl('ftag-gca-btn'),'danger');
-  updateGcaVal();
-}
-function updateGcaVal(){
-  removeStomachFill('__GCA__');
-  var val='';
-  if(gcaType==='semi') val='One semi-circumferential ulcerative lesion with easy contact bleeding at '+(gVal('gca-loc1')||'__')+', s/p biopsy.';
-  else if(gcaType==='adv') val='Large ulcerative mass with irregular border at '+(gVal('gca-loc2')||'__')+', suspect advanced gastric cancer, s/p biopsy.';
-  else if(gcaType==='inf') val='One '+(gVal('ginf-cm')||'__')+'cm mucosal lesion with fold convergence and central depression at '+(gVal('ginf-loc')||'__')+', suspect malignancy Borrmann type 3, s/p biopsy.';
-  if(val){egdSel.stomach.push('__GCA__'+val);egdSelText.stomach['__GCA__'+val]='Gastric cancer, s/p biopsy';setCls(gEl('ftag-gca-btn'),'danger');}
-  else clrCls(gEl('ftag-gca-btn'));
-  egdUpdStatus('stomach');egdAutoPreview();
-}
-// Gastric varices
-var gvarType=null;
-// ---- Vascular Lesion Panel ----
-var vascSel={angio:false,gvar:false,rugae:false,gave:false};
-function toggleVascPanel(){
-  var btn=gEl('ftag-vasc-btn'),opening=panelFlip('vasc-panel');
-  if(opening===null)return;
-  if(opening){setCls(btn,'danger');}
-  else{
-    clearVascState();clrCls(btn);egdUpdStatus('stomach');egdAutoPreview();
-  }
-}
-function clearVascState(){
-  // Clear gvar
-  if(gvarType){var v=egdSel.stomach;var idx=v.findIndex(x=>x.startsWith('__GVAR__'));if(idx>-1){delete egdSelText.stomach[v[idx]];v.splice(idx,1);}gvarType=null;}
-  ['gvar-gov1','gvar-gov2','gvar-igv1','gvar-igv2'].forEach(function(id){clrCls(gEl(id));});
-  // Clear angio and rugae via sFillCfg
-  removeStomachFill('__ANGIO__');removeStomachFill('__RUGAE__');
-  // Clear sub-panels
-  ['vasc-angio-sub','vasc-gvar-sub','vasc-rugae-sub','vasc-gave-sub'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  ['vasc-angio','vasc-gvar','vasc-rugae','vasc-gave'].forEach(function(id){clrCls(gEl(id));});
-  vascSel={angio:false,gvar:false,rugae:false,gave:false};
-  // Clear inputs
-  var al=gEl('angio-loc');if(al)al.value='';
-  var rl=gEl('rugae-loc');if(rl)rl.value='';
-}
-function selectVasc(type){
-  var sub=gEl('vasc-'+type+'-sub');
-  var btn=gEl('vasc-'+type);
-  if(vascSel[type]){
-    // Deselect
-    vascSel[type]=false;clrCls(btn);
-    if(sub)sub.style.display='none';
-    if(type==='gvar'){
-      if(gvarType){removeStomachFill('__GVAR__');gvarType=null;}
-      ['gvar-gov1','gvar-gov2','gvar-igv1','gvar-igv2'].forEach(function(id){clrCls(gEl(id));});
-    } else if(type==='angio'){removeStomachFill('__ANGIO__');var al=gEl('angio-loc');if(al)al.value='';}
-    else if(type==='rugae'){removeStomachFill('__RUGAE__');var rl=gEl('rugae-loc');if(rl)rl.value='';}
-    else if(type==='gave'){
-      var gaveVal='Erythematous radial stripes over the antrum and the pylorus, resembling the rind of a watermelon, compatible with gastric antral vascular ectasia.';
-      var gi=egdSel.stomach.indexOf(gaveVal);if(gi>-1){egdSel.stomach.splice(gi,1);delete egdSelText.stomach[gaveVal];}
-    }
-  } else {
-    // Select
-    vascSel[type]=true;setCls(btn,'danger');
-    if(sub)sub.style.display='block';
-    // Trigger auto-fill for angio/rugae if empty
-    if(type==='angio')updateAngioVal();
-    else if(type==='rugae')updateRugaeVal();
-    else if(type==='gave'){
-      egdSel.stomach.push('Erythematous radial stripes over the antrum and the pylorus, resembling the rind of a watermelon, compatible with gastric antral vascular ectasia.');
-      egdSelText.stomach['Erythematous radial stripes over the antrum and the pylorus, resembling the rind of a watermelon, compatible with gastric antral vascular ectasia.']='Gastric antral vascular ectasia (GAVE)';
-    }
-  }
-  var hasAny=vascSel.angio||vascSel.gvar||vascSel.rugae||vascSel.gave;
-  if(hasAny)setCls(gEl('ftag-vasc-btn'),'danger');else clrCls(gEl('ftag-vasc-btn'));
-  egdUpdStatus('stomach');egdAutoPreview();
-}
-// ---- end Vascular Lesion Panel ----
-
-function selectGvar(el){
-  var type=el.dataset.gtype,desc=el.dataset.gdesc;
-  ['gvar-gov1','gvar-gov2','gvar-igv1','gvar-igv2'].forEach(function(id){clrCls(gEl(id));});
-  removeStomachFill('__GVAR__');
-  if(gvarType&&gvarType===type){gvarType=null;clrCls(gEl('vasc-gvar'));egdUpdStatus('stomach');egdAutoPreview();return;}
-  gvarType=type;
-  var val='__GVAR__'+desc;
-  egdSel.stomach.push(val);egdSelText.stomach[val]='Gastric varices, '+type;
-  setCls(el,'danger');setCls(gEl('ftag-vasc-btn'),'danger');
-  egdUpdStatus('stomach');egdAutoPreview();
-}
-// ---- Stomach single-input fill panels (data-driven) ----
-var sFillCfg={
-  ANGIO:{panel:null,btn:'vasc-angio',inputs:['angio-loc'],lv:'danger',
-    build:function(){var l=gVal('angio-loc');return{val:'__ANGIO__Round reddish mucosal vasculature lesions at '+l+', suspect angiodysplastic lesion.',label:'Angiodysplastic lesion, '+l};},},
-  RUGAE:{panel:null,btn:'vasc-rugae',inputs:['rugae-loc'],lv:'danger',
-    build:function(){var l=gVal('rugae-loc');return{val:'__RUGAE__Giant gastric rugae over '+l+' was noted under full insufflation, r/o infiltrative disease, s/p biopsy.',label:'Giant gastric rugae, r/o infiltrative disease (r/o adenocarcinoma or lymphoma), post biopsy'};},},
-  XANTH:{panel:'xanth-panel',btn:'ftag-xanth-btn',inputs:['xanth-cm'],lv:'warn',
-    build:function(){return{val:'__XANTH__Small '+gVal('xanth-cm')+'cm yellow nodules in the gastric fundus, s/p biopsy.',label:'Gastric xanthoma s/p biopsy'};},},
-
-};
-function toggleSFill(key){
-  var c=sFillCfg[key],btn=gEl(c.btn),opening=panelFlip(c.panel);
-  if(opening===null)return;
-  if(!opening){removeStomachFill('__'+key+'__');clrCls(btn);c.inputs.forEach(function(id){var e=gEl(id);if(e)e.value='';});egdUpdStatus('stomach');egdAutoPreview();}
-}
-function updateSFill(key){
-  var c=sFillCfg[key];removeStomachFill('__'+key+'__');
-  var r=c.build();egdSel.stomach.push(r.val);egdSelText.stomach[r.val]=r.label;
-  setCls(gEl(c.btn),c.lv);egdUpdStatus('stomach');egdAutoPreview();
-}
-function toggleXanthPanel(){toggleSFill('XANTH');}  function updateXanthVal(){updateSFill('XANTH');}
-    
-function updateAngioVal(){updateSFill('ANGIO');}
-function updateRugaeVal(){updateSFill('RUGAE');}
-// ---- end stomach fill panels ----
-
-function toggleEsemPanel(){
-  var btn=gEl('ftag-esem-btn'),opening=panelFlip('esem-panel');
-  if(opening===null)return;
-  if(!opening){
-    removeEsemFromSel();clrCls(btn);
-    ['esem-hd','esem-gej','esem-scj','esem-prox','esem-c','esem-m'].forEach(function(id){var e=gEl(id);if(e)e.value='';});
-    egdUpdStatus('ej');egdAutoPreview();
-  }
-}
-function removeEsemFromSel(){
-  var arr=egdSel.ej;
-  for(var i=arr.length-1;i>=0;i--){
-    if(arr[i].indexOf('__ESEM__')===0){delete egdSelText.ej[arr[i]];arr.splice(i,1);}
-  }
-}
-function updateEsemVal(){
-  removeEsemFromSel();
-  var hd=gVal('esem-hd'),gej=gVal('esem-gej'),scj=gVal('esem-scj'),prox=gVal('esem-prox');
-  var c=gVal('esem-c'),m=gVal('esem-m');
-  var findings='__ESEM__The hiatus diaphragmaticus is at '+hd+'cm level.\n'+
-    'The gastroesophageal junction is at '+gej+'cm level.\n'+
-    'The displacement of squamocolumnar junction is at '+scj+'cm level.\n'+
-    'The most proximal circumferential extent of suspect columnar metaplasia is at '+prox+'cm level.\n'+
-    'Biopsy was taken under NBI guidance.';
-  var label='Endoscopically suspected esophageal (columnar) metaplasia, Prague C'+c+'M'+m+', s/p biopsy under NBI guidance.';
-  egdSel.ej.push(findings);egdSelText.ej[findings]=label;
-  setCls(gEl('ftag-esem-btn'),'danger');
-  egdUpdStatus('ej');egdAutoPreview();
-}
-
-// ---- Rapid Urease Test panel ----
-var rutResult=null;
-function toggleRutPanel(){
-  var btn=gEl('ftag-rut-btn'),opening=panelFlip('rut-panel');
-  if(opening===null)return;
-  if(!opening){
-    removeEothFill('Rapid Urease Test for H. pylori:');rutResult=null;clrCls(btn);
-    clrCls(gEl('rut-pos'));clrCls(gEl('rut-neg'));
-    egdUpdStatus('eoth');egdAutoPreview();
-  }
-}
-function selectRut(result){
-  clrCls(gEl('rut-pos'));clrCls(gEl('rut-neg'));
-  removeEothFill('Rapid Urease Test for H. pylori:');
-  if(rutResult===result){rutResult=null;clrCls(gEl('ftag-rut-btn'));egdUpdStatus('eoth');egdAutoPreview();return;}
-  rutResult=result;
-  var lv=result==='POSITIVE'?'danger':'ok';
-  var val='Rapid Urease Test for H. pylori: '+result+'.';
-  egdSel.eoth.push(val);egdSelText.eoth[val]='Rapid Urease Test: '+result;
-  setCls(gEl(result==='POSITIVE'?'rut-pos':'rut-neg'),lv);
-  setCls(gEl('ftag-rut-btn'),lv);
-  egdUpdStatus('eoth');egdAutoPreview();
-}
-// ---- Incomplete study panel ----
-var incompReasons=[];
-function toggleIncompPanel(){
-  var btn=gEl('ftag-incomp-btn'),opening=panelFlip('incomp-panel');
-  if(opening===null)return;
-  if(!opening){
-    removeEothFill('Incomplete study due to');incompReasons=[];clrCls(btn);
-    ['incomp-food','incomp-prep','incomp-blood','incomp-intol'].forEach(function(id){clrCls(gEl(id));});
-    egdUpdStatus('eoth');egdAutoPreview();
-  }
-}
-function toggleIncompReason(reason,el){
-  var idx=incompReasons.indexOf(reason);
-  if(idx>-1){incompReasons.splice(idx,1);el.classList.remove('sel-warn','sel-ok','sel-danger');}
-  else{incompReasons.push(reason);el.classList.add('sel-warn');}
-  updateIncompVal();
-}
-function updateIncompVal(){
-  removeEothFill('Incomplete study due to');
-  if(!incompReasons.length){clrCls(gEl('ftag-incomp-btn'));egdUpdStatus('eoth');egdAutoPreview();return;}
-  var val='Incomplete study due to '+incompReasons.join(', ')+'.';
-  egdSel.eoth.push(val);egdSelText.eoth[val]='Incomplete study';
-  setCls(gEl('ftag-incomp-btn'),'warn');egdUpdStatus('eoth');egdAutoPreview();
-}
-function removeEothFill(key){
-  var arr=egdSel.eoth;
-  for(var i=arr.length-1;i>=0;i--){
-    if(arr[i].indexOf(key)===0){delete egdSelText.eoth[arr[i]];arr.splice(i,1);}
-  }
-}
-
-function egdAutoPreview(){
-  var oe=RD.getElementById('egd-rtxt'); if(!oe)return;
-  // Trigger full generate without scroll/button animation
-  var chk=(RD.getElementById('egd-ptchk')||{}).checked;
-  var n=chk?((RD.getElementById('egd-n')||{value:''}).value.trim()||'—'):'';
-  var id=chk?((RD.getElementById('egd-id')||{value:''}).value.trim()||'—'):'';
-  var d=chk?((RD.getElementById('egd-d')||{value:''}).value||'—'):'';
-  var doc=chk?((RD.getElementById('egd-doc')||{value:''}).value.trim()||'—'):'';
-  function getOt(k){return oneLine((RD.getElementById('eot-'+k)||{value:''}).value);}
-  var indication=getIndication('egd');
-  var preMedVals=['Simethicone (20mg/mL) 5mL PO','10% Lidocaine local spray','2% Lidocaine gel for lubricant','Hyoscine (Scopolamine) 20mg IV slowly'];
-  var preArr=egdSel.prep.filter(function(v){return preMedVals.indexOf(v)>-1;});
-  var sedArr=egdSel.prep.filter(function(v){return preMedVals.indexOf(v)===-1;});
-  // Bug 1 fix: use button labels (egdSelText) for pre-medication line
-  var preLine=preArr.length?'* Pre-medication: '+preArr.map(function(v){return egdSelText.prep[v]||v;}).join('; '):'';
-  var sedLine=sedArr.length?'* Preparation: '+sedArr.map(function(v){return egdSelText.prep[v]||v;}).join('; '):'* Preparation: adequate preparation; performed without sedation';
-  var procLines=[preLine,sedLine].filter(Boolean);
-  function stripPfx(v){
-    if(/____IMP__$/.test(v)) return null;
-    return v.replace(/^__[A-Z0-9]+__\d+__/,'').replace(/^__[A-Z0-9]+__/,'');
-  }
-  function sec(arr,ot,normal){var parts=arr.map(stripPfx).filter(Boolean);if(ot)parts.push(ot);return parts.length?joinSemi(parts):normal;}
-  var esoph=sec(egdSel.esoph,getOt('esoph'),'No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor.');
-  var ej = egdSpopActive ? '' : sec(egdSel.ej,getOt('ej'),'');
-  var stomachBase = '';
-  var stomachDetail = egdSpopActive
-    ? sec(egdSel.stomach,getOt('stomach'),'')
-    : sec(egdSel.stomach,getOt('stomach'),'Stomach mucosa normal. No ulcer or mass.');
-  var stomach = egdSpopActive ? stomachDetail : (stomachBase+' '+stomachDetail);
-  var duo=sec(egdSel.duo,getOt('duo'),'No active mucosal lesion nor mass of the bulb. Negative findings of the proximal 2nd portion. (papilla not approachable)');
-  var eothArr=egdSel.eoth.slice().map(function(v){return v.replace(/^__[A-Z0-9]+__/,'');});var eothOt=getOt('eoth');if(eothOt)eothArr.push(eothOt);
-  var eoth=joinSemi(eothArr);
-  var recoArr=egdSel.ereco.slice();var recoOt=recoText((gEl('eot-ereco')||{value:''}).value);if(recoOt)recoArr.push(recoOt);
-  var reco=recoArr.length?recoArr.join(' '):'';
-  // Bug 2 & 3 fix: impression uses button labels (egdSelText), not raw data-val text.
-  // "Normal" defaults that should NOT appear in impression:
-  var impNormalVals={
-    esoph:['No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor.'],
-    ej:['Z-line at normal position','no hiatal hernia','cardia closes well','Z-line irregular','cardia does not close completely','small hiatal hernia (<3cm)','hiatal hernia (≥3cm)'],
-    stomach:['stomach mucosa normal','Clear lumen with good contraction and insufflation.'],
-    duo:['No active mucosal lesion nor mass of the bulb. Negative findings of the proximal 2nd portion. (papilla not approachable)']
-  };
-  function getImpLabels(grp,arr,ot){
-    var labels=arr
-      .filter(function(v){return (impNormalVals[grp]||[]).indexOf(v)===-1;})
-      .map(function(v){return egdSelText[grp][v]||'';})
-      .filter(function(s){return s!=='';});
-    if(ot) labels.push(ot);
-    return labels;
-  }
-  function stripDot(s){return (s||'').trim().replace(/[.!?]+$/,'');}
-  function capFirst(s){s=stripDot(s);return s.charAt(0).toUpperCase()+s.slice(1);}
-  var impression=[];
-  var esophImp=getImpLabels('esoph',egdSel.esoph,getOt('esoph'));
-  if(esophImp.length)impression.push(esophImp.map(capFirst).join('; '));
-  var ejOt=egdSpopActive?'':getOt('ej');
-  var ejImp=getImpLabels('ej',egdSel.ej,isNormalText(ejOt)?'':ejOt);
-  if(ejImp.length)impression.push(ejImp.map(capFirst).join('; '));
-  var stomachImp=getImpLabels('stomach',egdSel.stomach,getOt('stomach'));
-  if(stomachImp.length)impression.push(stomachImp.map(capFirst).join('; '));
-  var duoImp=getImpLabels('duo',egdSel.duo,getOt('duo'));
-  if(duoImp.length)impression.push(duoImp.map(capFirst).join('; '));
-  var eothImpLabels=egdSel.eoth.map(function(v){return egdSelText.eoth[v]||v;});
-  var eothOtT=getOt('eoth');if(eothOtT)eothImpLabels.push(eothOtT);
-  if(eothImpLabels.length)impression.push(eothImpLabels.map(capFirst).join('; '));
-  if(!impression.length)impression.push('No significant abnormality detected on upper endoscopy');
-  var impText=impression.map(capFirst).join('. ')+'.';
-  var lines=['ESOPHAGOGASTRODUODENOSCOPY (EGD) REPORT'];
-  if(chk&&(n!=='—'||d!=='—'||doc!=='—'))lines.push(['Patient: '+n,'Date: '+d,'Physician: '+doc].join('  '));
-  if(indication)lines.push('Indication: '+indication);
-  lines.push('','PREPARATION:',procLines.join('\n'),'','FINDINGS:');
-  if(egdSpopActive){
-    lines.push('1. Esophagus: '+ensureDot(esoph));
-    lines.push('2. Stomach: '+ensureDot(stomach));
-    if(eoth)lines.push('3. Others: '+ensureDot(eoth));
-  } else {
-    var ejNum=ej?['1. Esophagus:','2. Esophago-gastric junction:','3. Stomach:','4. Duodenum:','5. Others:']:['1. Esophagus:','2. Stomach:','3. Duodenum:','4. Others:'];
-    lines.push(ejNum[0]+' '+ensureDot(esoph));
-    if(ej)lines.push(ejNum[1]+' '+ensureDot(ej));
-    lines.push((ej?ejNum[2]:ejNum[1])+' '+ensureDot(stomach));
-    lines.push((ej?ejNum[3]:ejNum[2])+' '+ensureDot(duo));
-    if(eoth)lines.push((ej?ejNum[4]:ejNum[3])+' '+ensureDot(eoth));
-  }
-  lines.push('','IMPRESSION:',impText);
-  if(reco)lines.push('','RECOMMENDATION:',reco);
-  oe.value=lines.join('\n');
-  RD.getElementById('egd-rpt').classList.add('vis');
-}
-function egdUpdStatus(grp) {
-  var st = RD.getElementById('est-'+grp);
-  if(!st) return;
-  var arr = egdSel[grp];
-  var hasWarn = arr.some(function(v){ return v.match(/warn|erosion|ulcer|varices|candid|stricture|malign|hemorrhag|suspect|Barrett|Mucosal breaks|papilloma|atypical|HSV|CMV|Varices,|caustic|semi-circumferential|punch-out|anastomosis/i); });
-  var hasDanger = arr.some(function(v){ return v.match(/malign|danger|grade 3|grade C|grade D|suspicious|early gastric|ampullary|75%|circumferential ulcer|atypical infection|KODSI grade (III|IV)|tumorous|nodular|punch-out|semi-circumferential|Zargar.*(IIIA|IIIB|IV)|Perforation/i); });
-  if(!arr.length){ st.textContent=grp==='ereco'?'—':'NORMAL'; st.className=grp==='ereco'?'sec-status':'sec-status normal'; }
-  else if(hasDanger){ st.textContent='ABNORMAL'; st.className='sec-status abnormal'; }
-  else if(hasWarn){ st.textContent='NOTABLE'; st.className='sec-status partial'; }
-  else { st.textContent='FILLED'; st.className='sec-status normal'; }
-}
-function egdScroll(id){ RD.getElementById('esec-'+id).scrollIntoView({behavior:'smooth',block:'start'}); }
-function egdClear() {
-  egdSel = {prep:[],esoph:[],ej:[],stomach:[],duo:[],eoth:[],ereco:[]};
-  egdSelText = {prep:{},esoph:{},ej:{},stomach:{},duo:{},eoth:{},ereco:{}};
-  RD.querySelectorAll('#page-egd .ftag').forEach(function(t){ t.className='ftag'; });
-  kodsiGrade=null; laGrade=null; varicesForm=null; causticGrade=null; spopType=null; egdSpopActive=false; gvarType=null; oGastType=null; ecaType=null; gcaType=null;
-  eatypType=null;candLoc='';hcmvLoc='';kodsiGradeC=null;
-  ['eatyp-hcmv','eatyp-cand','hcmv-upper','hcmv-mid','hcmv-lower','cand-upper','cand-mid','cand-lower','kodsi-I','kodsi-II','kodsi-III','kodsi-IV'].forEach(function(id){clrCls(gEl(id));});
-  ['eatyp-sub-hcmv','eatyp-sub-cand'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  vascSel={angio:false,gvar:false,rugae:false,gave:false};
-  var vp=gEl('vasc-panel');if(vp)vp.style.display='none';
-  clrCls(gEl('ftag-vasc-btn'));
-  ['vasc-angio','vasc-gvar','vasc-rugae','vasc-gave'].forEach(function(id){clrCls(gEl(id));});
-  ['vasc-angio-sub','vasc-gvar-sub','vasc-rugae-sub','vasc-gave-sub'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  ['gvar-gov1','gvar-gov2','gvar-igv1','gvar-igv2'].forEach(function(id){clrCls(gEl(id));});
-  var ogp=gEl('ogastritis-panel');if(ogp)ogp.style.display='none';
-  clrCls(gEl('ftag-ogastritis-btn'));
-  ['ogast-chronic','ogast-atrophic','ogast-bile','ogast-hemorrhagic'].forEach(function(id){clrCls(gEl(id));});
-  // Reset eca/gca sub-option buttons and sub-panels
-  ['eca-semi','eca-adv','eca-steno','gca-semi','gca-adv','gca-inf'].forEach(function(id){clrCls(gEl(id));});
-  ['eca-sub-semi','eca-sub-adv','eca-sub-steno','gca-sub-semi','gca-sub-adv','gca-sub-inf'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  // Collect panel IDs and input IDs from config tables
-  papilItems=[];var ppl=gEl('papil-list');if(ppl)ppl.innerHTML='';
-  // Reset EGD multi-lesion V2 panels
-  Object.keys(egdMlCfg).forEach(function(id){
-    egdMlState[id]={lesions:[],activeIdx:0};
-    var p=RD.getElementById(id+'-panel');if(p)p.style.display='none';
-    clrCls(RD.getElementById('ftag-'+id+'-btn'));
-    var tabs=RD.getElementById(id+'-tabs');if(tabs)tabs.innerHTML='';
-    var panels=RD.getElementById(id+'-panels');if(panels)panels.innerHTML='';
-  });
-  var allInputs=[];
-  efbTool='';ehemoOpts={epi:false,clip:false,heat:false,apc:false};
-  ['efb-panel','ehemo-panel','eband-panel'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  ['ftag-efb-btn','ftag-ehemo-btn','ftag-eband-btn','efb-alli','efb-snare','ehemo-epi-btn','ehemo-clip','ehemo-heat','ehemo-apc'].forEach(function(id){clrCls(gEl(id));});
-  ['ehemo-epi-sub','ehemo-clip-sub','ehemo-heat-sub','ehemo-apc-sub'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  var allPanels=['kodsi-panel','la-panel','varices-panel','caustic-panel','eca-panel','esem-panel','spop-panel','gca-panel','inlet-panel','papil-panel'];
-  Object.values(eFillCfg).forEach(function(c){if(c.panel)allPanels.push(c.panel);c.inputs.forEach(function(id){allInputs.push({id:id,type:'text'});});});
-  Object.values(sFillCfg).forEach(function(c){if(c.panel)allPanels.push(c.panel);c.inputs.forEach(function(id){allInputs.push({id:id,type:'text'});});});
-  allPanels.forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  ['inlet-cm1','inlet-cm2','eca-loc1','eca-cm1','eca-cm2','eca-loc3',
-   'esem-hd','esem-gej','esem-scj','esem-prox','esem-c','esem-m',
-   'gca-loc1','gca-loc2','ginf-cm','ginf-loc'
-  ].forEach(function(id){allInputs.push({id:id,type:'text'});});
-  allInputs.forEach(function(o){var e=gEl(o.id);if(!e)return;e.value='';});
-  ['spop-bii','spop-roux','gvar-gov1','gvar-gov2','gvar-igv1','gvar-igv2'].forEach(function(id){clrCls(gEl(id));});
-  ['prep','esoph','ej','stomach','duo','eoth','ereco'].forEach(function(g){
-    var ot=gEl('eot-'+g); if(ot) ot.value='';
-    egdUpdStatus(g);
-  });
-  RD.querySelectorAll('#ind-bar-egd .ind-tag').forEach(function(t){t.classList.remove('sel');});
-  var f=gEl('ind-free-egd'); if(f) f.value='';
-  var out=gEl('egd-rtxt'); if(out) out.value='';
-  egdInit();
-  clearPatientBar('egd');
-  draftClear();
-}
-function egdGenerate() {
-  egdAutoPreview();
-  var out=RD.getElementById('egd-rtxt');
-  repReveal(out);
-  var bi=RD.getElementById('egd-bi'), bt=RD.getElementById('egd-bt');
-  if(bi) bi.textContent='✓'; if(bt) bt.textContent='已更新';
-  setTimeout(function(){ if(bi)bi.textContent='↻'; if(bt)bt.textContent='重新產生報告'; },1200);
-}
-
-// ---- 病灶處置（胃鏡用；大腸鏡在 cfs.js） ----
-var smlProcs=[
-  {id:'bx',   label:'s/p biopsy'},
-  {id:'bxbob',label:'s/p bite-on-bite biopsy'},
-];
-var colonProcs=[
-  {id:'bx',   label:'s/p biopsy'},
-  {id:'emr',  label:'s/p Endoscopic mucosal resection(EMR)'},
-  {id:'emb',  label:'s/p en-bloc polypectomy (jumbo forceps)'},
-  {id:'csp',  label:'s/p cold snare polypectomy'},
-  {id:'hsp',  label:'s/p hot snare polypectomy'},
-  {id:'hemo1',label:'s/p hemostasis with hemoclip'},
-  {id:'hemo2',label:'s/p hemostasis with injection therapy'},
-  {id:'hemo3',label:'s/p hemostasis with heater probe'},
-];
-var colonUlcerProcs=[
-  {id:'bx',   label:'s/p biopsy'},
-  {id:'hemo1',label:'s/p hemostasis with hemoclip'},
-  {id:'hemo2',label:'s/p hemostasis with injection therapy'},
-  {id:'hemo3',label:'s/p hemostasis with heater probe'},
-];
-// ---- Foreign body retrieval (EGD) ----
-var efbTool='';
-function toggleEfbPanel(){
-  var btn=gEl('ftag-efb-btn'),opening=panelFlip('efb-panel');
-  if(opening===null)return;
-  if(!opening){efbTool='';['efb-alli','efb-snare'].forEach(function(id){clrCls(gEl(id));});removeEothFill('The target was grasped');clrCls(btn);egdUpdStatus('eoth');egdAutoPreview();}
-  else{setCls(btn,'warn');}
-}
-function selectEfbTool(el){
-  ['efb-alli','efb-snare'].forEach(function(id){clrCls(gEl(id));});
-  efbTool=el.dataset.tool;setCls(el,'ok');
-  removeEothFill('The target was grasped');
-  var val='The target was grasped by ('+efbTool+') following overtube insertion. It was retrieved successfully with the over tube method. The patient tolerated procedure well without immediate complication.';
-  egdSel.eoth.push(val);egdSelText.eoth[val]='Foreign body retrieval';
-  setCls(gEl('ftag-efb-btn'),'ok');egdUpdStatus('eoth');egdAutoPreview();
-}
-
-// ---- Endoscopic hemostasis (EGD) ----
-var ehemoOpts={epi:false,clip:false,heat:false,apc:false};
-function toggleEhemoPanel(){
-  var btn=gEl('ftag-ehemo-btn'),opening=panelFlip('ehemo-panel');
-  if(opening===null)return;
-  if(!opening){
-    ehemoOpts={epi:false,clip:false,heat:false,apc:false};
-    ['ehemo-epi-btn','ehemo-clip','ehemo-heat','ehemo-apc'].forEach(function(id){clrCls(gEl(id));});
-    ['ehemo-epi-sub','ehemo-clip-sub','ehemo-heat-sub','ehemo-apc-sub'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-    removeEothFill('__EHEMO__');clrCls(btn);egdUpdStatus('eoth');egdAutoPreview();
-  } else {setCls(btn,'danger');updateEhemo();}
-}
-function toggleEhemoOpt(opt,el){
-  ehemoOpts[opt]=!ehemoOpts[opt];
-  if(ehemoOpts[opt])setCls(el,'ok');else clrCls(el);
-  var sub=gEl('ehemo-'+opt+'-sub');if(sub)sub.style.display=ehemoOpts[opt]?'block':'none';
-  updateEhemo();
-}
-function updateEhemo(){
-  removeEothFill('__EHEMO__');
-  var parts=[];
-  if(ehemoOpts.epi){var epi=(gEl('ehemo-epi')||{value:'6'}).value||'6';parts.push('Epinephrine (1:10000, total '+epi+'mL) was locally injected into the submucosa layer closing upon the bleeder.');}
-  if(ehemoOpts.clip){var n=parseInt((gEl('ehemo-clipN')||{value:'1'}).value)||1;parts.push(n===1?'Hemoclip was applied for the lesion.':n+' hemoclips were applied for the lesion.');}
-  if(ehemoOpts.heat){var j=(gEl('ehemo-heatJ')||{value:'30'}).value||'30';parts.push('Heater probe '+j+'J was used for thermocoagulation at oozing area.');}
-  if(ehemoOpts.apc){var w=(gEl('ehemo-apcW')||{value:'60'}).value||'60';var l=(gEl('ehemo-apcL')||{value:'1.5'}).value||'1.5';parts.push('Argon-Plasma Coagulation(APC) probe at '+w+'W power and '+l+'L/min gas flow to the bleeder. Probe held close to the mucosal surface without direct contact.');}
-  var hasAny=ehemoOpts.epi||ehemoOpts.clip||ehemoOpts.heat||ehemoOpts.apc;
-  if(!hasAny){clrCls(gEl('ftag-ehemo-btn'));egdUpdStatus('eoth');egdAutoPreview();return;}
-  parts.push('The patient tolerated procedure well without immediate complication.');
-  var val='__EHEMO__'+parts.join(' ');
-  egdSel.eoth.push(val);
-  var impOpts=[];
-  if(ehemoOpts.epi)impOpts.push('epinephrine injection');
-  if(ehemoOpts.clip){var nc=parseInt((gEl('ehemo-clipN')||{value:'1'}).value)||1;impOpts.push(nc===1?'hemoclip':'hemoclips');}
-  if(ehemoOpts.heat)impOpts.push('heater probe');
-  if(ehemoOpts.apc)impOpts.push('APC');
-  egdSelText.eoth[val]='Endoscopic hemostasis'+(impOpts.length?' with '+impOpts.join(' + '):'');
-  setCls(gEl('ftag-ehemo-btn'),'danger');egdUpdStatus('eoth');egdAutoPreview();
-}
-
-// ---- Band ligation (EGD) ----
-function toggleEbandPanel(){
-  var btn=gEl('ftag-eband-btn'),opening=panelFlip('eband-panel');
-  if(opening===null)return;
-  if(!opening){removeEothFill('I applied');clrCls(btn);egdUpdStatus('eoth');egdAutoPreview();}
-  else{setCls(btn,'danger');updateEband();}
-}
-function updateEband(){
-  removeEothFill('I applied');
-  var n=Number((gEl('eband-n')||{value:''}).value)||3;
-  var val='I applied '+n+(n===1?' rubber band':' rubber bands')+' to the target lesion by Speedband Superview Super 7 multiple-band ligator device. The patient tolerated procedure well without immediate complication.';
-  egdSel.eoth.push(val);egdSelText.eoth[val]='Band ligation therapy';
-  setCls(gEl('ftag-eband-btn'),'danger');egdUpdStatus('eoth');egdAutoPreview();
-}
 
 /* ════════════════════════════════════════════════════════════════
    改版日期 · 草稿自動存檔 · 鍵盤操作 · 離線快取
@@ -3222,7 +2044,7 @@ function updateEband(){
 /* ── 草稿的版本戳記 ────────────────────────────────────────────
    改了工具頁的元素或狀態變數就換成當天日期：版本一變，舊草稿一律不還原。
    改版日期與說明由工作台左下角負責（tools/revision.js）。 */
-var RD_DRAFT_REV='2026-12-30b';
+var RD_DRAFT_REV='2026-12-30c';
 
 /* ── 草稿自動存檔 ──────────────────────────────────────────────
    只寫進這台電腦的 localStorage，不會上傳。
@@ -3234,16 +2056,13 @@ var DRAFT_TTL=12*60*60*1000;   // 超過 12 小時的草稿直接捨棄
 var TOOL_NAMES={abd:'腹部超音波',thy:'甲狀腺超音波',car:'頸動脈超音波',
   egd:'上消化道內視鏡',cfs:'大腸鏡',opd:'門診病歷',cert:'診斷書',cover:'首頁'};
 
-/* 會變動的狀態變數。設定表（aDef、tiF、egdMlCfg…）不需要存，
+/* 會變動的狀態變數。設定表（aDef、tiF…）不需要存，
    它們含有函式，也無法 JSON 序列化。 */
 var DRAFT_OBJ=['abdRecoSel','thyRecoSel','carRecoSel','aS','abdPlusItems',
   'gbStoneItems','gbPolyItems','tS','tNods','thyCystItems','cS','cPlaques',
-  'certDxSel','certOrderSel','opdSel','egdSel','egdSelText','papilItems',
-  'egdMlState','vascSel','incompReasons','ehemoOpts','cfsS','outText'];
+  'certDxSel','certOrderSel','opdSel','egdS','cfsS','outText'];
 var DRAFT_PRIM=['gbCholType','panitisType','fattyGrade','tActiveN','cHasPlaq',
-  'kodsiGrade','laGrade','varicesForm','causticGrade','ecaType','eatypType',
-  'candLoc','hcmvLoc','kodsiGradeC','spopType','egdSpopActive','oGastType',
-  'gcaType','gvarType','rutResult','efbTool','imtAuto','currentTool'];
+  'imtAuto','currentTool'];
 
 function draftGet(n){ try{ return eval(n); }catch(e){ return undefined; } }
 function draftPut(n,v){
@@ -3367,7 +2186,7 @@ function draftRestore(){
     layoutSections();
     repFootAll();
     buildCoverShortcuts();
-    comboButtons(); cfsGen=null; cfsBuild(); cfsDraw();
+    comboButtons(); cfsGen=null; cfsBuild(); cfsDraw(); egdGen=null; egdBuild(); egdDraw();
     repInitPreviews();
     draftPending=null;
     draftHideBar();
@@ -3393,9 +2212,7 @@ var COMBO_VARS={
   abd:['abdRecoSel','aS','abdPlusItems','gbStoneItems','gbPolyItems','gbCholType','panitisType','fattyGrade'],
   thy:['thyRecoSel','tS','tNods','thyCystItems','tActiveN'],
   car:['carRecoSel','cS','cPlaques','cHasPlaq','imtAuto'],
-  egd:['egdSel','egdSelText','papilItems','egdMlState','vascSel','incompReasons','ehemoOpts','kodsiGrade',
-    'laGrade','varicesForm','causticGrade','ecaType','eatypType','candLoc','hcmvLoc','kodsiGradeC','spopType',
-    'egdSpopActive','oGastType','gcaType','gvarType','rutResult','efbTool'],
+  egd:['egdS'],
   cfs:['cfsS'],
   opd:['opdSel'],
   cert:['certDxSel','certOrderSel']
@@ -3485,8 +2302,9 @@ function comboApply(t,c){
     if(typeof window[t+'Clear']==='function') window[t+'Clear']();
     RD.querySelectorAll('.fold:not(.open)').forEach(foldRefresh);
     keep.forEach(function(k){ if(k[0].type==='checkbox') k[0].checked=k[1]; else k[0].value=k[1]; });
-    var oldCfs=t==='cfs'&&!c.v.cfsS;   // 2026-12-30 以前存的大腸鏡組合
-    if(oldCfs) cfsFromOld(c);
+    // 2026-12-30 以前存的胃鏡、大腸鏡組合要轉換
+    if(t==='cfs'&&!c.v.cfsS) cfsFromOld(c);
+    else if(t==='egd'&&!c.v.egdS) egdFromOld(c);
     else c.d.forEach(function(d){
       var el=p;
       for(var i=0;el&&i<d.p.length;i++) el=comboKids(el)[d.p[i]];
@@ -3509,6 +2327,7 @@ function comboApply(t,c){
     RD.querySelectorAll('.fold:not(.open)').forEach(foldRefresh);
     if(t==='thy'&&tNods.length){ tRenderTabs(); tRenderPanels(); tNodStatus(); }   // 組合存的是當時的面板，依狀態重畫成目前版本
     if(t==='cfs') cfsDraw();
+    if(t==='egd') egdDraw();
     if(t==='cert'){ certRenderDx(); certRenderOrder(); }
     else if(COMBO_PREVIEW[t]&&typeof window[COMBO_PREVIEW[t]]==='function') window[COMBO_PREVIEW[t]]();
     fitColumns();
@@ -3752,6 +2571,11 @@ Object.keys(REP_OUT).forEach(function(p){ OUT_IDS[p]=[REP_OUT[p]]; });
 var outText={};
 function outVal(id){ var e=RD.getElementById(id); return e?e.value:''; }
 function outNow(t){ return OUT_IDS[t].map(outVal).join('\n'); }
+/* 點圖報告（胃鏡、大腸鏡）共用的提醒接點 */
+var SCOPE={
+  egd:{edited:function(){return egdEdited();},fresh:function(){return egdFresh();},blocked:function(){return egdBlocked;},missing:function(){return egdMissing();},stale:function(){return egdStale();},mark:function(){egdMark();},go:function(x){egdGo(x);}},
+  cfs:{edited:function(){return cfsEdited();},fresh:function(){return cfsFresh();},blocked:function(){return cfsBlocked;},missing:function(){return cfsMissing();},stale:function(){return cfsStale();},mark:function(){cfsMark();},go:function(x){cfsGo(x);}}
+};
 function outForget(t){ OUT_IDS[t].forEach(function(id){ delete outText[id]; }); }
 function repIssues(t){
   var out=[], id=OUT_IDS[t][0], txt=outVal(id);
@@ -3759,13 +2583,13 @@ function repIssues(t){
   if(t==='cert'){
     if(/__/.test(outVal('cert-order-text'))) add('就醫日期沒填','_{2,}','cert-order-text');
   }else{
-    var n=(txt.match(/_{2,}/g)||[]).length, ask=t==='cfs'&&!cfsEdited();
-    if(ask&&!cfsFresh()){
-      if(cfsBlocked) out.push({msg:'仍要複製',find:'',id:id,go:'force'});
-      cfsMissing().forEach(function(x){ out.push({msg:x.msg,find:'',id:id,go:x.go}); });
+    var n=(txt.match(/_{2,}/g)||[]).length, sc=SCOPE[t], ask=sc&&!sc.edited();
+    if(ask&&!sc.fresh()){
+      if(sc.blocked()) out.push({msg:'仍要複製',find:'',id:id,go:'force'});
+      sc.missing().forEach(function(x){ out.push({msg:x.msg,find:'',id:id,go:x.go}); });
     }
     else if(n) add(n+' 處沒填','_{2,}');
-    if(t==='cfs'&&cfsEdited()&&cfsStale()) add('後來選的沒有帶入');
+    if(sc&&sc.edited()&&sc.stale()) add('後來選的沒有帶入');
   }
   if(t==='thy') txt.split('\n').forEach(function(l){
     var m=l.match(/(?:^|: )(Nodule \d+): .*?, size /); if(!m) return;
@@ -3801,7 +2625,7 @@ function repFootAll(){ RD.querySelectorAll('.page .report-out').forEach(function
 function repWarn(t){
   if(!OUT_IDS||!OUT_IDS[t]) return;
   var all=repIssues(t);
-  if(t==='cfs') cfsMark();
+  if(SCOPE[t]) SCOPE[t].mark();
   OUT_IDS[t].forEach(function(id){
     var ta=RD.getElementById(id), box=ta&&ta.closest('.report-out'); if(!box) return;
     var list=all.filter(function(x){ return x.id===id; }), el=box.querySelector('.rep-warn');
@@ -3820,7 +2644,7 @@ function repWarn(t){
 // 點提醒：在報告裡選到那個位置
 RD.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('.rep-warn button'); if(!b) return;
-  if(b.dataset.go){ cfsGo(b.dataset.go); return; }
+  if(b.dataset.go){ SCOPE[phPage(b).id.slice(5)].go(b.dataset.go); return; }
   var ta=b.closest('.report-out').querySelector('.rep-content'), m=ta.value.match(new RegExp(b.dataset.find));
   if(!m) return;
   ta.focus({preventScroll:SPLIT_MQ.matches});

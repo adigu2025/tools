@@ -682,7 +682,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .row4{display:flex;align-items:center;gap:4px}
 .row6{display:flex;align-items:center;gap:6px}
 .fs12{font-size:12px}.lh2{line-height:2}.lh18{line-height:1.8}.fw5{font-weight:500}.mb3{margin-bottom:3px}.mb4{margin-bottom:4px}.mb5{margin-bottom:5px}.mb6{margin-bottom:6px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}.mt4{margin-top:4px}.mt5{margin-top:5px}.mt6{margin-top:6px}.mt8{margin-top:8px}.mx2{margin:0 2px}.mx3{margin:0 3px}.mx4{margin:0 4px}.w32{width:32px}.w36{width:36px}.w44{width:44px}.w100{width:100px}.w120{width:120px}.w140{width:140px}.ml8{margin-left:8px}.c-danger{color:var(--danger)}.c-muted{color:var(--text-muted)}
-/* ── 大腸鏡：點大腸圖（cfs.js） ── */
+/* ── 大腸鏡（cfs.js）與胃鏡（egd.js）：點圖新增病灶，共用同一套版面 ── */
 :host{--gut:#E3D3C8;--gut-hi:#D3B8A8;--gut-t:#152831}
 :host([data-theme="dark"]){--gut:#4A3F39;--gut-hi:#66544A;--gut-t:#e8eeeb}
 .cfs-cols{--cfs-h:calc(25px * var(--fs));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);gap:8px;align-items:start}
@@ -692,6 +692,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .cfs-st{font-weight:500;color:var(--text-muted)}
 .cfs-row{display:grid;grid-template-columns:calc(44px * var(--fs)) minmax(0,1fr);gap:6px;align-items:start;padding:1.5px 0;border-radius:6px}
 .cfs-row.w{grid-template-columns:calc(68px * var(--fs)) minmax(0,1fr)}
+#egd-more-ws .cfs-row.w{grid-template-columns:calc(104px * var(--fs)) minmax(0,1fr)}
 .cfs-lb{font-size:calc(12.5px * var(--fs));color:var(--text-muted);line-height:var(--cfs-h);white-space:nowrap}
 .cfs-chips{display:flex;flex-wrap:wrap;gap:4px;border-radius:6px}
 .cfs-chips.in{display:contents}
@@ -708,11 +709,13 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .cfs-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .cfs-more{width:100%;margin-top:6px !important}
 .cfs-top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;height:max(204px,calc(190px * var(--fs)))}
-#cfs-map{min-height:0}
-#cfs-map svg{display:block;width:100%;height:100%}
+#cfs-map,#egd-map{min-height:0}
+#cfs-map svg,#egd-map svg{display:block;width:100%;height:100%}
 .cfs-seg{cursor:pointer;outline:none}
 .cfs-seg path{fill:none;stroke:var(--gut);stroke-width:52;stroke-linejoin:round}
 .cfs-seg:hover path,.cfs-seg:focus-visible path{stroke:var(--gut-hi)}
+.egd-seg path{fill:var(--gut);stroke:var(--surface);stroke-width:2}
+.egd-seg:hover path,.egd-seg:focus-visible path{fill:var(--gut-hi);stroke:var(--surface)}
 .cfs-names text{font-size:17px;font-weight:600;fill:var(--gut-t);text-anchor:middle;pointer-events:none}
 .cfs-names text.end{text-anchor:end}
 .cfs-pt{cursor:pointer}
@@ -721,17 +724,17 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .cfs-pt.on circle{fill:var(--teal-strong)}
 .cfs-pt.on text{fill:var(--on-accent)}
 .cfs-side{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
-#cfs-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--border);border-radius:7px;background:var(--field)}
+#cfs-list,#egd-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--border);border-radius:7px;background:var(--field)}
 .cfs-li{display:flex;border-bottom:1px solid var(--border)}
 .cfs-li button{font:inherit;font-size:calc(12.5px * var(--fs));line-height:1.35;color:var(--text);background:none;border:none;cursor:pointer;padding:5px 6px}
 .cfs-li button:first-child{flex:1;min-width:0;display:flex;gap:6px;text-align:left}
 .cfs-li.on{background:var(--teal-light)}
 .cfs-del{flex:none;color:var(--text-muted) !important}
-#cfs-ed.off .cfs-row{opacity:.6}
+#cfs-ed.off .cfs-row,#egd-ed.off .cfs-row{opacity:.6}
 .cfs-swap{display:grid}
 .cfs-swap>*{grid-area:1/1;min-width:0}
-.cfs-fo,#cfs-ed.ulcer .cfs-pn{visibility:hidden}
-#cfs-ed.ulcer .cfs-fo{visibility:visible}
+.cfs-fo,.cfs-mg,#cfs-ed.ulcer .cfs-pn,#egd-ed.ulcer .cfs-pn,#egd-ed.mal .cfs-pn{visibility:hidden}
+#cfs-ed.ulcer .cfs-fo,#egd-ed.ulcer .cfs-fo,#egd-ed.mal .cfs-mg{visibility:visible}
 .cfs-need{background:var(--gold-light);box-shadow:0 0 0 2px var(--gold-light);border-radius:5px}
 .cfs-need .cfs-lb,.cfs-need label,.cfs-need .cfs-num,.cfs-need.cfs-num{color:var(--text)}
 .cfs-num.cfs-need input{border-color:var(--gold-strong)}
@@ -743,7 +746,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 @media (min-width:1440px){.cfs-pn .cfs-row+.cfs-row{grid-template-columns:auto minmax(0,1fr)}}
 @media (min-width:1280px) and (max-height:820px){.cfs-cols{--cfs-h:calc(22px * var(--fs));gap:6px}.cfs-col{gap:6px}.cfs-sec{padding:4px 10px}.cfs-chips{gap:3px 4px}.cfs-h{margin-bottom:1px}.cfs-note.in{margin-top:3px}.cfs-more{margin-top:4px !important}}
 @media (max-width:1279px){.cfs-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cfs-col:nth-child(3){grid-column:1 / -1;grid-row:1}}
-@media (max-width:760px){.cfs-cols{grid-template-columns:minmax(0,1fr)}.cfs-col:nth-child(3){grid-column:auto}.cfs-top{height:auto;grid-template-columns:minmax(0,1fr)}#cfs-map svg{height:auto}#cfs-list{height:calc(150px * var(--fs));flex:none}.cfs-notes{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.cfs-cols{grid-template-columns:minmax(0,1fr)}.cfs-col:nth-child(3){grid-column:auto}.cfs-top{height:auto;grid-template-columns:minmax(0,1fr)}#cfs-map svg,#egd-map svg{height:auto}#cfs-list,#egd-list{height:calc(150px * var(--fs));flex:none}.cfs-notes{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <nav class="topnav">
@@ -1364,482 +1367,106 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 </div>
 </div>
 
-<div class="page" id="page-egd" data-col-plan="ind-bar-egd esec-prep|esec-esoph esec-ej|esec-stomach esec-duo|esec-eoth esec-ereco" style="--col-w:minmax(0,1.05fr) minmax(0,1.3fr) minmax(0,1.05fr) minmax(0,.8fr)">
+<div class="page" id="page-egd">
 <div class="tool-layout">
-  <aside class="sidebar">
-    <div class="sb-head"><div class="sb-label">Tool 04</div><div class="sb-title">Upper GI Endoscopy <span>上消化道內視鏡報告</span></div></div>
-    <nav class="nav-list">
-      <div class="nav-item" onclick="egdScroll('prep')"><span>00</span> Preparation <div class="ndot ok" id="end-prep"></div></div>
-      <div class="nav-item" onclick="egdScroll('esoph')"><span>01</span> Esophagus <div class="ndot ok" id="end-esoph"></div></div>
-      <div class="nav-item" onclick="egdScroll('ej')"><span>02</span> EG Junction <div class="ndot ok" id="end-ej"></div></div>
-
-      <div class="nav-item" onclick="egdScroll('stomach')"><span>03</span> Stomach <div class="ndot ok" id="end-stomach"></div></div>
-      <div class="nav-item" onclick="egdScroll('duo')"><span>04</span> Duodenum <div class="ndot ok" id="end-duo"></div></div>
-      <div class="nav-item" onclick="egdScroll('eoth')"><span>05</span> Others <div class="ndot ok" id="end-eoth"></div></div>
-      <div class="nav-item" onclick="egdScroll('ereco')"><span>06</span> Recommendation <div class="ndot ok" id="end-ereco"></div></div>
-    </nav>
-    <div class="sb-foot">
-      <button class="btn-gen" id="egd-gbtn" onclick="egdGenerate()"><span id="egd-bi">↻</span><span id="egd-bt">重新產生報告</span></button>
-      <button class="btn-clr" onclick="egdClear()">✕ 下一位病人</button>
-      <div class="sb-keys"><kbd>Ctrl</kbd>＋<kbd>Enter</kbd> 複製報告<br><kbd>Alt</kbd>＋<kbd>1</kbd>～<kbd>7</kbd> 切換工具<br><kbd>Esc</kbd> 返回上一層</div>
-    </div>
-  </aside>
-  <main class="main-content">
-    <div class="pt-bar unchecked" id="egd-ptbar">
-      <div class="pt-field"><label for="egd-n">Patient Name</label><input type="text" id="egd-n"></div>
-      <div class="pt-field"><label for="egd-id">Chart No.</label><input type="text" id="egd-id"></div>
-      <div class="pt-field"><label for="egd-d">Exam Date</label><input type="date" id="egd-d"></div>
-      <div class="pt-field"><label for="egd-doc">Physician</label><input type="text" id="egd-doc" value="林彥廷"></div>
-      <div class="pt-bar-check"><input type="checkbox" id="egd-ptchk" onchange="ptBarToggle('egd')"><label for="egd-ptchk">帶入<br>報告</label></div>
-    </div>
-
-    <!-- INDICATION BAR (獨立 section，在報告標題下) -->
-    <div class="ind-bar" id="ind-bar-egd">
-      <div class="fl">Indication（可複選）</div>
-      <div class="ind-tags">
-        <span class="ind-tag" data-val="health examination" onclick="indTag(this)">Health exam 健檢</span>
-        <span class="ind-tag" data-val="upper GI symptoms evaluation" onclick="indTag(this)">Upper GI symptoms</span>
-        <span class="ind-tag" data-val="follow-up of peptic ulcer" onclick="indTag(this)">Ulcer F/U</span>
-        <span class="ind-tag" data-val="follow-up of gastric polyp" onclick="indTag(this)">Polyp F/U</span>
-        <span class="ind-tag" data-val="H. pylori eradication follow-up" onclick="indTag(this)">H. pylori F/U</span>
-        <span class="ind-tag" data-val="screening for gastric neoplasm" onclick="indTag(this)">Cancer screening</span>
-        <span class="ind-tag" data-val="GI bleeding workup" onclick="indTag(this)">GI bleeding workup</span>
-        <span class="ind-tag" data-val="dysphagia evaluation" onclick="indTag(this)">Dysphagia eval</span>
-        <span class="ind-tag" data-val="Barrett's esophagus surveillance" onclick="indTag(this)">Barrett's surveillance</span>
-      </div>
-      <input class="ind-free" type="text" id="ind-free-egd" oninput="egdAutoPreview()">
-    </div>
-
-    <!-- 00 PREPARATION -->
-    <div class="section open" id="esec-prep">
-      <div class="sec-head" onclick="tSec('esec-prep')"><span class="sec-num">00</span><span class="sec-title">Preparation <span class="sec-sub">前置作業</span></span><span class="sec-status normal" id="est-prep">OK</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="subsect"><div class="fl">Pre-medication</div><div class="fg">
-          <span class="ftag sel-ok" data-val="Simethicone (20mg/mL) 5mL PO" data-lvl="ok" onclick="tag(this,'prep')">Simethicone 5mL PO</span>
-          <span class="ftag sel-ok" data-val="10% Lidocaine local spray" data-lvl="ok" onclick="tag(this,'prep')">10% Lidocaine local spray</span>
-          <span class="ftag" data-val="2% Lidocaine gel for lubricant" data-lvl="ok" onclick="tag(this,'prep')">2% Lidocaine gel for lubricant</span>
-          <span class="ftag sel-ok" data-val="Hyoscine (Scopolamine) 20mg IV slowly" data-lvl="ok" onclick="tag(this,'prep')">Hyoscine 20mg IV</span>
-        </div></div>
-        <div class="subsect"><div class="fl">Preparation Quality &amp; Sedation</div><div class="fg">
-          <span class="ftag sel-ok" data-val="adequate preparation" data-lvl="ok" data-group="egd-prepq" onclick="tagEx(this,'prep','egd-prepq')">Adequate prep</span>
-          <span class="ftag" data-val="fair preparation" data-lvl="warn" data-group="egd-prepq" onclick="tagEx(this,'prep','egd-prepq')">Fair prep</span>
-          <span class="ftag sel-ok" data-val="performed without sedation" data-lvl="ok" data-group="egd-sedat" onclick="tagEx(this,'prep','egd-sedat')">Without sedation</span>
-          <span class="ftag" data-val="performed under conscious sedation" data-lvl="ok" data-group="egd-sedat" onclick="tagEx(this,'prep','egd-sedat')">Conscious sedation</span>
-        </div></div>
-      </div>
-    </div>
-
-    <!-- 01 ESOPHAGUS -->
-    <div class="section open" id="esec-esoph">
-      <div class="sec-head" onclick="tSec('esec-esoph')"><span class="sec-num">01</span><span class="sec-title">Esophagus <span class="sec-sub">食道</span></span><span class="sec-status normal" id="est-esoph">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="subsect"><div class="fl">General</div><div class="fg">
-          <span class="ftag sel-ok" data-val="No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor." data-lvl="ok" onclick="tagNormal(this,'esoph','No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor.')">Unremarkable</span>
-          <span class="ftag" data-val="Mild esophagitis without definite mucosal break." data-lvl="warn" onclick="tagMutex(this,'esoph','No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor.')">Mild esophagitis</span>
-          <span class="ftag" id="ftag-la-btn" data-val="" data-lvl="warn" onclick="toggleLaPanel()">Reflux esophagitis</span>
-          <div class="sub-panel warn" id="la-panel" style="display:none">
-            <div class="panel-title">LA Classification</div>
-            <div class="chips6">
-              <span class="ftag" id="la-A" data-grade="A" onclick="selectLa(this)">LA grade A</span>
-              <span class="ftag" id="la-B" data-grade="B" onclick="selectLa(this)">LA grade B</span>
-              <span class="ftag" id="la-C" data-grade="C" onclick="selectLa(this)">LA grade C</span>
-              <span class="ftag" id="la-D" data-grade="D" onclick="selectLa(this)">LA grade D</span>
-            </div>
-          </div>
-          <span class="ftag" data-val="Multiple small whitish patches along the lumen, favor glycogenic acanthosis." data-lvl="ok" data-label="Esophageal glycogenic acanthosis" onclick="tagMutex(this,'esoph','No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor.')">Glycogenic acanthosis</span>
-          <span class="ftag" data-val="Inflamed esophagus with poor contraction, suspect eosinophilic esophagitis." data-lvl="warn" onclick="tagMutex(this,'esoph','No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor.')">Eosinophilic esophagitis</span>
-          <span class="ftag" data-val="Schatzki ring" data-lvl="warn" onclick="tagMutex(this,'esoph','No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor.')">Schatzki ring</span>
-          <span class="ftag" id="ftag-caustic-btn" data-val="" data-lvl="danger" onclick="toggleCausticPanel()">Caustic injury</span>
-          <div class="sub-panel danger" id="caustic-panel" style="display:none">
-            <div class="fw5 mb6 c-danger">Zargar Classification</div>
-            <div class="chips6">
-              <span class="ftag" id="caustic-0"    data-grade="0"    data-desc="Normal mucosa"                                         onclick="selectCaustic(this)">Grade 0</span>
-              <span class="ftag" id="caustic-I"    data-grade="I"    data-desc="Edema and erythema of the mucosa"                       onclick="selectCaustic(this)">Grade I</span>
-              <span class="ftag" id="caustic-IIA"  data-grade="IIA"  data-desc="Hemorrhage, erosions, blisters, superficial ulcers"      onclick="selectCaustic(this)">Grade IIA</span>
-              <span class="ftag" id="caustic-IIB"  data-grade="IIB"  data-desc="Circumferential lesions"                                 onclick="selectCaustic(this)">Grade IIB</span>
-              <span class="ftag" id="caustic-IIIA" data-grade="IIIA" data-desc="Focal deep gray or brownish-black ulcers"               onclick="selectCaustic(this)">Grade IIIA</span>
-              <span class="ftag" id="caustic-IIIB" data-grade="IIIB" data-desc="Extensive deep gray or brownish-black ulcers"           onclick="selectCaustic(this)">Grade IIIB</span>
-              <span class="ftag" id="caustic-IV"   data-grade="IV"   data-desc="Perforation"                                             onclick="selectCaustic(this)">Grade IV</span>
-            </div>
-          </div>
-          <span class="ftag" id="ftag-esophx-btn" data-val="" data-lvl="warn" onclick="toggleEsophxPanel()">s/p esophagectomy</span>
-          <div class="note-box note-warn" id="esophx-panel" style="display:none">
-            <span class="lh2">Status post partial esophagectomy with suture stitches retention and anastomosis site at
-              <input class="num-in" id="esophx-cm" type="text" oninput="updateEsophxVal()">cm from incisor.
-            </span>
-          </div>
-
-          <span class="ftag" data-val="esophageal stricture" data-lvl="danger" data-label="Esophageal stricture" onclick="tagMutex(this,'esoph','No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor.')">Stricture</span>
-
-          <span class="ftag" data-val="esophageal web" data-lvl="warn" data-label="Esophageal web" onclick="tagMutex(this,'esoph','No obvious mucosa lesion nor mass along the lumen. The squamous columnar junction is at 40cm level from incisor.')">Web</span>
-        </div></div>
-        <div class="subsect"><div class="fl">Mucosa / Lesion</div><div class="fg">
-
-          <span class="ftag" id="ftag-esml-btn" data-val="" data-lvl="warn" onclick="toggleEgdMlPanel('esml')">Submucosal lesion</span>
-          <div data-panel="esml"></div>
-
-          <span class="ftag" id="ftag-eeml-btn" data-val="" data-lvl="danger" onclick="toggleEgdMlPanel('eeml')">Mucosal lesion</span>
-          <div data-panel="eeml"></div>
-          <span class="ftag" id="ftag-eulcer-btn" data-val="" data-lvl="danger" onclick="toggleEgdMlPanel('eulcer')">Ulcer</span>
-          <div data-panel="eulcer"></div>
-
-          <span class="ftag" id="ftag-epolyp-btn" data-val="" data-lvl="warn" onclick="toggleEgdMlPanel('epolyp')">Polyp</span>
-          <div data-panel="epolyp"></div>
-
-          <span class="ftag" id="ftag-papil-btn" data-val="" data-lvl="warn" onclick="togglePapilPanel()">Papilloma</span>
-          <div class="sub-panel warn" id="papil-panel" style="display:none">
-            <div id="papil-list"></div>
-            <button class="mini-btn" onclick="papilAdd()">+ Add lesion</button>
-          </div>
-
-          <span class="ftag" id="ftag-eca-btn" data-val="" data-lvl="danger" onclick="toggleEcaPanel()">Cancer</span>
-          <div class="sub-panel danger" id="eca-panel" style="display:none">
-            <div class="fw5 mb6 c-danger">Select type:</div>
-            <div class="chips6 mb8">
-              <span class="ftag" id="eca-semi"  onclick="selectEca('semi')">Semi-circumferential ulcerative</span>
-              <span class="ftag" id="eca-adv"   onclick="selectEca('adv')">Advanced (ulcerative mass)</span>
-              <span class="ftag" id="eca-steno" onclick="selectEca('steno')">Stenotic tumor</span>
-            </div>
-            <div class="sub-box" id="eca-sub-semi" style="display:none">
-              <span class="lh2">One semi-circumferential ulcerative lesion with easy contact bleeding at
-                <input class="in-sm w100 mx2" id="eca-loc1" type="text" oninput="updateEcaVal()">, s/p biopsy</span>
-            </div>
-            <div class="sub-box" id="eca-sub-adv" style="display:none">
-              <span class="lh18">Long segment, ulcerative, punch-out esophageal tumor occupying 75% of the circumference, extending from
-                <input class="num-in" id="eca-cm1" type="text" oninput="updateEcaVal()">cm level from incisor, cause lumen stenosis at
-                <input class="num-in" id="eca-cm2" type="text" oninput="updateEcaVal()">cm level, s/p biopsy</span>
-            </div>
-            <div class="sub-box" id="eca-sub-steno" style="display:none">
-              <span class="lh2">Stenotic esophageal tumor at
-                <input class="in-sm w100 mx2" id="eca-loc3" type="text" oninput="updateEcaVal()">cm from incisor, scope could not pass, s/p biopsy</span>
-            </div>
-          </div>
-
-
-          <span class="ftag" id="ftag-inlet-btn" data-val="" data-lvl="warn" onclick="toggleInletPanel()">Cervical inlet patch</span>
-          <div class="note-box note-warn" id="inlet-panel" style="display:none">
-            <span class="lh2">
-              <input class="num-in" id="inlet-cm1" type="text" oninput="updateInletVal()">cm salmon-colored mucosa patch at
-              <input class="num-in" id="inlet-cm2" type="text" oninput="updateInletVal()">cm level from incisor, favor ectopic gastric mucosa.
-            </span>
-          </div>
-
-          <span class="ftag" id="ftag-varices-btn" data-val="" data-lvl="danger" onclick="toggleVaricesPanel()">Esophageal varices</span>
-          <div class="sub-panel danger" id="varices-panel" style="display:none">
-            <div class="fw5 mb6 c-danger">Form classification</div>
-            <div class="chips6">
-              <span class="ftag" id="varices-F1" data-form="F1" data-shape="tortuous" onclick="selectVarices(this)">F1 — tortuous</span>
-              <span class="ftag" id="varices-F2" data-form="F2" data-shape="nodular"  onclick="selectVarices(this)">F2 — nodular</span>
-              <span class="ftag" id="varices-F3" data-form="F3" data-shape="tumorous" onclick="selectVarices(this)">F3 — tumorous</span>
-            </div>
-          </div>
-
-          <span class="ftag" id="ftag-eatyp-btn" data-val="" data-lvl="danger" onclick="toggleEatypPanel()">Atypical infection</span>
-          <div class="sub-panel danger" id="eatyp-panel" style="display:none">
-            <div class="fw5 mb6 c-danger">Select type:</div>
-            <div class="chips6 mb6">
-              <span class="ftag" id="eatyp-hcmv"  onclick="selectEatyp('hcmv')">HSV / CMV</span>
-              <span class="ftag" id="eatyp-cand"  onclick="selectEatyp('cand')">Esophageal candidiasis</span>
-            </div>
-            <!-- HSV/CMV sub-panel -->
-            <div class="sub-box" id="eatyp-sub-hcmv" style="display:none">
-              <div class="mb6">
-                <span class="fw5">Location</span>
-                <span class="ichips ml8">
-                  <span class="ftag" id="hcmv-upper" data-loc="upper third" onclick="selectHcmvLoc(this)">Upper third</span>
-                  <span class="ftag" id="hcmv-mid"   data-loc="mid third"   onclick="selectHcmvLoc(this)">Mid third</span>
-                  <span class="ftag" id="hcmv-lower" data-loc="lower third" onclick="selectHcmvLoc(this)">Lower third</span>
-                </span>
-              </div>
-            </div>
-            <!-- Candidiasis sub-panel -->
-            <div class="sub-box" id="eatyp-sub-cand" style="display:none">
-              <div class="mb6">
-                <span class="fw5">Location</span>
-                <span class="ichips ml8">
-                  <span class="ftag" id="cand-upper" data-loc="upper third" onclick="selectCandLoc(this)">Upper third</span>
-                  <span class="ftag" id="cand-mid"   data-loc="mid third"   onclick="selectCandLoc(this)">Mid third</span>
-                  <span class="ftag" id="cand-lower" data-loc="lower third" onclick="selectCandLoc(this)">Lower third</span>
-                </span>
-              </div>
-              <div>
-                <span class="fw5">KODSI's grade:</span>
-                <div class="chips mt4">
-                  <span class="ftag" id="kodsi-I"   data-kg="I"   data-kd="few raised white plaques up to 2mm"                                           onclick="selectKodsi(this)">Grade I</span>
-                  <span class="ftag" id="kodsi-II"  data-kg="II"  data-kd="multiple raised white plaques >2mm, without ulceration"                        onclick="selectKodsi(this)">Grade II</span>
-                  <span class="ftag" id="kodsi-III" data-kg="III" data-kd="confluent, linear and nodular elevated plaques with ulceration"                 onclick="selectKodsi(this)">Grade III</span>
-                  <span class="ftag" id="kodsi-IV"  data-kg="IV"  data-kd="grade III + increased mucosa friability, occasional lumen narrowing"            onclick="selectKodsi(this)">Grade IV</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-        </div></div>
-        <div class="ot-field"><label for="eot-esoph">Other findings</label><textarea id="eot-esoph" oninput="egdAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- 02 EG JUNCTION -->
-    <div class="section open" id="esec-ej">
-      <div class="sec-head" onclick="tSec('esec-ej')"><span class="sec-num">02</span><span class="sec-title">EG Junction <span class="sec-sub">食胃接合部</span></span><span class="sec-status normal" id="est-ej">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="subsect"><div class="fl">Z-line / Squamocolumnar Junction</div><div class="fg">
-          <span class="ftag" data-val="suspected short-segment Barrett's esophagus (&lt;3cm)" data-lvl="warn" data-group="ej-barrett" onclick="tagEx(this,'ej','ej-barrett')">Barrett's short (&lt;3cm)</span>
-          <span class="ftag" data-val="suspected long-segment Barrett's esophagus (≥3cm)" data-lvl="danger" data-group="ej-barrett" onclick="tagEx(this,'ej','ej-barrett')">Barrett's long (≥3cm)</span>
-          <span class="ftag" id="ftag-esem-btn" data-val="" data-lvl="danger" onclick="toggleEsemPanel()">ESEM</span>
-          <div class="sub-panel danger" id="esem-panel" style="display:none">
-            <div style="line-height:2.2;">
-              The hiatus diaphragmaticus is at <input class="num-in" id="esem-hd" type="text" oninput="updateEsemVal()">cm level.<br>
-              The gastroesophageal junction is at <input class="num-in" id="esem-gej" type="text" oninput="updateEsemVal()">cm level.<br>
-              The displacement of squamocolumnar junction is at <input class="num-in" id="esem-scj" type="text" oninput="updateEsemVal()">cm level.<br>
-              The most proximal circumferential extent of suspect columnar metaplasia is at <input class="num-in" id="esem-prox" type="text" oninput="updateEsemVal()">cm level.<br>
-              Biopsy was taken under NBI guidance.
-            </div>
-            <div class="mt8 fs12 fw5 c-danger">Prague classification:</div>
-            <div style="line-height:2.2;margin-top:4px;">
-              C <input class="num-in" id="esem-c" type="text" oninput="updateEsemVal()">
-              M <input class="num-in" id="esem-m" type="text" oninput="updateEsemVal()">
-            </div>
-          </div>
-        </div></div>
-        <div class="subsect"><div class="fl">Hiatus / Cardia</div><div class="fg">
-          <span class="ftag" data-val="small hiatal hernia (&lt;3cm)" data-lvl="warn" data-group="ej-hernia" onclick="tagEx(this,'ej','ej-hernia')">Hiatal hernia &lt;3cm</span>
-          <span class="ftag" data-val="hiatal hernia (≥3cm)" data-lvl="warn" data-group="ej-hernia" onclick="tagEx(this,'ej','ej-hernia')">Hiatal hernia ≥3cm</span>
-          <span class="ftag sel-ok" data-val="cardia closes well" data-lvl="ok" data-group="ej-cardia" onclick="tagEx(this,'ej','ej-cardia')">Cardia closes well</span>
-        </div></div>
-        <div class="ot-field"><label for="eot-ej">Other findings</label><textarea id="eot-ej" oninput="egdAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- 03 STOMACH -->
-    <div class="section open" id="esec-stomach">
-      <div class="sec-head" onclick="tSec('esec-stomach')"><span class="sec-num">03</span><span class="sec-title">Stomach <span class="sec-sub">胃</span></span><span class="sec-status normal" id="est-stomach">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="subsect"><div class="fl">Mucosa / Gastritis</div><div class="fg">
-          <span class="ftag sel-ok" data-val="Clear lumen with good contraction and insufflation." data-lvl="ok" onclick="tag(this,'stomach')">Clear lumen</span>
-          <span class="ftag sel-ok" data-val="stomach mucosa normal" data-lvl="ok" onclick="tagNormal(this,'stomach','stomach mucosa normal')">Mucosa normal</span>
-          <span class="ftag" data-val="Erythematous mucosa over antrum and body. No obvious ulcer nor mass." data-lvl="warn" data-label="Antral gastritis" onclick="tagMutex(this,'stomach','stomach mucosa normal')">Mild antral gastritis</span>
-
-          <span class="ftag" id="ftag-ogastritis-btn" data-val="" data-lvl="warn" onclick="toggleOGastritisPanel()">Other gastritis</span>
-          <div class="sub-panel warn" id="ogastritis-panel" style="display:none">
-            <div class="panel-title">Select type:</div>
-            <div class="chips6">
-              <span class="ftag" id="ogast-chronic"    onclick="selectOGastritis('chronic')">Chronic gastritis</span>
-              <span class="ftag" id="ogast-atrophic"   onclick="selectOGastritis('atrophic')">Atrophic gastritis</span>
-              <span class="ftag" id="ogast-bile"       onclick="selectOGastritis('bile')">Bile reflux gastritis</span>
-              <span class="ftag" id="ogast-hemorrhagic" onclick="selectOGastritis('hemorrhagic')">Hemorrhagic gastritis</span>
-            </div>
-            <div class="mt8" id="ogast-kt-row" style="display:none">
-              <div class="panel-title">萎縮範圍（Kimura-Takemoto，可不選）：</div>
-              <div class="chips6">
-                <span class="ftag" id="kt-C-1" onclick="selectKimura('C-1')">C-1</span>
-                <span class="ftag" id="kt-C-2" onclick="selectKimura('C-2')">C-2</span>
-                <span class="ftag" id="kt-C-3" onclick="selectKimura('C-3')">C-3</span>
-                <span class="ftag" id="kt-O-1" onclick="selectKimura('O-1')">O-1</span>
-                <span class="ftag" id="kt-O-2" onclick="selectKimura('O-2')">O-2</span>
-                <span class="ftag" id="kt-O-3" onclick="selectKimura('O-3')">O-3</span>
-              </div>
-            </div>
-          </div>
-
-          <span class="ftag" data-val="Multiple scattered flat or raised erosions over reddish mucosa at antrum." data-lvl="warn" data-label="Gastric erosions" onclick="tagMutex(this,'stomach','stomach mucosa normal')">Gastric erosions</span>
-          <span class="ftag" data-val="Reddish uneven mucosa with pitting and gyrus-like pattern under NBI, angularis and antrum, suspect intestinal metaplasia, s/p biopsy." data-lvl="warn" data-label="Chronic gastritis with suspicious intestinal metaplasia, s/p biopsy" onclick="tagMutex(this,'stomach','stomach mucosa normal')">Intestinal metaplasia</span>
-          <span class="ftag" data-val="Reddish antral nodularity mucosal change (H. pylori-associated)." data-lvl="warn" onclick="tagMutex(this,'stomach','stomach mucosa normal')">Antral nodularity (H. pylori)</span>
-        </div></div>
-        <div class="subsect"><div class="fl">Lesions</div><div class="fg">
-          <span class="ftag" id="ftag-gsml-btn" data-val="" data-lvl="warn" onclick="toggleEgdMlPanel('gsml')">Submucosal lesion</span>
-          <div data-panel="gsml"></div>
-          <span class="ftag" id="ftag-ulcer-btn" data-val="" data-lvl="danger" onclick="toggleEgdMlPanel('ulcer')">Ulcer</span>
-          <div data-panel="ulcer"></div>
-
-          <span class="ftag" id="ftag-gpolyp-btn" data-val="" data-lvl="warn" onclick="toggleEgdMlPanel('gpolyp')">Polyp</span>
-          <div data-panel="gpolyp"></div>
-
-          <span class="ftag" id="ftag-gca-btn" data-val="" data-lvl="danger" onclick="toggleGcaPanel()">Cancer</span>
-          <div class="sub-panel danger" id="gca-panel" style="display:none">
-            <div class="fw5 mb6 c-danger">Select type:</div>
-            <div class="chips6 mb8">
-              <span class="ftag" id="gca-semi"  onclick="selectGca('semi')">Semi-circumferential ulcerative</span>
-              <span class="ftag" id="gca-adv"   onclick="selectGca('adv')">Advanced (ulcerative mass)</span>
-              <span class="ftag" id="gca-inf"   onclick="selectGca('inf')">Infiltrative (Borrmann III)</span>
-            </div>
-            <div class="sub-box" id="gca-sub-semi" style="display:none">
-              <span class="lh2">One semi-circumferential ulcerative lesion with easy contact bleeding at
-                <input class="in-sm w120 mx2" id="gca-loc1" type="text" oninput="updateGcaVal()">, s/p biopsy</span>
-            </div>
-            <div class="sub-box" id="gca-sub-adv" style="display:none">
-              <span class="lh18">Large ulcerative mass with irregular border at
-                <input class="in-sm w120 mx2" id="gca-loc2" type="text" oninput="updateGcaVal()">, suspect advanced gastric cancer, s/p biopsy</span>
-            </div>
-            <div class="sub-box" id="gca-sub-inf" style="display:none">
-              <span class="lh2">One
-                <input class="num-in" id="ginf-cm" type="text" oninput="updateGcaVal()">cm mucosal lesion with fold convergence and central depression at
-                <input class="in-sm w120 mx2" id="ginf-loc" type="text" oninput="updateGcaVal()">, suspect malignancy Borrmann type 3, s/p biopsy</span>
-            </div>
-          </div>
-
-          <span class="ftag" id="ftag-vasc-btn" data-val="" data-lvl="danger" onclick="toggleVascPanel()">Vascular lesion</span>
-          <div class="sub-panel danger" id="vasc-panel" style="display:none">
-            <div class="fw5 mb6 c-danger">Select type:</div>
-            <div class="chips6 mb6">
-              <span class="ftag" id="vasc-angio"  onclick="selectVasc('angio')">Angiodysplastic lesion</span>
-              <span class="ftag" id="vasc-gvar"   onclick="selectVasc('gvar')">Gastric varices</span>
-              <span class="ftag" id="vasc-rugae"  onclick="selectVasc('rugae')">Giant gastric rugae</span>
-              <span class="ftag" id="vasc-gave"   onclick="selectVasc('gave')">GAVE</span>
-            </div>
-            <!-- Angiodysplastic sub-panel -->
-            <div class="sub-box" id="vasc-angio-sub" style="display:none">
-              <span class="lh2">Round reddish mucosal vasculature lesions at
-                <input class="in-sm w140 mx2" id="angio-loc" type="text" oninput="updateAngioVal()">, suspect angiodysplastic lesion.
-              </span>
-            </div>
-            <!-- Gastric varices sub-panel -->
-            <div class="sub-box" id="vasc-gvar-sub" style="display:none">
-              <div class="fw5 mb5">Sarin classification</div>
-              <div class="chips5">
-                <span class="ftag" id="gvar-gov1" data-gtype="GOV1" data-gdesc="Tortuous gastric varices along the lesser curvature." onclick="selectGvar(this)">GOV1</span>
-                <span class="ftag" id="gvar-gov2" data-gtype="GOV2" data-gdesc="Tortuous gastric varices along the greater curvature extending toward the gastric fundus." onclick="selectGvar(this)">GOV2</span>
-                <span class="ftag" id="gvar-igv1" data-gtype="IGV1" data-gdesc="Tortuous isolated cluster of gastric varices in the gastric fundus." onclick="selectGvar(this)">IGV1</span>
-                <span class="ftag" id="gvar-igv2" data-gtype="IGV2" data-gdesc="Tortuous gastric varices occur in the other part than gastric fundus." onclick="selectGvar(this)">IGV2</span>
-              </div>
-            </div>
-            <!-- Giant rugae sub-panel -->
-            <div class="sub-box" id="vasc-rugae-sub" style="display:none">
-              <span class="lh2">Giant gastric rugae over
-                <input class="in-sm w140 mx2" id="rugae-loc" type="text" oninput="updateRugaeVal()"> was noted under full insufflation, r/o infiltrative disease, s/p biopsy.
-              </span>
-            </div>
-            <!-- GAVE sub-panel -->
-            <div class="sub-box" id="vasc-gave-sub" style="display:none">
-              Erythematous radial stripes over the antrum and the pylorus, resembling the rind of a watermelon, compatible with gastric antral vascular ectasia (GAVE).
-            </div>
-          </div>
-          <span class="ftag" id="ftag-xanth-btn" data-val="" data-lvl="warn" onclick="toggleXanthPanel()">Xanthoma</span>
-          <div class="note-box note-warn" id="xanth-panel" style="display:none">
-            <span class="lh2">Small
-              <input class="num-in" id="xanth-cm" type="text" oninput="updateXanthVal()">cm yellow nodules in the gastric fundus, s/p biopsy.
-            </span>
-          </div>
-          <span class="ftag" data-val="Snake-skin like mucosal pattern over antrum and low body." data-lvl="warn" onclick="tag(this,'stomach')">Portal hypertensive gastropathy</span>
-          <span class="ftag" data-val="Pepper and salt like mucosal pattern with polyps formation at antrum, GC side, favor ectopic gastric mucosa." data-lvl="warn" onclick="tag(this,'stomach')">Ectopic gastric mucosa</span>
-          <span class="ftag" id="ftag-spop-btn" data-val="" data-lvl="warn" onclick="toggleSpopPanel()">s/p OP</span>
-          <div class="sub-panel warn" id="spop-panel" style="display:none">
-            <div class="panel-title">Select reconstruction type:</div>
-            <div class="chips6">
-              <span class="ftag" id="spop-bii" data-type="BII" onclick="selectSpop(this)">Billroth II</span>
-              <span class="ftag" id="spop-roux" data-type="ROUX" onclick="selectSpop(this)">Roux-en-Y</span>
-            </div>
-          </div>
-        </div></div>
-        <div class="ot-field"><label for="eot-stomach">Other findings</label><textarea id="eot-stomach" oninput="egdAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- 04 DUODENUM -->
-    <div class="section open" id="esec-duo">
-      <div class="sec-head" onclick="tSec('esec-duo')"><span class="sec-num">04</span><span class="sec-title">Duodenum <span class="sec-sub">十二指腸</span></span><span class="sec-status normal" id="est-duo">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag sel-ok" data-val="No active mucosal lesion nor mass of the bulb. Negative findings of the proximal 2nd portion. (papilla not approachable)" data-lvl="ok" onclick="tagNormal(this,'duo','No active mucosal lesion nor mass of the bulb. Negative findings of the proximal 2nd portion. (papilla not approachable)')">Unremarkable</span>
-
-          <span class="ftag" id="ftag-dulcer-btn" data-val="" data-lvl="danger" onclick="toggleEgdMlPanel('dulcer')">Ulcer</span>
-          <div data-panel="dulcer"></div>
-
-          <span class="ftag" id="ftag-dpolyp-btn" data-val="" data-lvl="warn" onclick="toggleEgdMlPanel('dpolyp')">Polyp</span>
-          <div data-panel="dpolyp"></div>
-
-          <span class="ftag" id="ftag-dsml-btn" data-val="" data-lvl="warn" onclick="toggleEgdMlPanel('dsml')">Submucosal lesion</span>
-          <div data-panel="dsml"></div>
-
-          <span class="ftag" data-val="Duodenal ulcer scar with bulb deformity." data-lvl="warn" data-label="Bulb deformity" onclick="tagMutex(this,'duo','No active mucosal lesion nor mass of the bulb. Negative findings of the proximal 2nd portion. (papilla not approachable)')">Bulb deformity</span>
-
-          <span class="ftag" data-val="Multiple reddish spots and erosions at bulb." data-lvl="warn" data-label="Duodenitis" onclick="tagMutex(this,'duo','No active mucosal lesion nor mass of the bulb. Negative findings of the proximal 2nd portion. (papilla not approachable)')">Duodenitis</span>
-
-          <span class="ftag" data-val="A diverticulum was noted near major papilla (with food stasis inside), favor juxtapapillary diverticulum." data-lvl="ok" data-label="Juxtapapillary diverticulum (JPDD)" onclick="tagMutex(this,'duo','No active mucosal lesion nor mass of the bulb. Negative findings of the proximal 2nd portion. (papilla not approachable)')">JPDD</span>
-        </div>
-        <div class="ot-field"><label for="eot-duo">Other findings</label><textarea id="eot-duo" oninput="egdAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- 05 OTHERS / BIOPSY -->
-    <div class="section open" id="esec-eoth">
-      <div class="sec-head" onclick="tSec('esec-eoth')"><span class="sec-num">05</span><span class="sec-title">Others <span class="sec-sub">其他</span></span><span class="sec-status normal" id="est-eoth">—</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag" id="ftag-rut-btn" data-val="" data-lvl="ok" onclick="toggleRutPanel()">Rapid Urease Test</span>
-          <div class="note-box" id="rut-panel" style="display:none">
-            <div class="fw5 mb6 c-muted">Result:</div>
-            <div style="display:flex;gap:6px;">
-              <span class="ftag" id="rut-pos" onclick="selectRut('POSITIVE')">POSITIVE</span>
-              <span class="ftag" id="rut-neg" onclick="selectRut('negative')">negative</span>
-            </div>
-          </div>
-          <span class="ftag" id="ftag-incomp-btn" data-val="" data-lvl="warn" onclick="toggleIncompPanel()">Incomplete study</span>
-          <div class="sub-panel warn" id="incomp-panel" style="display:none">
-            <div class="panel-title">Reason（可複選）</div>
-            <div class="chips6">
-              <span class="ftag" id="incomp-food"  onclick="toggleIncompReason('food stasis',this)">Food stasis</span>
-              <span class="ftag" id="incomp-prep"  onclick="toggleIncompReason('unsatisfied preparation',this)">Unsatisfied preparation</span>
-              <span class="ftag" id="incomp-blood" onclick="toggleIncompReason('bloody content stasis',this)">Bloody content stasis</span>
-              <span class="ftag" id="incomp-intol" onclick="toggleIncompReason('patient intolerance',this)">Patient intolerance</span>
-            </div>
-          </div>
-          <span class="ftag" data-val="Endoscopic mucosal resection(EMR) was performed with submucosal injection &amp; lifting, followed by resection using a snare technique. There was no immediate complication." data-lvl="ok" onclick="tag(this,'eoth')">EMR</span>
-          <span class="ftag" id="ftag-efb-btn" data-val="" data-lvl="warn" onclick="toggleEfbPanel()">Foreign body retrieval</span>
-          <div class="sub-panel warn" id="efb-panel" style="display:none">
-            <div class="mb6">Instrument:
-              <span class="ftag" id="efb-alli" data-tool="alligator forceps" onclick="selectEfbTool(this)">Alligator forceps</span>
-              <span class="ftag" id="efb-snare" data-tool="snare" onclick="selectEfbTool(this)">Snare</span>
-            </div>
-          </div>
-          <span class="ftag" id="ftag-ehemo-btn" data-val="" data-lvl="danger" onclick="toggleEhemoPanel()">Endoscopic hemostasis</span>
-          <div class="sub-panel danger" id="ehemo-panel" style="display:none">
-            <div class="chips6 mb6">
-              <span class="ftag" id="ehemo-epi-btn" onclick="toggleEhemoOpt('epi',this)">Epinephrine injection</span>
-              <span class="ftag" id="ehemo-clip" onclick="toggleEhemoOpt('clip',this)">Hemoclips applied</span>
-              <span class="ftag" id="ehemo-heat" onclick="toggleEhemoOpt('heat',this)">Heater probe</span>
-              <span class="ftag" id="ehemo-apc"  onclick="toggleEhemoOpt('apc',this)">APC</span>
-            </div>
-            <div class="mb4 fs12 lh2" id="ehemo-epi-sub" style="display:none">
-              Epinephrine (1:10000, total <input class="in-sm w36 mx3" id="ehemo-epi" type="text" value="6" oninput="updateEhemo()">mL) was locally injected into the submucosa layer closing upon the bleeder.
-            </div>
-            <div class="mb4 fs12 lh2" id="ehemo-clip-sub" style="display:none">
-              Count of hemoclips: <input class="in-sm w32 mx3" id="ehemo-clipN" type="text" value="1" oninput="updateEhemo()">
-            </div>
-            <div class="mb4 fs12 lh2" id="ehemo-heat-sub" style="display:none">
-              Heater probe <input class="in-sm w36 mx3" id="ehemo-heatJ" type="text" value="30" oninput="updateEhemo()">J was used for thermocoagulation at oozing area.
-            </div>
-            <div class="mb4 fs12 lh2" id="ehemo-apc-sub" style="display:none">
-              APC probe at <input class="in-sm w36 mx3" id="ehemo-apcW" type="text" value="60" oninput="updateEhemo()">W power and <input class="in-sm w36 mx3" id="ehemo-apcL" type="text" value="1.5" oninput="updateEhemo()">L/min gas flow to the bleeder. Probe held close to the mucosal surface without direct contact.
-            </div>
-          </div>
-          <span class="ftag" id="ftag-eband-btn" data-val="" data-lvl="danger" onclick="toggleEbandPanel()">Band ligation</span>
-          <div class="sub-panel danger" id="eband-panel" style="display:none">
-            <div class="lh2">Count of band(s): <input class="in-sm w32 mx3" id="eband-n" type="text" value="3" oninput="updateEband()"></div>
-          </div>
-        </div>
-        <div class="ot-field"><label for="eot-eoth">Other findings / Notes</label><textarea id="eot-eoth" oninput="egdAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- 06 RECOMMENDATION -->
-    <div class="section open" id="esec-ereco">
-      <div class="sec-head" onclick="tSec('esec-ereco')"><span class="sec-num">06</span><span class="sec-title">Recommendation <span class="sec-sub">建議</span></span><span class="sec-status" id="est-ereco">—</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag" data-val="Pending pathology report." data-lvl="ok" onclick="tag(this,'ereco')">Pending pathology</span>
-          <span class="ftag" data-val="Routine follow-up as clinically indicated." data-lvl="ok" onclick="tag(this,'ereco')">Routine follow-up</span>
-          <span class="ftag" data-val="H. pylori eradication therapy recommended. Follow-up EGD after treatment completion." data-lvl="warn" onclick="tag(this,'ereco')">H. pylori eradication + F/U EGD</span>
-          <span class="ftag" data-val="PPI therapy recommended. Follow-up EGD in 8 weeks to assess healing." data-lvl="warn" onclick="tag(this,'ereco')">PPI + F/U EGD 8 weeks</span>
-          <span class="ftag" data-val="Barrett's esophagus surveillance endoscopy recommended per guidelines." data-lvl="warn" onclick="tag(this,'ereco')">Barrett's surveillance</span>
-          <span class="ftag" data-val="Transfer to hospital for further evaluation and management." data-lvl="danger" onclick="tag(this,'ereco')">Transfer to hospital</span>
-        </div>
-        <div class="ot-field"><label for="eot-ereco">Free text</label><textarea id="eot-ereco" oninput="egdAutoPreview()" rows="2"></textarea></div>
-      </div>
-    </div>
-
-    <div class="report-out vis" id="egd-rpt"><div class="rep-head"><span class="rep-title">EGD REPORT</span><div class="rep-actions"><button class="btn-copy" onclick="copyRpt('egd-rtxt')" title="Ctrl＋Enter">複製</button><button class="btn-copy ghost" onclick="printRpt('egd-rtxt')">列印</button></div></div><div class="rep-edited"><span>報告已手動修改，點片語不會覆蓋你改的字。</span><button onclick="repRegen('egd')">改回片語版本</button></div><textarea class="rep-content" id="egd-rtxt" spellcheck="false"></textarea></div>
-  </main>
+<aside class="sidebar">
+<div class="sb-head"><div class="sb-label">Tool 04</div><div class="sb-title">Upper GI Endoscopy <span>上消化道內視鏡報告</span></div></div>
+<div class="nav-list">
+<div class="nav-item" onclick="egdScroll('prep')"><span>00</span> Preparation <div class="ndot ok" id="end-prep"></div></div>
+<div class="nav-item" onclick="egdScroll('esoph')"><span>01</span> Esophagus <div class="ndot ok" id="end-esoph"></div></div>
+<div class="nav-item" onclick="egdScroll('ej')"><span>02</span> EG Junction <div class="ndot ok" id="end-ej"></div></div>
+<div class="nav-item" onclick="egdScroll('stomach')"><span>03</span> Stomach <div class="ndot ok" id="end-stomach"></div></div>
+<div class="nav-item" onclick="egdScroll('duo')"><span>04</span> Duodenum <div class="ndot ok" id="end-duo"></div></div>
+<div class="nav-item" onclick="egdScroll('eoth')"><span>05</span> Others <div class="ndot ok" id="end-eoth"></div></div>
+<div class="nav-item" onclick="egdScroll('ereco')"><span>06</span> Recommendation <div class="ndot ok" id="end-ereco"></div></div>
+</div>
+<div class="sb-foot"><button class="btn-gen" id="egd-gbtn" onclick="egdGenerate()"><span id="egd-bi">↻</span><span id="egd-bt">重新產生報告</span></button><button class="btn-clr" onclick="egdClear()">✕ 下一位病人</button><div class="sb-keys"><kbd>Ctrl</kbd>＋<kbd>Enter</kbd> 複製報告<br><kbd>Alt</kbd>＋<kbd>1</kbd>～<kbd>7</kbd> 切換工具<br><kbd>Esc</kbd> 返回上一層</div></div>
+</aside>
+<main class="main-content">
+<div class="pt-bar unchecked" id="egd-ptbar">
+<div class="pt-field"><label for="egd-n">Patient Name</label><input type="text" id="egd-n"></div>
+<div class="pt-field"><label for="egd-id">Chart No.</label><input type="text" id="egd-id"></div>
+<div class="pt-field"><label for="egd-d">Exam Date</label><input type="date" id="egd-d"></div>
+<div class="pt-field"><label for="egd-doc">Physician</label><input type="text" id="egd-doc" value="林彥廷"></div>
+<div class="pt-bar-check"><input type="checkbox" id="egd-ptchk" onchange="ptBarToggle('egd')"><label for="egd-ptchk">帶入<br>報告</label></div>
+</div>
+<div class="sec-flow cfs-flow"><div class="cfs-cols">
+<div class="cfs-col">
+<div class="section open cfs-sec" id="esec-ind"><div class="cfs-h">適應症</div>
+<div class="cfs-live">
+<div class="cfs-chips" data-eg="ind"></div>
+</div>
+<div class="cfs-note in"><label for="ind-free-egd">其他</label><textarea id="ind-free-egd" rows="1" oninput="egdAutoPreview()"></textarea></div></div>
+<div class="section open cfs-sec" id="esec-prep"><div class="cfs-h">前置</div>
+<div class="cfs-live">
+<div class="cfs-chips" data-eg="pre"></div>
+<div class="cfs-row"><span class="cfs-lb">準備</span><div class="cfs-chips" data-eg="prep"></div></div>
+<div class="cfs-row"><span class="cfs-lb">鎮靜</span><div class="cfs-chips" data-eg="sed"></div></div>
+</div></div>
+<div class="section open cfs-sec" id="esec-esoph"><div class="cfs-h">食道</div>
+<div class="cfs-live">
+<div class="cfs-chips"><div class="cfs-chips in" data-eg="eso0"></div><div class="cfs-chips in" data-eg="eso" data-only="mild"></div><div class="cfs-chips in" data-eg="la"></div></div>
+</div>
+<div class="cfs-note in"><label for="eot-esoph">其他</label><textarea id="eot-esoph" rows="1" oninput="egdAutoPreview()"></textarea></div></div>
+<div class="section open cfs-sec" id="esec-ereco"><div class="cfs-h">建議 <span class="cfs-st" id="est-ereco"></span></div>
+<div class="cfs-live">
+<div class="cfs-chips" data-eg="reco"></div>
+</div>
+<div class="cfs-note in"><label for="eot-ereco">其他</label><textarea id="eot-ereco" rows="1" oninput="egdAutoPreview()"></textarea></div></div>
+</div>
+<div class="cfs-col">
+<div class="section open cfs-sec" id="esec-ej"><div class="cfs-h">食道胃交界</div>
+<div class="cfs-live">
+<div class="cfs-chips" data-eg="ej" data-skip="esem"></div>
+</div>
+<div class="cfs-note in"><label for="eot-ej">其他</label><textarea id="eot-ej" rows="1" oninput="egdAutoPreview()"></textarea></div></div>
+<div class="section open cfs-sec" id="esec-stomach"><div class="cfs-h">胃</div>
+<div class="cfs-live">
+<div class="cfs-chips"><div class="cfs-chips in" data-eg="lumen"></div><div class="cfs-chips in" data-eg="sto0"></div><div class="cfs-chips in" data-eg="gtype"></div></div>
+<div class="cfs-chips" data-eg="sto" data-only="antral erosion im nod"></div>
+<div class="cfs-row"><span class="cfs-lb">Kimura</span><div class="cfs-chips" data-eg="kt"></div></div>
+</div>
+<div class="cfs-note in"><label for="eot-stomach">其他</label><textarea id="eot-stomach" rows="1" oninput="egdAutoPreview()"></textarea></div></div>
+<div class="section open cfs-sec" id="esec-duo"><div class="cfs-h">十二指腸</div>
+<div class="cfs-live">
+<div class="cfs-chips"><div class="cfs-chips in" data-eg="duo0"></div><div class="cfs-chips in" data-eg="duo"></div></div>
+</div>
+<div class="cfs-note in"><label for="eot-duo">其他</label><textarea id="eot-duo" rows="1" oninput="egdAutoPreview()"></textarea></div></div>
+<div class="section open cfs-sec" id="esec-eoth"><div class="cfs-live"><div class="cfs-row"><span class="cfs-lb">RUT</span><div class="cfs-chips" data-eg="rut"></div></div></div>
+<button type="button" class="ftag cfs-more" id="egd-more-btn" onclick="egdMore()">更多發現與處置</button>
+<div id="egd-more-ws" data-pop-trigger="egd-more-btn" data-pop-wide style="display:none"><div class="cfs-live">
+<div class="cfs-row w"><span class="cfs-lb">食道</span><div class="cfs-chips" data-eg="eso" data-skip="mild"></div></div>
+<div class="cfs-row w"><span class="cfs-lb">食道測量</span><div class="cfs-chips"><span class="cfs-num"><label for="egdn-opx">吻合口距門齒</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-opx"><span>cm</span></span><span class="cfs-num"><label for="egdn-in1">Inlet 大小</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-in1"><span>cm</span></span><span class="cfs-num"><label for="egdn-in2">Inlet 距門齒</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-in2"><span>cm</span></span></div></div>
+<div class="cfs-row w"><span class="cfs-lb">食道靜脈瘤</span><div class="cfs-chips" data-eg="evar"></div></div>
+<div class="cfs-row w"><span class="cfs-lb">腐蝕傷</span><div class="cfs-chips" data-eg="caus"></div></div>
+<div class="cfs-row w"><span class="cfs-lb">HSV／CMV＋切片</span><div class="cfs-chips" data-eg="hsv"></div></div>
+<div class="cfs-row w"><span class="cfs-lb">念珠菌＋切片</span><div class="cfs-chips"><div class="cfs-chips in" data-eg="can"></div><div class="cfs-chips in" data-eg="kodsi"></div></div></div>
+<div class="cfs-row w"><span class="cfs-lb">ESEM</span><div class="cfs-chips"><div class="cfs-chips in" data-eg="ej" data-only="esem"></div><span class="cfs-num"><label for="egdn-hd">裂孔</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-hd"><span>cm</span></span><span class="cfs-num"><label for="egdn-gej">GEJ</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-gej"><span>cm</span></span><span class="cfs-num"><label for="egdn-scj">SCJ</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-scj"><span>cm</span></span><span class="cfs-num"><label for="egdn-prox">近端</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-prox"><span>cm</span></span><span class="cfs-num"><label for="egdn-c">C</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-c"></span><span class="cfs-num"><label for="egdn-m">M</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-m"></span></div></div>
+<div class="cfs-row w"><span class="cfs-lb">胃術後</span><div class="cfs-chips" data-eg="op"></div></div>
+<div class="cfs-row w"><span class="cfs-lb">胃</span><div class="cfs-chips"><div class="cfs-chips in" data-eg="sto" data-skip="antral erosion im nod"></div><span class="cfs-num"><label for="egdn-xan">黃斑瘤</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-xan"><span>cm</span></span></div></div>
+<div class="cfs-row w"><span class="cfs-lb">胃靜脈瘤</span><div class="cfs-chips" data-eg="gvar"></div></div>
+<div class="cfs-row w"><span class="cfs-lb">血管病灶</span><div class="cfs-chips" data-eg="angio"></div></div>
+<div class="cfs-row w"><span class="cfs-lb">皺襞粗大＋切片</span><div class="cfs-chips" data-eg="rugae"></div></div>
+<div class="cfs-row w"><span class="cfs-lb">止血</span><div class="cfs-chips"><div class="cfs-chips in" data-eg="heal"></div><span class="cfs-num"><label for="egdn-epi">Epinephrine</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-epi"><span>mL</span></span><span class="cfs-num"><label for="egdn-clipN">Clip</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-clipN"><span>個</span></span><span class="cfs-num"><label for="egdn-heatJ">Heater</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-heatJ"><span>J</span></span><span class="cfs-num"><label for="egdn-apcW">APC</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-apcW"><span>W</span></span><span class="cfs-num"><label for="egdn-apcL">流量</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-apcL"><span>L</span></span></div></div>
+<div class="cfs-row w"><span class="cfs-lb">處置</span><div class="cfs-chips"><div class="cfs-chips in" data-eg="band"></div><span class="cfs-num"><label for="egdn-band">條數</label><input type="text" inputmode="decimal" autocomplete="off" id="egdn-band"><span>條</span></span><div class="cfs-chips in" data-eg="emr"></div></div></div>
+<div class="cfs-row w"><span class="cfs-lb">異物</span><div class="cfs-chips" data-eg="fb"></div></div>
+<div class="cfs-row w"><span class="cfs-lb">未完成</span><div class="cfs-chips" data-eg="inc"></div></div>
+</div><div class="cfs-notes"><div class="cfs-note in"><label for="eot-eoth">其他</label><textarea id="eot-eoth" rows="1" oninput="egdAutoPreview()"></textarea></div></div></div></div>
+</div>
+<div class="cfs-col">
+<div class="section open cfs-sec"><div class="cfs-live cfs-top"><div id="egd-map"></div><div class="cfs-side"><div id="egd-list"></div></div></div></div>
+<div class="section open cfs-sec"><div class="cfs-live" id="egd-ed"><div class="cfs-h" id="egd-ed-t"></div>
+<div class="cfs-row"><span class="cfs-lb">種類</span><div class="cfs-chips" data-eg="l-kind"></div></div>
+<div class="cfs-row"><span class="cfs-lb">大小</span><div class="cfs-chips"><div class="cfs-chips in" data-eg="l-cm"></div><span class="cfs-num"><label for="egd-lcm">自填</label><input type="text" inputmode="decimal" autocomplete="off" id="egd-lcm"><span>cm</span></span></div></div>
+<div class="cfs-row"><span class="cfs-lb">位置</span><div class="cfs-chips"><div class="cfs-chips in" data-eg="l-wall"></div><span class="cfs-num"><label for="egd-llv">距門齒</label><input type="text" inputmode="decimal" autocomplete="off" id="egd-llv"><span>cm</span></span></div></div>
+<div class="cfs-swap"><div class="cfs-pn"><div class="cfs-row"><span class="cfs-lb">Paris</span><div class="cfs-chips" data-eg="l-paris"></div></div></div><div class="cfs-fo"><div class="cfs-row"><span class="cfs-lb">Forrest</span><div class="cfs-chips" data-eg="l-forrest"></div></div></div><div class="cfs-mg"><div class="cfs-row"><span class="cfs-lb">型態</span><div class="cfs-chips"><div class="cfs-chips in" data-eg="l-form"></div><span class="cfs-num"><label for="egd-llv2">狹窄處</label><input type="text" inputmode="decimal" autocomplete="off" id="egd-llv2"><span>cm</span></span></div></div></div></div>
+<div class="cfs-row"><span class="cfs-lb">處置</span><div class="cfs-chips" data-eg="l-tx"></div></div>
+<div class="cfs-row"><span class="cfs-lb">止血</span><div class="cfs-chips" data-eg="l-hs"></div></div>
+</div></div>
+</div>
+</div></div>
+<div class="report-out vis" id="egd-rpt"><div class="rep-head"><span class="rep-title">EGD REPORT</span><div class="rep-actions"><button class="btn-copy" onclick="copyRpt('egd-rtxt')" title="Ctrl＋Enter">複製</button><button class="btn-copy ghost" onclick="printRpt('egd-rtxt')">列印</button></div></div><div class="rep-edited"><span>報告已手動修改，點片語不會覆蓋你改的字。</span><button onclick="repRegen('egd')">改回片語版本</button></div><textarea class="rep-content" id="egd-rtxt" spellcheck="false"></textarea></div>
+</main>
 </div>
 </div>
 

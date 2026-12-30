@@ -184,6 +184,46 @@ function probe() {
   });
   T('胃鏡：段落標題後面沒有多餘空白', () => { start('egd'); not(rep('egd'), /:  \S/); });
   T('胃鏡：建議欄自由輸入補句點', () => { start('egd'); type('eot-ereco', 'Repeat EGD in 1 year'); has(rep('egd'), /Repeat EGD in 1 year\./); });
+  // ef：點某一組的選項；eseg：點上消化道圖新增病灶；eles：新增一顆並填好
+  const ef = (k, v) => { const e = page('egd').querySelector('[data-ek="' + k + '"][data-ev="' + v + '"]'); if (!e) throw new Error('找不到選項 ' + k + '：' + v); e.click(); return e; };
+  const eseg = loc => { const e = page('egd').querySelector('[data-eseg="' + loc + '"]'); if (!e) throw new Error('胃圖沒有 ' + loc); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+  const ask = () => repIssues('egd').map(x => x.msg).join('、');
+  const eles = (loc, o) => { eseg(loc); Object.keys(o).forEach(k => ef('l-' + k, o[k])); };
+  T('胃鏡：一打開就是正常報告，沒有提醒', () => {
+    start('egd'); has(rep('egd'), 'Adequate prep; Without sedation'); has(rep('egd'), 'No obvious mucosa lesion nor mass along the lumen'); has(imp('egd'), 'No significant abnormality');
+  });
+  T('胃鏡：點圖新增瘜肉，寫部位、壁位、大小、處置', () => {
+    start('egd'); eles('antrum', { cm: '0.5', wall: 'anterior wall', paris: '0-Is', tx: 'biopsy' });
+    has(rep('egd'), 'antrum'); has(rep('egd'), 'anterior wall'); has(rep('egd'), '0.5'); has(rep('egd'), '0-Is'); has(imp('egd'), /gastric polyp/i); has(imp('egd'), 's/p biopsy');
+  });
+  T('胃鏡：沒選處置不寫切片，潰瘍、黏膜下病灶、疑似惡性都一樣', () => {
+    ['polyp', 'ulcer', 'sml', 'mal'].forEach(k => { start('egd'); eles('antrum', { kind: k }); not(rep('egd').toLowerCase(), 'biopsy', k + '：'); });
+  });
+  T('胃鏡：選未處理就不寫處置', () => { start('egd'); eles('antrum', { cm: '0.5', tx: 'none' }); not(rep('egd').toLowerCase(), 'biopsy'); not(ask(), '處置'); });
+  T('胃鏡：沒填大小或處置先擋複製', () => {
+    start('egd'); eseg('antrum'); has(ask(), '大小'); has(ask(), '處置'); eq(egdHold(), true); has(ask(), '仍要複製');
+    ef('l-cm', '0.5'); ef('l-tx', 'biopsy'); eq(egdHold(), false);
+  });
+  T('胃鏡：潰瘍用 Forrest、瘜肉用 Paris', () => {
+    start('egd'); eles('antrum', { kind: 'ulcer', cm: '1.0', forrest: 'III', tx: 'biopsy' }); has(rep('egd'), /Forrest.*III/); not(rep('egd'), 'Paris');
+  });
+  T('胃鏡：食道病灶寫在食道段、十二指腸病灶寫在十二指腸段', () => {
+    start('egd'); eles('lower third', { cm: '0.3', tx: 'biopsy' }); has(imp('egd'), /esophageal polyp/i); eles('bulb', { cm: '0.4', tx: 'biopsy' }); has(imp('egd'), /duodenal polyp/i);
+  });
+  T('胃鏡：選異常就取消同段正常', () => {
+    start('egd'); ef('la', 'A'); not(rep('egd'), 'No obvious mucosa lesion nor mass'); has(rep('egd'), 'Mucosal breaks < 5 mm'); ef('sto', 'antral'); not(imp('egd'), 'No significant abnormality');
+  });
+  T('胃鏡：換病人全部清空', () => {
+    start('egd'); const clean = rep('egd'); eles('antrum', { cm: '0.5', tx: 'biopsy' }); ef('la', 'B'); ef('rut', 'POSITIVE'); ef('reco', 'hp'); type('eot-ej', 'x'); type('egdn-band', '3');
+    egdClear(); eq(rep('egd'), clean); eq(egdS.les.length, 0); eq($('eot-ej').value, ''); eq(page('egd').querySelectorAll('[data-ek="la"].sel-ok').length, 0);
+  });
+  T('胃鏡：舊的常用組合轉換後內容都在', () => {
+    start('egd'); egdClear();
+    egdFromOld({ d: [], v: { egdSel: { prep: ['fair preparation', 'performed under conscious sedation'], esoph: [], ej: [], stomach: [], duo: [], eoth: [], ereco: [] }, laGrade: 'B', rutResult: 'POSITIVE',
+      egdMlState: { gpolyp: { lesions: [{ grade: '0-Is', cm: '0.5', cm2: '', loc: 'antrum', loc2: 'anterior wall', procs: [] }] } } } });
+    egdDraw(); egdAutoPreview();
+    has(rep('egd'), 'Fair prep; Conscious sedation'); has(rep('egd'), 'Mucosal breaks > 5 mm'); has(rep('egd'), 'POSITIVE'); has(rep('egd'), '0.5'); not(rep('egd').toLowerCase(), 'biopsy'); egdClear();
+  });
   // ── 大腸鏡（點大腸圖，2026-12-30 改版） ──
   // cf：點某一組的選項；cseg：點大腸圖的部位新增病灶；les：新增一顆並填好
   const cf = (k, v) => { const e = page('cfs').querySelector('[data-ck="' + k + '"][data-cv="' + v + '"]'); if (!e) throw new Error('找不到選項 ' + k + '：' + v); e.click(); return e; };
@@ -329,7 +369,7 @@ function probe() {
   T('胃鏡：EJ 段自由輸入寫正常時不進 IMPRESSION', () => { start('egd'); type('eot-ej', 'Z-line regular'); has(imp('egd'), 'No significant abnormality'); });
   T('胃鏡：建議欄每一行各自補句點', () => { start('egd'); type('eot-ereco', 'Repeat EGD in 1 year\nAvoid NSAIDs'); has(rep('egd'), 'Repeat EGD in 1 year. Avoid NSAIDs.'); });
   T('胃鏡：橡皮筋填 1 用單數', () => {
-    start('egd'); $('ftag-eband-btn').click(); type('eband-n', '1'); updateEband(); has(rep('egd'), 'I applied 1 rubber band to'); type('eband-n', '4'); updateEband(); has(rep('egd'), 'I applied 4 rubber bands to');
+    start('egd'); ef('band', '1'); type('egdn-band', '1'); has(rep('egd'), 'I applied 1 rubber band to'); type('egdn-band', '4'); has(rep('egd'), 'I applied 4 rubber bands to');
   });
   T('大腸鏡：Terminal ileum 寫正常時不進 IMPRESSION', () => {
     ['normal mucosa', 'unremarkable', 'no ulcer or erosion'].forEach(x => { start('cfs'); cf('hemo', 'int2'); type('cot-term', x); has(imp('cfs'), 'No significant abnormality', x + '：應該有'); });
@@ -466,8 +506,7 @@ function probe() {
   });
   T('提醒：七個工具在空白狀態都沒有提醒', () => { wipe(); TOOLS.forEach(t => { showTool(t); eq(warn(t), '', t + ' '); eq(shown(t), '', t + ' 畫面 '); }); });
   T('提醒：報告裡有 __ 沒填時列出處數', () => {
-    wipe(); start('egd'); $('ftag-eband-btn').click(); type('eband-n', ''); updateEband();
-    if (!/__/.test(rep('egd'))) { type('egd-rtxt', rep('egd') + '\nA __ cm ulcer, __ in number'); }
+    wipe(); start('egd'); type('egd-rtxt', rep('egd') + '\nA __ cm ulcer, __ in number');
     const n = (rep('egd').match(/_{2,}/g) || []).length; has(shown('egd'), n + ' 處沒填');
   });
   T('提醒：點「沒填」會選到報告裡的第一處', () => {
@@ -617,10 +656,10 @@ function clash() {
     return out;
   };
   const hub = fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8'), index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const files = [...new Set([...hub.matchAll(/BASE \+ '([\w/-]+\.js)'/g), ...index.matchAll(/<script src="([\w/-]+\.js)"/g)].map(m => m[1]))].filter(f => f !== 'drlin/app.js' && f !== 'drlin/cfs.js');
-  const cfs = names('drlin/cfs.js'), mine = new Set([...names('drlin/app.js'), ...cfs]);
-  const twice = [...names('drlin/app.js')].filter(n => cfs.has(n));
-  if (cfs.size < 20 || twice.length) return ['drlin/cfs.js 抓不到名稱，或和 app.js 重複：' + twice.join('、')];
+  const files = [...new Set([...hub.matchAll(/BASE \+ '([\w/-]+\.js)'/g), ...index.matchAll(/<script src="([\w/-]+\.js)"/g)].map(m => m[1]))].filter(f => !/^drlin\/(app|cfs|egd)\.js$/.test(f));
+  const own = ['app', 'cfs', 'egd'].map(n => names('drlin/' + n + '.js')), mine = new Set(own.flatMap(x => [...x]));
+  const twice = own.flatMap((x, i) => [...x].filter(n => own.some((y, j) => j > i && y.has(n))));
+  if (own.some(x => x.size < 20) || twice.length) return ['drlin 的 app.js、cfs.js、egd.js 抓不到名稱，或互相重複：' + twice.join('、')];
   if (files.length < 15 || mine.size < 200) return ['抓不到程式清單（' + files.length + ' 個檔、' + mine.size + ' 個名稱）'];
   return files.flatMap(f => [...names(f)].filter(n => mine.has(n)).map(n => f + ' 的 ' + n));
 }
