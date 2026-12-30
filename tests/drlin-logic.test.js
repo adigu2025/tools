@@ -411,10 +411,10 @@ function probe() {
     } finally { rdToast = o; }
     not(msg, '沒有套上'); TOOLS.forEach(t => window[t + 'Clear']());
   });
-  T('進出：Alt＋8 進來、再按回原分頁；封面入口也能進來', () => {
+  T('進出：Alt＋8 進來、再按回原分頁；封面上只有右上角按鈕', () => {
     setView('calc'); press('8', { altKey: true }, D.body); eq(view(), 'drlin');
     press('8', { altKey: true }); eq(view(), 'calc');
-    openCover(); D.querySelector('.cv-drlin').click(); eq(view(), 'drlin'); eq(String(cover.hidden), 'true');
+    openCover(); eq(String(cover.querySelectorAll('[data-to="drlin"]').length), '0', '封面不放 Dr. Lin 入口 '); D.getElementById('btn-drlin').click(); eq(view(), 'drlin'); eq(String(cover.hidden), 'true');
     eq(D.getElementById('btn-drlin').getAttribute('aria-pressed'), 'true');
   });
   T('Alt＋1 至 7：在 Dr. Lin 裡切換報告，焦點在外面也一樣；在封面上切換分頁', () => {

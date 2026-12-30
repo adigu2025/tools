@@ -297,9 +297,9 @@ document.getElementById('btn-drlin').addEventListener('click', ()=> setView('drl
    新分頁或重開瀏覽器時先顯示封面，此時按 Esc 進報價；同一分頁重新整理則回到原分頁。 */
 function openCover(){
   cover.hidden = false;
-  const row = cover.querySelector('[data-to="' + main.dataset.view + '"]') || cover.querySelector('.cv-row');
+  const row = cover.querySelector('.cv-row[data-to="' + main.dataset.view + '"]') || cover.querySelector('.cv-row');
   row.focus({preventScroll:true});
-  document.getElementById('foot-hint').textContent = '1 至 7 開啟　Alt＋8 開啟 Dr. Lin　↑ ↓ 選擇　Enter 開啟　/ 快速前往　Esc 回到原分頁';
+  document.getElementById('foot-hint').textContent = '1 至 7 開啟　↑ ↓ 選擇　Enter 開啟　/ 快速前往　Esc 回到原分頁';
 }
 // 回到原本的分頁（setView 會收起封面，並把焦點放回該工具）
 function closeCover(){ setView(main.dataset.view); }
@@ -321,7 +321,7 @@ const COVER_ACT = {
 cover.addEventListener('click', e=>{
   const sec = e.target.closest('.cv-sec');
   if(sec){ const [k, id] = sec.dataset.act.split(':'); COVER_ACT[k](id); return; }
-  const row = e.target.closest('.cv-row, .cv-drlin');
+  const row = e.target.closest('.cv-row');
   if(row) setView(row.dataset.to);
 });
 // 封面開著時的按鍵：1 至 7 直接開、上下鍵換列、Enter／空白鍵開啟焦點所在的列、Esc 回去
@@ -338,7 +338,6 @@ function onCoverKey(e){
     rows[n].focus();
     return true;
   }
-  if((k === 'Enter' || k === ' ') && document.activeElement.classList.contains('cv-drlin')){ e.preventDefault(); setView('drlin'); return true; }
   if((k === 'Enter' || k === ' ') && i >= 0){ e.preventDefault(); setView(rows[i].dataset.to); return true; }
   return false;
 }

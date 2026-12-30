@@ -180,20 +180,14 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
 :root[data-theme="dark"] .hub-cover{--wm-op:.045;}
 .hub-actions{display:flex; gap:10px;}
 /* Dr. Lin：和左邊七個分頁分得開的外框英文字標，不管在哪個分頁都是墨綠；在這一區時填滿 */
-.drlin-btn, .cv-drlin{--dl:#38625A; --dl-fg:#fff; --dl-soft:#E6F0EC; --dl-text:#2C5049;}
-:root[data-theme="dark"] .drlin-btn, :root[data-theme="dark"] .cv-drlin{--dl:#8DB8AC; --dl-fg:#14201C; --dl-soft:#25362F; --dl-text:#B9D9CF;}
+.drlin-btn{--dl:#38625A; --dl-fg:#fff; --dl-soft:#E6F0EC; --dl-text:#2C5049;}
+:root[data-theme="dark"] .drlin-btn{--dl:#8DB8AC; --dl-fg:#14201C; --dl-soft:#25362F; --dl-text:#B9D9CF;}
 .drlin-btn{border:1px solid var(--dl); background:none; color:var(--dl-text); border-radius:10px; padding:0 15px; min-height:40px; flex:none;
   font:600 20px/1 "Cormorant Garamond","Times New Roman",serif; letter-spacing:.04em; white-space:nowrap;}
 .drlin-btn:hover{background:var(--dl-soft);}
 .drlin-btn[aria-pressed="true"]{background:var(--dl); color:var(--dl-fg);}
 body:has(#hub-cover:not([hidden])) .drlin-btn[aria-pressed="true"]{background:none; color:var(--dl-text);}
 body:has(#hub-cover:not([hidden])) .drlin-btn[aria-pressed="true"]:hover{background:var(--dl-soft);}
-.cv-drlin{display:grid; grid-template-columns:auto 1fr; gap:2px 16px; align-items:center; width:100%; text-align:left; cursor:pointer;
-  border:1px solid var(--dl); border-radius:12px; background:var(--surface); color:var(--dl-text); padding:14px 18px;}
-.cv-drlin b{font:600 30px/1 "Cormorant Garamond","Times New Roman",serif; white-space:nowrap;}
-.cv-drlin span{font-size:15.5px; color:var(--ink-2);}
-.cv-drlin:hover{background:var(--dl-soft);}
-.cv-drlin:focus-visible{outline:2px solid var(--dl); outline-offset:2px;}
 .btn{border:1px solid var(--line-strong); background:var(--surface); border-radius:10px; padding:9px 16px;
   font-size:15px; white-space:nowrap; color:var(--ink);}
 .btn:hover{background:var(--sunken);}
@@ -537,13 +531,14 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
 .tbtn.danger{background:var(--clay); border-color:var(--clay); color:#fff; font-weight:700;}
 .tbtn.danger:hover{background:var(--clay-dark);}
 
-/* 標籤前的「臨床計算」「減重報告」小字在 1600 寬以下拿掉（點標籤仍會開到對應分頁） */
+/* 標籤前的「臨床計算」「減重報告」小字在 2080 寬以下拿掉（點標籤仍會開到對應分頁） */
 /* 頂端列多了 Dr. Lin 按鈕（約 100px），以下各段的起點一起往上移，衛教分頁多一顆「並排計算」時 BMI 標籤仍要看得完整（2026-12-30） */
-@media (max-width:2080px){ .chip .k, .chip .x, .hub-brand .wm-sub{display:none;} }
-/* 1860 寬以下分頁不寫 Alt+數字，頂端列留給 BMI 標籤（1440 寬時標籤只剩「BMI 2…」，2026-11-24） */
-@media (max-width:1860px){ .hub-tab kbd{display:none;} .hub-tab{padding:9px 15px;} }
+@media (max-width:2080px){ .chip .k, .chip .x{display:none;} }
+/* 1915 寬以下分頁不寫 Alt+數字，頂端列留給 BMI 標籤（1440 寬時標籤只剩「BMI 2…」，2026-11-24） */
+@media (max-width:1915px){ .hub-tab kbd{display:none;} .hub-tab{padding:9px 15px;} }
 /* 1580 寬以下分頁與英文字標再收窄：加了第五個分頁「用藥查詢」後，1366 寬時 BMI 標籤被擠掉（2026-12-03）。字標寬度仍固定，字型載入前後不跳動 */
 @media (max-width:1580px){ .hub-tab{padding:9px 11px;} .hub-brand .wm-en{letter-spacing:.1em; width:14.6em;} }
+@media (max-width:1650px){ .hub-brand .wm-sub{display:none;} }
 /* 加了第七個分頁「外傷」後，1366 寬時 BMI 標籤又被擠掉，再收窄一點（2026-12-27） */
 @media (max-width:1500px){ .hub-tab{padding:9px 7px;} .hub-bar{gap:12px; padding:0 14px;} .hub-actions{gap:8px;} .drlin-btn{padding:0 11px;} }
 @media (max-width:1400px){ .hub-brand .wm-en{letter-spacing:.05em; width:13.5em;} }
@@ -625,7 +620,6 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   <section class="hub-cover" id="hub-cover" hidden aria-label="工作台目錄">
     <div class="cv-mast">
       <div class="cv-name"><span class="logo" aria-hidden="true"></span><h1>木子澄安診所</h1></div>
-      <button type="button" class="cv-drlin" data-to="drlin" title="Alt＋8"><b>Dr. Lin</b><span>檢查報告、門診病歷、診斷書</span></button>
       <dl class="cv-keys">
         <dt><kbd>1</kbd> 至 <kbd>7</kbd></dt><dd>在目錄上直接開啟</dd>
         <dt><kbd>Alt</kbd>＋<kbd>1</kbd> 至 <kbd>7</kbd></dt><dd>隨時切換分頁</dd>

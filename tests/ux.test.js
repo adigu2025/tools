@@ -38,8 +38,7 @@ const SCREEN = ['index.html', 'hub.js', 'mount.js', 'edu/edu.js',
   'meds/view.html', 'meds/app.js', 'meds/fields.js',
   'icd/view.html', 'icd/app.js', 'icd/fields.js',
   'drlin/view.html', 'drlin/app.js',
-  // 報告系統是另一個 repo（Desktop/Claude/report），兩個 repo 並排 clone 才檢查得到，沒有就跳過
-  '../report/index.html'];
+];
 // 會在畫面上跳提示或處理按鍵的程式（規則 1、6），含報告產生程式
 const SCRIPTS = SCREEN.concat(['weight/report.js', 'checkup/report.js', 'lab/lab.js', 'forms/view.js']);
 
@@ -52,7 +51,6 @@ const ALLOW = [
   ['quote/view.html', '.endo-nav-arrow { color: var(--gold) !important; }', '規則 3：箭頭圖示'],
   ['quote/view.html', '.screen-cat-icon { color: var(--gold); }', '規則 3：圖示'],
   ['quote/view.html', '.head-icon { color: var(--gold); }', '規則 3：圖示'],
-  ['../report/index.html', '--text-muted:#a7b3b0;--text-faint:#85928f', '規則 2：深色模式的灰字，底色是深色 #13191b，不是米白'],
 ];
 
 const DARKEST_BG = '#EFEDE6';
@@ -188,17 +186,17 @@ if(process.argv.includes('--self-test')){
     [T('calc/view.html', 'Scand J Gastroenterol 1997;32:920–4。'), []],
     [T('checkup/app.js', "x = v || '—';"), []],
     [T('calc/app.js', "x = isNum(n) ? n.toFixed(2) + ' X' : '－';"), []],
-    // 英文報告（貼進 HIS）維持「–」；報告系統的中文畫面照樣要查
-    [T('../report/index.html', '<span data-val="moderate stenosis (50–69%)">R-ICA 50–69%</span>'), []],
-    [T('../report/index.html', "{id:'p59', label:'Polyp 5–9mm',"), []],
-    [T('../report/index.html', "showToast('請 3–5 天後再試');"), ['規則 10']],
-    [T('../report/index.html', '<td>18.5 ~ 24</td>'), ['規則 10']],
+    // 英文報告（貼進 HIS）維持「–」；Dr. Lin 區的中文畫面照樣要查
+    [T('drlin/view.html', '<span data-val="moderate stenosis (50–69%)">R-ICA 50–69%</span>'), []],
+    [T('drlin/app.js', "{id:'p59', label:'Polyp 5–9mm',"), []],
+    [T('drlin/app.js', "showToast('請 3–5 天後再試');"), ['規則 10']],
+    [T('drlin/view.html', '<td>18.5 ~ 24</td>'), ['規則 10']],
     // /* */ 區塊中間的行也是註解
     [T('calc/app.js', "/* 快捷鍵\n   Alt＋1～7：切換工具\n*/\nt = '3–6 個月';"), ['規則 10']],
     [T('calc/view.html', '<input type="file" accept="image/*" hidden>\n<td>18.5 ~ 24</td>'), ['規則 10']],
     [T('calc/view.html', '.date-field input{width:auto;min-width:170px;}'), ['規則 11']],
     [T('calc/view.html', '.date-field input{width:auto;font-size:16px;}'), []],
-  ];
+];
   let bad = 0;
   cases.forEach(([got, want], i)=>{ if(JSON.stringify(got) !== JSON.stringify(want)){ bad++; console.log(`✗ 自我測試第 ${i + 1} 例：預期 ${JSON.stringify(want)}，得到 ${JSON.stringify(got)}`); } });
   if(bad){ console.log(`${bad} 例沒過`); process.exit(1); }
