@@ -117,7 +117,7 @@ function abdPicked(k){
   if(k.indexOf('l-')===0) return [L[k.slice(2)]];
   return S[k].concat(ABD_G[k]&&abdNormal(k)?['ok']:[]);
 }
-function abdHasEcho(l){ return abdOrgOf(l)==='liver'&&(l.kind==='nod'||l.kind==='mass'); }
+function abdHasEcho(l){ return l.kind==='nod'||l.kind==='mass'||l.kind==='hem'; }
 function abdHasPos(l,v){ var o=abdOrgOf(l); return (ABD_POS[o==='rk'||o==='lk'?'kid':o]||[]).some(function(x){return x[1]===v;})&&l.kind!=='sludge'; }
 /* 現在不適用的選項：停用，不隱藏，版面才不會跳 */
 function abdOff(k,v){

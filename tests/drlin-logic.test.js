@@ -113,9 +113,13 @@ function probe() {
   });
   T('甲狀腺：結節沒選特徵時，不可寫 TR1 良性', () => { start('thy'); useg('thy', 'isthmus'); not(rep('thy'), /TR\d/); has(imp('thy'), 'Thyroid nodule'); not(page('thy').querySelector('.sec-flow').textContent, 'TR1'); });
   T('甲狀腺：只選一部分特徵時，報告不下 TI-RADS 結論', () => { start('thy'); ules('thy', 'isthmus', { composition: TR4.composition, echogenicity: 'hypoechoic' }); has(rep('thy'), 'Composition: solid'); not(rep('thy'), /TR\d/); });
-  T('甲狀腺：spongiform 直接算 0 分，其他特徵不能選', () => {
-    start('thy'); ules('thy', 'isthmus', { echogenicity: 'hypoechoic', composition: 'spongiform' }); has(rep('thy'), 'TI-RADS score 0 (TR1');
-    eq(page('thy').querySelector('[data-ak="l-echogenicity"]').disabled, true);
+  T('甲狀腺：spongiform 直接算 0 分，其他特徵仍可選、已選的不清掉', () => {
+    start('thy'); ules('thy', 'isthmus', { echogenicity: 'hypoechoic', composition: 'spongiform' }); has(rep('thy'), 'TI-RADS score 0 (TR1'); has(rep('thy'), 'Echo: hypoechoic');
+    ['echogenicity', 'shape', 'margin', 'foci', 'zero'].forEach(k => eq(page('thy').querySelectorAll('[data-ak="l-' + k + '"]:disabled').length, 0, k + ' '));
+    tf('l-shape', 'taller than wide'); tf('l-foci', 'macrocalcifications'); has(rep('thy'), 'Shape: taller than wide'); has(rep('thy'), 'macrocalcifications'); has(rep('thy'), 'TI-RADS score 0 (TR1');
+  });
+  T('甲狀腺：spongiform 改回實質，剛才選的特徵還在並計分', () => {
+    start('thy'); ules('thy', 'isthmus', TR4); tf('l-composition', 'spongiform'); has(rep('thy'), 'TI-RADS score 0 (TR1'); tf('l-composition', TR4.composition); has(rep('thy'), 'TI-RADS score 4 (TR4');
   });
   T('甲狀腺：鈣化可以複選並相加', () => {
     start('thy'); ules('thy', 'isthmus', { composition: TR4.composition, echogenicity: 'hyperechoic or isoechoic', shape: 'wider than tall', margin: 'smooth', foci: ['macrocalcifications', 'punctate echogenic foci (microcalcifications)'] });
@@ -184,6 +188,10 @@ function probe() {
   T('腹超：建議不會自動寫，重要異常沒選建議只提醒', () => {
     start('abd'); ales('S6', { kind: 'mass', cm: '3' }); eq(reco('abd'), ''); has(aask(), '建議'); eq(abdHold(), false); af('reco', 'refer'); not(aask(), '建議');
     af('reco', 'm6'); af('reco', 'm3'); not(reco('abd'), '6 months'); has(reco('abd'), 'in 3 months');
+  });
+  T('腹超：血管瘤與各器官的腫塊都可以選回音', () => {
+    start('abd'); ales('S6', { kind: 'hem', cm: '2' }); af('l-echo', 'hyperechoic'); has(rep('abd'), 'One 2cm hyperechoic hemangioma at S6');
+    aseg('rk'); af('l-kind', 'mass'); af('l-cm', '3'); af('l-echo', 'hypoechoic'); has(rep('abd'), 'One 3cm hypoechoic right renal mass');
   });
   T('腹超：不適用的欄位停用，換器官時清掉不適用的內容', () => {
     start('abd'); aseg('rk'); eq(page('abd').querySelector('[data-ak="l-kind"][data-av="polyp"]').disabled, true); eq(page('abd').querySelector('[data-ak="l-echo"]').disabled, true);
@@ -313,6 +321,10 @@ function probe() {
     has(rep('cfs'), 'One submucosal lesion 1.0cm at rectum, s/p bite-on-bite biopsy'); has(imp('cfs'), 'Rectal submucosal lesion s/p bite-on-bite biopsy');
     cseg('A-colon'); cf('l-kind', 'mal'); cf('l-cm', '2.0'); cf('l-paris', '0-III'); cf('l-nice', 'NICE 3'); cf('l-tx', 'biopsy');
     has(rep('cfs'), 'One suspicious malignancy (Paris 0-III NICE 3) 2.0cm at A-colon, s/p biopsy'); has(imp('cfs'), 'Colon suspicious malignancy at A-colon s/p biopsy'); eq(reco('cfs'), 'Pending pathology report.');
+  });
+  T('黏膜下病灶切片後可以選止血（胃鏡、大腸鏡）', () => {
+    start('egd'); eles('antrum', { kind: 'sml', cm: '1.0', tx: 'bite-on-bite biopsy' }); ef('l-hs', 'hemostasis with hemoclip'); has(rep('egd'), 's/p bite-on-bite biopsy, s/p hemostasis with hemoclip');
+    start('cfs'); cseg('rectum'); cf('l-kind', 'sml'); cf('l-cm', '1.0'); cf('l-tx', 'bite-on-bite biopsy'); cf('l-hs', 'hemostasis with hemoclip'); has(rep('cfs'), 's/p bite-on-bite biopsy, s/p hemostasis with hemoclip');
   });
   T('大腸鏡：改種類時，不適用的分類與處置要清掉', () => {
     start('cfs'); les('S-colon', { cm: '0.5', paris: '0-Is', nice: 'NICE 2', tx: 'cold snare polypectomy', full: 'complete resection' }); cf('l-kind', 'ulcer');

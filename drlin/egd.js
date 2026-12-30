@@ -160,7 +160,6 @@ function egdOff(k,v){
   if(k==='l-kind') return !!EGD_KIND[v].on&&EGD_KIND[v].on.indexOf(org)<0;
   if(k==='l-wall') return org!=='sto';
   if(k==='l-tx') return EGD_KIND[L.kind].tx.indexOf(v)<0;
-  if(k==='l-hs') return L.kind==='sml';
   if(k==='l-paris') return L.kind!=='polyp'&&L.kind!=='eml';
   if(k==='l-forrest') return L.kind!=='ulcer';
   if(k==='l-form') return L.kind!=='mal'||(v==='steno'&&org!=='eso')||(v==='inf'&&org!=='sto');
@@ -201,7 +200,6 @@ function egdFitKind(L){
   if(L.kind!=='polyp'&&L.kind!=='eml') L.paris='';
   if(L.kind!=='ulcer') L.forrest='';
   if(L.kind!=='mal') L.form='';
-  if(L.kind==='sml') L.hs=[];
   if(EGD_KIND[L.kind].tx.indexOf(L.tx)<0) L.tx='';
   var u=egdUse(L); if(!u.cm) L.cm=''; if(!u.lv) L.lv=''; if(!u.lv2) L.lv2='';
 }

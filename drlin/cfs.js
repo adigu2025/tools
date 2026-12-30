@@ -105,7 +105,6 @@ function cfsOff(k,v){
   if(k.indexOf('l-')!==0) return false;
   if(!L) return true;
   if(k==='l-tx') return CFS_KIND[L.kind].tx.indexOf(v)<0;
-  if(k==='l-hs') return L.kind==='sml';
   if(k==='l-full'||k==='l-ret') return !cfsCut(L);
   if(k==='l-paris'||k==='l-nice') return L.kind!=='polyp'&&L.kind!=='mal';
   if(k==='l-forrest') return L.kind!=='ulcer';
@@ -146,7 +145,6 @@ function cfsPick(k,v){
 function cfsFitKind(L){
   if(L.kind!=='polyp'&&L.kind!=='mal'){ L.paris=''; L.nice=''; }
   if(L.kind!=='ulcer') L.forrest='';
-  if(L.kind==='sml') L.hs=[];
   if(CFS_KIND[L.kind].tx.indexOf(L.tx)<0) L.tx='';
   if(!cfsCut(L)){ L.full=''; L.ret=''; }
 }

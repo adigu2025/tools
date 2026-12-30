@@ -15,7 +15,7 @@ var TI_KEYS=Object.keys(tiF), TI_NOFOCI=tiF.foci.opts[0].v;
 var TI_TH={TR3:{fna:2.5,fu:1.5,sch:'at 1, 3, and 5 years'},TR4:{fna:1.5,fu:1.0,sch:'at 1, 2, 3, and 5 years'},TR5:{fna:1.0,fu:0.5,sch:'annually for up to 5 years'}};
 // 鈣化可以複選，存成陣列；其他項目存單一值
 function tiVals(l,k){ return [].concat(l[k]||[]); }
-// spongiform 依 ACR 直接 0 分，不看其他四項；其餘要五項都選完才算完成
+// spongiform 依 ACR 直接 0 分，其他四項不必填；仍可選，選了照寫進所見、不計分。其餘要五項都選完才算完成
 function tiDone(l){ return l.composition==='spongiform'||TI_KEYS.every(function(k){return tiVals(l,k).length;}); }
 function tiPts(l,k){ return tiVals(l,k).reduce(function(s,v){ var o=tiF[k].opts.filter(function(x){return x.v===v;})[0]; return s+(o?o.p:0); },0); }
 function tiScore(l){ return l.composition==='spongiform'?0:TI_KEYS.reduce(function(s,k){return s+tiPts(l,k);},0); }
@@ -137,7 +137,7 @@ var thyUS=usTool({
   off:function(k,v,L){
     if(k==='l-multi') return L.kind!=='cyst';
     if(k.indexOf('l-')!==0||k==='l-kind') return false;
-    return L.kind==='cyst'||(L.composition==='spongiform'&&k!=='l-composition');
+    return L.kind==='cyst';
   },
   pick:function(k,v,L){
     if(k==='l-kind'){
@@ -155,7 +155,6 @@ var thyUS=usTool({
       L.shape=L.shape||'wider than tall'; L.margin=L.margin||'smooth'; if(!L.foci.length) L.foci=[TI_NOFOCI];
       return true;
     }
-    if(k==='l-composition'&&v==='spongiform'&&L.composition!==v){ Object.assign(L,{composition:v,echogenicity:'',shape:'',margin:'',foci:[]}); return true; }
   },
   secs:function(){
     var U=thyUS, lymph=U.finds('lymph').concat(U.note('tot-lymph')||[]), ns=thyNods();
@@ -209,7 +208,6 @@ function thyFromOld(c){
   (v.tNods||[]).forEach(function(o){
     var l=THY_ITEM(o.loc), sc=o.sc||{};
     TI_KEYS.forEach(function(k){ if(k==='foci') l.foci=tiVals(sc,k).slice(); else l[k]=sc[k]||''; });
-    if(l.composition==='spongiform') Object.assign(l,{echogenicity:'',shape:'',margin:'',foci:[]});
     thyOldSize(l,o.size); l.note=oneLine(o.notes); s.les.push(l);
   });
   (v.thyCystItems||[]).forEach(function(o){ var l=THY_ITEM(''); l.kind='cyst'; l.note=oneLine(o.note); s.les.push(l); });
