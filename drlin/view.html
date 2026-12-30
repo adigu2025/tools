@@ -243,62 +243,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .col-label{font-size:12px;font-weight:600;color:var(--navy);
   margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
 
-/* IMT SPECIFIC */
-.imt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.imt-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px}
-.imt-box label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:6px}
-.imt-input-wrap{display:flex;align-items:center;gap:5px}
-.imt-input-wrap input{flex:1;min-width:0;height:34px;font-family:var(--mono);font-size:16px;font-weight:500;
-  padding:0 7px;background:var(--surface);border:1px solid var(--border);border-radius:6px;
-  color:var(--text);outline:none;text-align:center}
-.imt-input-wrap input:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-light)}
-.imt-unit{font-family:var(--mono);font-size:12px;color:var(--text-faint)}
-.imt-indicator{height:4px;border-radius:2px;margin-top:8px;background:var(--border);transition:background .3s}
-.imt-indicator.ok{background:#3aa673}
-.imt-indicator.warn{background:#e0a23a}
-.imt-indicator.danger{background:#d0474c}
-.imt-hint{font-family:var(--mono);font-size:12px;color:var(--text-faint);margin-top:5px}
-.imt-summary-bar{display:flex;align-items:center;justify-content:space-between;
-  padding:10px 14px;border-radius:8px;margin-bottom:14px;border:1px solid var(--border);
-  background:var(--surface)}
-.imt-summary-val{font-family:var(--mono);font-size:22px;font-weight:500}
-.imt-summary-label{font-size:12px;color:var(--text-muted);margin-top:2px}
-.imt-summary-badge{font-family:var(--mono);font-size:12px;padding:4px 12px;border-radius:20px}
-
-.nodule-tabs{display:flex;gap:6px;flex-wrap:wrap}
-.nodule-tab{padding:6px 13px;border:1px solid var(--border);border-radius:7px;font-size:14px;
-  cursor:pointer;background:var(--surface2);color:var(--text-muted);font-family:var(--mono);
-  letter-spacing:.03em;transition:all .12s}
-.nodule-tab.active{background:var(--teal);color:var(--on-accent);border-color:var(--teal)}
-.btn-add-nod{padding:6px 11px;border:1px dashed var(--border-strong);border-radius:7px;font-size:12px;
-  cursor:pointer;background:transparent;color:var(--text-muted);font-family:var(--mono);
-  letter-spacing:.03em;transition:all .12s}
-.btn-add-nod:hover{border-color:var(--teal);color:var(--teal)}
-.nodule-panel{display:none}
-.nodule-panel.active{display:block}
-.ti-top{display:grid;grid-template-columns:7.5em 1fr auto 1fr;gap:6px 10px;align-items:center;margin-bottom:8px}
-.ti-top .pt-field{display:contents}
-.ti-top .pt-field label{margin-bottom:0}
-.ti-row{display:grid;grid-template-columns:7.5em 1fr 3em;gap:4px 10px;align-items:center;padding:6px 0;border-top:1px dashed var(--border)}
-.ti-row .fl,.ti-row .fg{margin-bottom:0}
-.ti-pt{font-family:var(--mono);font-size:13px;color:var(--text-muted);text-align:right;white-space:nowrap}
-/* 面板是動態產生的，沒有「＋備註」按鈕，標籤要直接看得到 */
-.nodule-panel .ot-field{display:grid;grid-template-columns:7.5em 1fr;gap:4px 10px;align-items:center}
-.sec-cols .nodule-panel .ot-field>label{position:static;width:auto;height:auto;overflow:visible;clip:auto;margin-bottom:0}
-.sec-cols .nodule-panel .ot-field textarea{height:calc(1.55em + 14px);padding:6px 10px}
-.ti-score-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 8px;
-  padding:6px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px}
-.sc-box{display:flex;align-items:baseline;gap:8px;padding:3px 10px;
-  background:var(--surface);border:1px solid var(--border);border-radius:7px}
-.sc-box .sl{font-family:var(--mono);font-size:12px;color:var(--text-muted);letter-spacing:.06em}
-.sc-box .sv{font-family:var(--mono);font-size:17px;font-weight:500;color:var(--text)}
-.sc-box.hl{border-color:var(--teal);background:var(--teal-light)}
-.sc-box.hl .sv{color:var(--teal-strong)}
-.ti-cat-info{flex:1;min-width:100px}
-.ti-cat-info .tl{font-size:14px;font-weight:600}
-.ti-cat-info .td{font-size:12px;color:var(--text-muted);margin-top:2px}
-
-/* ── 報告輸出 ───────────────────────────────── */
+/* IMT SPECIFIC *//* ── 報告輸出 ───────────────────────────────── */
 .report-out{display:none;margin-top:14px;background:var(--surface);border:1px solid var(--border);
   border-radius:var(--radius);overflow:hidden;box-shadow:0 2px 14px rgba(43,58,64,.08)}
 .report-out.vis{display:block}
@@ -351,21 +296,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .spinner{display:inline-block;width:11px;height:11px;border:2px solid rgba(0,0,0,.12);
   border-top-color:var(--text);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
 @keyframes spin{to{transform:rotate(360deg)}}
-
-.plaque-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:11px}
-.plaque-table th{background:var(--surface2);font-size:12px;font-weight:500;
-  color:var(--text-muted);padding:7px 10px;text-align:left;border:1px solid var(--border)}
-.plaque-table td{padding:6px 8px;border:1px solid var(--border);vertical-align:middle}
-.plaque-table select,.plaque-table input[type=text]{width:100%;font-family:var(--sans);font-size:12.5px;
-  padding:3px 6px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;
-  color:var(--text);outline:none;height:28px}
-.plaque-table select:focus,.plaque-table input[type=text]:focus{border-color:var(--teal);background:var(--field)}
-.btn-row-add{padding:5px 11px;border:1px dashed var(--border-strong);border-radius:7px;font-size:12px;
-  cursor:pointer;background:transparent;color:var(--text-muted);font-family:var(--mono);
-  letter-spacing:.03em;transition:all .12s;margin-top:5px}
-.btn-row-add:hover{border-color:var(--teal);color:var(--teal)}
-.btn-row-del{background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:14px;padding:0 3px}
-.btn-row-del:hover{color:var(--danger)}
 
 .cert-field-wrap{position:relative;margin-bottom:14px}
 .cert-field-label{font-size:12px;color:var(--text-muted);margin-bottom:6px;display:flex;align-items:center;gap:8px}
@@ -429,7 +359,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .fold.open>input{height:38px !important}
 .fold>label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-
 /* ── 未完成報告還原提示 ─────────────────────── */
 /* 浮在畫面左下方，出現與消失都不推動版面；右邊留給報告欄 */
 .restore-bar{display:none;position:fixed;bottom:44px;left:16px;width:min(760px,calc(100vw - 32px));z-index:190;box-shadow:var(--pop-shadow);border-radius:10px;
@@ -464,17 +393,15 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .toast.warn{background:var(--gold-light);color:var(--gold-strong);border:1px solid var(--gold-line);max-width:min(560px,calc(100vw - 24px))}
 
 /* ── 鍵盤操作焦點 ───────────────────────────── */
-.ftag:focus-visible,.ind-tag:focus-visible,.nav-item:focus-visible,.cert-phrase:focus-visible,
-.sec-head:focus-visible,.nodule-tab:focus-visible,.tc:focus-visible,.tt:focus-visible,button:focus-visible{
+.ftag:focus-visible,.ind-tag:focus-visible,.nav-item:focus-visible,.cert-phrase:focus-visible,.sec-head:focus-visible,.tc:focus-visible,.tt:focus-visible,button:focus-visible{
   outline:2px solid var(--gold);outline-offset:2px}
-
 
 /* ── 字級：--fs 由頂端「字」切換（標準 1／大 1.12／特大 1.25），預設「大」 ── */
 #r-body{font-size:calc(14px * var(--fs))}
 .ftag,.ind-tag{font-size:calc(14.5px * var(--fs));padding:.5em .85em;border-radius:8px}
 .cert-phrase{font-size:calc(16px * var(--fs));padding:.45em .8em}
 .fg,.ind-tags,.cert-phrases{gap:calc(7px * var(--fs))}
-.fl,.ot-field label,.pt-field label,.cert-phrase-group-label,.imt-box label{font-size:calc(12.5px * var(--fs))}
+.fl,.ot-field label,.pt-field label,.cert-phrase-group-label{font-size:calc(12.5px * var(--fs))}
 .sec-head{padding:calc(12px * var(--fs)) 18px}
 .sec-title{font-size:calc(15.5px * var(--fs))}
 .sec-sub{font-size:calc(12.5px * var(--fs))}
@@ -485,9 +412,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .rep-content{font-size:calc(13px * var(--fs));line-height:1.5}
 .btn-gen{font-size:calc(14px * var(--fs));padding:calc(11px * var(--fs))}
 .btn-clr{font-size:calc(13.5px * var(--fs));padding:calc(9px * var(--fs))}
-.plaque-table{font-size:calc(13px * var(--fs))}
 /* 大螢幕把側欄與報告欄放寬，左側片語區仍保有足夠寬度 */
-
 
 /* ── 畫面空間重新配置 ───────────────────────────────────────
    側欄改成頁面頂端的工具列（標題、段落、按鈕一列排完），左右整個寬度留給片語與報告。
@@ -574,7 +499,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
   .sec-cols .subsect{margin:2px 0 6px}
   .sec-cols .fl{margin-bottom:3px}
   .sec-cols .ot-field{margin-top:6px}
-  .sec-cols .imt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   /* 自由輸入的標籤與提示字只給讀屏軟體，畫面上省一行 */
   .sec-cols .ot-field>label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .sec-cols .ind-bar .fl{margin-bottom:4px}
@@ -634,12 +558,8 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
   .sb-keys{display:none}
   .btn-gen,.btn-clr,.btn-combo{margin-bottom:0;padding:0 4px;white-space:nowrap}
   .two-col{grid-template-columns:1fr}
-  .imt-grid{grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:560px){
-  .ti-top{grid-template-columns:auto 1fr}
-  .ti-row{grid-template-columns:1fr auto}
-  .ti-row .fg{grid-column:1 / -1;grid-row:2}
   .fs-switch{display:none}
   .pt-bar{grid-template-columns:1fr}
 }
@@ -704,6 +624,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .cfs-note{display:grid;gap:2px;margin-top:6px}
 .cfs-note label{font-size:calc(12.5px * var(--fs));color:var(--text-muted)}
 .cfs-note input,.cfs-note textarea{width:100%;box-sizing:border-box;font:inherit;font-size:calc(13px * var(--fs));line-height:1.4;padding:4px 8px;color:var(--text);background:var(--field);border:1px solid var(--border);border-radius:7px;resize:none}
+.us-nb{display:inline-block;font-style:normal}   /* 清單一段一段換行，數字與單位不拆開 */
 .cfs-note.in{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;margin-top:4px}
 .abd-h{align-items:center}
 .abd-h .cfs-note.in{flex:1;min-width:0;max-width:calc(230px * var(--fs));margin-top:0;font-weight:400}
@@ -711,8 +632,8 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .cfs-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .cfs-more{width:100%;margin-top:6px !important}
 .cfs-top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;height:max(204px,calc(190px * var(--fs)))}
-#cfs-map,#egd-map,#abd-map{min-height:0}
-#cfs-map svg,#egd-map svg,#abd-map svg{display:block;width:100%;height:100%}
+#cfs-map,#egd-map,#abd-map,#thy-map,#car-map{min-height:0}
+#cfs-map svg,#egd-map svg,#abd-map svg,#thy-map svg,#car-map svg{display:block;width:100%;height:100%}
 .cfs-seg{cursor:pointer;outline:none}
 .cfs-seg path{fill:none;stroke:var(--gut);stroke-width:52;stroke-linejoin:round}
 .cfs-seg:hover path,.cfs-seg:focus-visible path{stroke:var(--gut-hi)}
@@ -727,13 +648,13 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .cfs-pt.on circle{fill:var(--teal-strong)}
 .cfs-pt.on text{fill:var(--on-accent)}
 .cfs-side{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
-#cfs-list,#egd-list,#abd-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--border);border-radius:7px;background:var(--field)}
+#cfs-list,#egd-list,#abd-list,#thy-list,#car-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--border);border-radius:7px;background:var(--field)}
 .cfs-li{display:flex;border-bottom:1px solid var(--border)}
 .cfs-li button{font:inherit;font-size:calc(12.5px * var(--fs));line-height:1.35;color:var(--text);background:none;border:none;cursor:pointer;padding:5px 6px}
 .cfs-li button:first-child{flex:1;min-width:0;display:flex;gap:6px;text-align:left}
 .cfs-li.on{background:var(--teal-light)}
 .cfs-del{flex:none;color:var(--text-muted) !important}
-#cfs-ed.off .cfs-row,#egd-ed.off .cfs-row,#abd-ed.off .cfs-row{opacity:.6}
+#cfs-ed.off .cfs-row,#egd-ed.off .cfs-row,#abd-ed.off .cfs-row,#thy-ed.off .cfs-row,#car-ed.off .cfs-row{opacity:.6}
 .cfs-swap{display:grid}
 .cfs-swap>*{grid-area:1/1;min-width:0}
 .cfs-fo,.cfs-mg,#cfs-ed.ulcer .cfs-pn,#egd-ed.ulcer .cfs-pn,#egd-ed.mal .cfs-pn{visibility:hidden}
@@ -749,7 +670,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 @media (min-width:1440px){.cfs-pn .cfs-row+.cfs-row{grid-template-columns:auto minmax(0,1fr)}}
 @media (min-width:1280px) and (max-height:820px){.cfs-cols{--cfs-h:calc(22px * var(--fs));gap:6px}.cfs-col{gap:6px}.cfs-sec{padding:4px 10px}.cfs-chips{gap:3px 4px}.cfs-h{margin-bottom:1px}.cfs-note.in{margin-top:3px}.cfs-more{margin-top:4px !important}}
 @media (max-width:1279px){.cfs-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cfs-col:nth-child(3){grid-column:1 / -1;grid-row:1}}
-@media (max-width:760px){.cfs-cols{grid-template-columns:minmax(0,1fr)}.cfs-col:nth-child(3){grid-column:auto}.cfs-top{height:auto;grid-template-columns:minmax(0,1fr)}#cfs-map svg,#egd-map svg,#abd-map svg{height:auto}#cfs-list,#egd-list,#abd-list{height:calc(150px * var(--fs));flex:none}.cfs-notes{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.cfs-cols{grid-template-columns:minmax(0,1fr)}.cfs-col:nth-child(3){grid-column:auto}.cfs-top{height:auto;grid-template-columns:minmax(0,1fr)}#cfs-map svg,#egd-map svg,#abd-map svg,#thy-map svg,#car-map svg{height:auto}#cfs-list,#egd-list,#abd-list,#thy-list,#car-list{height:calc(150px * var(--fs));flex:none}.cfs-notes{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <nav class="topnav">
@@ -914,6 +835,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
       <div class="nav-item" onclick="thyScroll('gland')"><span>01</span> Thyroid Gland <div class="ndot ok" id="tnd-gland"></div></div>
       <div class="nav-item" onclick="thyScroll('nod')"><span>02</span> Nodule Scoring <div class="ndot ok" id="tnd-nod"></div></div>
       <div class="nav-item" onclick="thyScroll('lymph')"><span>03</span> Lymph Nodes <div class="ndot ok" id="tnd-lymph"></div></div>
+      <div class="nav-item" onclick="thyScroll('treco')"><span>04</span> Recommendation</div>
     </nav>
     <div class="sb-foot">
       <button class="btn-gen" id="thy-gbtn" onclick="thyGenerate()"><span id="thy-bi">↻</span><span id="thy-bt">重新產生報告</span></button>
@@ -929,91 +851,49 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
       <div class="pt-field"><label for="thy-doc">Physician</label><input type="text" id="thy-doc" value="林彥廷"></div>
       <div class="pt-bar-check"><input type="checkbox" id="thy-ptchk" onchange="ptBarToggle('thy')"><label for="thy-ptchk">帶入<br>報告</label></div>
     </div>
-    <div class="ind-bar" id="ind-bar-thy">
-      <div class="fl">Indication（可複選）</div>
-      <div class="ind-tags">
-        <span class="ind-tag" data-val="health examination" onclick="indTag(this)">Health exam 健檢</span>
-        <span class="ind-tag" data-val="thyroid nodule follow-up" onclick="indTag(this)">Nodule F/U</span>
-        <span class="ind-tag" data-val="thyroid function abnormality" onclick="indTag(this)">Thyroid function ↑↓</span>
-        <span class="ind-tag" data-val="neck mass evaluation" onclick="indTag(this)">Neck mass</span>
-        <span class="ind-tag" data-val="post-thyroidectomy follow-up" onclick="indTag(this)">Post-op F/U</span>
-        <span class="ind-tag" data-val="goiter evaluation" onclick="indTag(this)">Goiter eval</span>
-        <span class="ind-tag" data-val="suspected thyroiditis" onclick="indTag(this)">Thyroiditis</span>
-      </div>
-      <input class="ind-free" type="text" id="ind-free-thy" oninput="thyAutoPreview()">
-    </div>
-    <!-- THYROID GLAND -->
-    <div class="section open" id="tsec-gland">
-      <div class="sec-head" onclick="tSec('tsec-gland')"><span class="sec-num">01</span><span class="sec-title">Thyroid Gland <span class="sec-sub">甲狀腺</span></span><span class="sec-status normal" id="tst-gland">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="subsect"><div class="fl">Overall</div><div class="fg">
-          <span class="ftag sel-ok" data-val="thyroid gland normal in size and shape" data-lvl="ok" data-org="gland" data-group="thyroid-overall" onclick="tagEx(this,null,'thyroid-overall')">Normal</span>
-          <span class="ftag" data-val="thyroid gland enlarged (goiter)" data-lvl="warn" data-org="gland" data-group="thyroid-overall" onclick="tagEx(this,null,'thyroid-overall')">Goiter</span>
-          <span class="ftag" data-val="thyroid gland small (atrophy)" data-lvl="warn" data-org="gland" data-group="thyroid-overall" onclick="tagEx(this,null,'thyroid-overall')">Atrophy</span>
-          <span class="ftag" data-val="post-thyroidectomy — thyroid bed unremarkable" data-lvl="ok" data-org="gland" data-group="thyroid-overall" onclick="tagEx(this,null,'thyroid-overall')">Post-thyroidectomy</span>
-        </div></div>
-        <div class="subsect"><div class="fl">Echogenicity &amp; Texture</div><div class="fg">
-          <span class="ftag" data-val="normal echogenicity and homogeneous texture" data-lvl="ok" data-org="gland" onclick="tagNormal(this,null,'normal echogenicity and homogeneous texture')">Normal echo</span>
-          <span class="ftag" data-val="diffusely decreased echogenicity" data-lvl="warn" data-org="gland" onclick="tagMutex(this,null,'normal echogenicity and homogeneous texture')">Decreased echo</span>
-          <span class="ftag" data-val="heterogeneous echotexture" data-lvl="warn" data-org="gland" onclick="tagMutex(this,null,'normal echogenicity and homogeneous texture')">Heterogeneous</span>
-          <span class="ftag" data-val="diffuse heterogeneity with increased vascularity (Hashimoto's thyroiditis pattern)" data-lvl="warn" data-org="gland" data-group="thy-diffuse" onclick="tTagDiffuse(this)">Hashimoto pattern</span>
-          <span class="ftag" data-val="diffuse increased vascularity (Graves' disease pattern)" data-lvl="warn" data-org="gland" data-group="thy-diffuse" onclick="tTagDiffuse(this)">Graves' pattern</span>
-          <span class="ftag" id="ftag-thycyst-btn" data-val="" data-lvl="warn" onclick="toggleThyCystPanel()">Cystic lesion</span>
-          <div class="sub-panel warn" id="thycyst-panel" style="display:none">
-            <div id="thycyst-list"></div>
-            <button class="mini-btn" onclick="thyCystAdd()">+ Add lesion</button>
-          </div>
-        </div></div>
-        <div class="ot-field"><label for="tot-gland">Other findings</label><textarea id="tot-gland" oninput="thyAutoPreview()"></textarea></div>
-      </div>
-    </div>
-    <!-- NODULE SCORING -->
-    <div class="section open" id="tsec-nod">
-      <div class="sec-head" onclick="tSec('tsec-nod')"><span class="sec-num">02</span><span class="sec-title">Nodule Scoring <span class="sec-sub">結節 TI-RADS</span></span><span class="sec-status normal" id="tst-nod">NO NODULE</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="mb12 fg">
-          <span class="ftag sel-ok" id="t-nonod" onclick="tNoNod()">No thyroid nodule</span>
-          <span class="ftag" id="t-hasnod" onclick="tHasNod()">Nodule(s) present</span>
-        </div>
-        <div id="t-nod-ws" data-pop-trigger="t-hasnod" data-pop-wide style="display:none">
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap">
-            <div class="nodule-tabs" id="t-ntabs"></div>
-            <button class="btn-add-nod" onclick="tAddNod()">+ Add nodule</button>
-          </div>
-          <div id="t-npanels"></div>
-        </div>
-      </div>
-    </div>
-    <!-- LYMPH NODES -->
-    <div class="section open" id="tsec-lymph">
-      <div class="sec-head" onclick="tSec('tsec-lymph')"><span class="sec-num">03</span><span class="sec-title">Lymph Nodes <span class="sec-sub">頸部淋巴結</span></span><span class="sec-status normal" id="tst-lymph">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag sel-ok" data-val="no cervical lymphadenopathy" data-lvl="ok" data-org="lymph" onclick="tagNormal(this,null,'no cervical lymphadenopathy')">No lymphadenopathy</span>
-          <span class="ftag" data-val="reactive cervical lymph nodes" data-lvl="warn" data-org="lymph" onclick="tagMutex(this,null,'no cervical lymphadenopathy')">Reactive nodes</span>
-          <span class="ftag" data-val="enlarged cervical lymph nodes (short axis >10mm)" data-lvl="warn" data-org="lymph" onclick="tagMutex(this,null,'no cervical lymphadenopathy')">Enlarged nodes</span>
-          <span class="ftag" data-val="suspicious cervical lymph nodes (loss of fatty hilum, round shape)" data-lvl="danger" data-org="lymph" onclick="tagMutex(this,null,'no cervical lymphadenopathy')">Suspicious nodes</span>
-          <span class="ftag" data-val="lymph node calcification" data-lvl="danger" data-org="lymph" onclick="tagMutex(this,null,'no cervical lymphadenopathy')">Node calcification</span>
-          <span class="ftag" data-val="cystic changes in cervical lymph node" data-lvl="danger" data-org="lymph" onclick="tagMutex(this,null,'no cervical lymphadenopathy')">Cystic changes</span>
-        </div>
-        <div class="ot-field"><label for="tot-lymph">Other findings</label><textarea id="tot-lymph" oninput="thyAutoPreview()"></textarea></div>
-      </div>
-    </div>
-    <!-- RECOMMENDATION -->
-    <div class="section open" id="tsec-treco">
-      <div class="sec-head" onclick="tSec('tsec-treco')"><span class="sec-num">04</span><span class="sec-title">Recommendation <span class="sec-sub">建議</span></span><span class="sec-status" id="tst-treco">—</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag" data-val="Routine follow-up as clinically indicated." data-lvl="ok" data-group="thy-repeat-us" onclick="thyRecoTagEx(this,'thy-repeat-us')">Routine F/U</span>
-          <span class="ftag" data-val="Repeat thyroid ultrasound in 6 months for nodule surveillance." data-lvl="ok" data-group="thy-repeat-us" onclick="thyRecoTagEx(this,'thy-repeat-us')">Repeat US 6 months</span>
-          <span class="ftag" data-val="Repeat thyroid ultrasound in 12 months for nodule surveillance." data-lvl="ok" data-group="thy-repeat-us" onclick="thyRecoTagEx(this,'thy-repeat-us')">Repeat US 12 months</span>
-          <span class="ftag" data-val="FNA biopsy recommended per ACR TI-RADS guideline based on nodule size and category. Clinical correlation advised." data-lvl="warn" onclick="thyRecoTag(this)">FNA biopsy</span>
-          <span class="ftag" data-val="Transfer to hospital for further evaluation and management." data-lvl="danger" onclick="thyRecoTag(this)">Transfer to hospital</span>
-        </div>
-        <div class="ot-field"><label for="tot-treco">Free text</label><textarea id="tot-treco" oninput="thyAutoPreview()" rows="2"></textarea></div>
-      </div>
-    </div>
-    <div class="report-out" id="thy-rpt"><div class="rep-head"><span class="rep-title">THYROID ULTRASOUND REPORT (TI-RADS)</span><div class="rep-actions"><button class="btn-copy" onclick="copyRpt('thy-rtxt')" title="Ctrl＋Enter">複製</button><button class="btn-copy ghost" onclick="printRpt('thy-rtxt')">列印</button></div></div><div class="rep-edited"><span>報告已手動修改，點片語不會覆蓋你改的字。</span><button onclick="repRegen('thy')">改回片語版本</button></div><textarea class="rep-content" id="thy-rtxt" spellcheck="false"></textarea></div>
+    <div class="sec-flow cfs-flow"><div class="cfs-cols">
+<div class="cfs-col">
+<div class="section open cfs-sec" id="tsec-ind"><div class="cfs-h abd-h"><span>適應症</span><div class="cfs-note in"><label for="ind-free-thy">其他</label><textarea id="ind-free-thy" rows="1" oninput="thyAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-chips" data-ag="ind"></div>
+</div>
+</div>
+<div class="section open cfs-sec" id="tsec-gland"><div class="cfs-h abd-h"><span>腺體</span><div class="cfs-note in"><label for="tot-gland">其他</label><textarea id="tot-gland" rows="1" oninput="thyAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-row"><span class="cfs-lb">大小</span><div class="cfs-chips" data-ag="gland"></div></div>
+<div class="cfs-row"><span class="cfs-lb">回音</span><div class="cfs-chips" data-ag="echo"></div></div>
+</div>
+</div>
+</div>
+<div class="cfs-col">
+<div class="section open cfs-sec" id="tsec-lymph"><div class="cfs-h abd-h"><span>頸部淋巴結</span><div class="cfs-note in"><label for="tot-lymph">其他</label><textarea id="tot-lymph" rows="1" oninput="thyAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-chips" data-ag="lymph"></div>
+</div>
+</div>
+<div class="section open cfs-sec" id="tsec-treco"><div class="cfs-h abd-h"><span>建議 <span class="cfs-st" id="tst-treco"></span></span><div class="cfs-note in"><label for="tot-treco">其他</label><textarea id="tot-treco" rows="1" oninput="thyAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-row"><span class="cfs-lb">追蹤</span><div class="cfs-chips" data-ag="reco" data-only="fu m6 m12 ti"></div></div>
+<div class="cfs-row"><span class="cfs-lb">處置</span><div class="cfs-chips" data-ag="reco" data-only="fna ref"></div></div>
+</div>
+</div>
+</div>
+<div class="cfs-col">
+<div class="section open cfs-sec" id="tsec-nod"><div class="cfs-live cfs-top"><div id="thy-map"></div><div class="cfs-side"><div id="thy-list"></div></div></div></div>
+<div class="section open cfs-sec"><div class="cfs-live" id="thy-ed"><div class="cfs-h" id="thy-ed-t"></div>
+<div class="cfs-row"><span class="cfs-lb">種類</span><div class="cfs-chips"><div class="cfs-chips in" data-ag="l-kind"></div><div class="cfs-chips in" data-ag="l-multi"></div></div></div>
+<div class="cfs-row"><span class="cfs-lb">大小</span><div class="cfs-chips"><span class="cfs-num"><label for="thy-la">長</label><input type="text" inputmode="decimal" autocomplete="off" id="thy-la"><span>×</span></span><span class="cfs-num"><label for="thy-lb">寬</label><input type="text" inputmode="decimal" autocomplete="off" id="thy-lb"><span>×</span></span><span class="cfs-num"><label for="thy-lc">高</label><input type="text" inputmode="decimal" autocomplete="off" id="thy-lc"><span>cm</span></span></div></div>
+<div class="cfs-row"><span class="cfs-lb">組成</span><div class="cfs-chips" data-ag="l-composition"></div></div>
+<div class="cfs-row"><span class="cfs-lb">回音</span><div class="cfs-chips" data-ag="l-echogenicity"></div></div>
+<div class="cfs-row"><span class="cfs-lb">形狀</span><div class="cfs-chips" data-ag="l-shape"></div></div>
+<div class="cfs-row"><span class="cfs-lb">邊緣</span><div class="cfs-chips" data-ag="l-margin"></div></div>
+<div class="cfs-row"><span class="cfs-lb">鈣化</span><div class="cfs-chips" data-ag="l-foci"></div></div>
+<div class="cfs-row"><span class="cfs-lb">快速</span><div class="cfs-chips" data-ag="l-zero"></div></div>
+<div class="cfs-note in"><label for="thy-lnote">備註</label><input type="text" autocomplete="off" id="thy-lnote"></div>
+</div></div>
+</div>
+</div></div>
+    <div class="report-out vis" id="thy-rpt"><div class="rep-head"><span class="rep-title">THYROID ULTRASOUND REPORT (TI-RADS)</span><div class="rep-actions"><button class="btn-copy" onclick="copyRpt('thy-rtxt')" title="Ctrl＋Enter">複製</button><button class="btn-copy ghost" onclick="printRpt('thy-rtxt')">列印</button></div></div><div class="rep-edited"><span>報告已手動修改，點片語不會覆蓋你改的字。</span><button onclick="repRegen('thy')">改回片語版本</button></div><textarea class="rep-content" id="thy-rtxt" spellcheck="false"></textarea></div>
   </main>
 </div>
 </div>
@@ -1027,6 +907,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
       <div class="nav-item" onclick="carScroll('plaque')"><span>02</span> Plaque <div class="ndot ok" id="cnd-plaque"></div></div>
       <div class="nav-item" onclick="carScroll('flow')"><span>03</span> Flow &amp; Stenosis <div class="ndot ok" id="cnd-flow"></div></div>
       <div class="nav-item" onclick="carScroll('vert')"><span>04</span> Vertebral Arteries <div class="ndot ok" id="cnd-vert"></div></div>
+      <div class="nav-item" onclick="carScroll('creco2')"><span>05</span> Recommendation</div>
     </nav>
     <div class="sb-foot">
       <button class="btn-gen" id="car-gbtn" onclick="carGenerate()"><span id="car-bi">↻</span><span id="car-bt">重新產生報告</span></button>
@@ -1043,172 +924,63 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
       <div class="pt-bar-check"><input type="checkbox" id="car-ptchk" onchange="ptBarToggle('car')"><label for="car-ptchk">帶入<br>報告</label></div>
     </div>
 
-    <div class="ind-bar" id="ind-bar-car">
-      <div class="fl">Indication（可複選）</div>
-      <div class="ind-tags">
-        <span class="ind-tag" data-val="health examination" onclick="indTag(this)">Health exam 健檢</span>
-        <span class="ind-tag" data-val="cardiovascular risk assessment" onclick="indTag(this)">CV risk assessment</span>
-        <span class="ind-tag" data-val="hypertension follow-up" onclick="indTag(this)">Hypertension F/U</span>
-        <span class="ind-tag" data-val="diabetes mellitus follow-up" onclick="indTag(this)">DM F/U</span>
-        <span class="ind-tag" data-val="hyperlipidemia follow-up" onclick="indTag(this)">Hyperlipidemia F/U</span>
-        <span class="ind-tag" data-val="TIA/stroke workup" onclick="indTag(this)">TIA/Stroke workup</span>
-        <span class="ind-tag" data-val="dizziness evaluation" onclick="indTag(this)">Dizziness eval</span>
-        <span class="ind-tag" data-val="carotid bruit" onclick="indTag(this)">Carotid bruit</span>
-        <span class="ind-tag" data-val="post-stenting follow-up" onclick="indTag(this)">Post-stenting F/U</span>
-      </div>
-      <input class="ind-free" type="text" id="ind-free-car" oninput="carAutoPreview()">
-    </div>
-
-    <!-- IMT -->
-    <div class="section open" id="csec-imt">
-      <div class="sec-head" onclick="tSec('csec-imt')"><span class="sec-num">01</span><span class="sec-title">IMT Measurement <span class="sec-sub">內膜中層厚度</span></span><span class="sec-status normal" id="cst-imt">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <!-- IMT inputs -->
-        <div class="imt-grid">
-          <div class="imt-box">
-            <label for="imt-rcca">R-CCA IMT</label>
-            <div class="imt-input-wrap"><input inputmode="decimal" type="number" step="0.01" min="0" max="5" id="imt-rcca" oninput="imtUpdate()"><span class="imt-unit">mm</span></div>
-            <div class="imt-indicator" id="ind-rcca"></div>
-            <div class="imt-hint" id="hint-rcca"></div>
-          </div>
-          <div class="imt-box">
-            <label for="imt-lcca">L-CCA IMT</label>
-            <div class="imt-input-wrap"><input inputmode="decimal" type="number" step="0.01" min="0" max="5" id="imt-lcca" oninput="imtUpdate()"><span class="imt-unit">mm</span></div>
-            <div class="imt-indicator" id="ind-lcca"></div>
-            <div class="imt-hint" id="hint-lcca"></div>
-          </div>
-          <div class="imt-box">
-            <label for="imt-rica">R-ICA IMT</label>
-            <div class="imt-input-wrap"><input inputmode="decimal" type="number" step="0.01" min="0" max="5" id="imt-rica" oninput="imtUpdate()"><span class="imt-unit">mm</span></div>
-            <div class="imt-indicator" id="ind-rica"></div>
-            <div class="imt-hint" id="hint-rica"></div>
-          </div>
-          <div class="imt-box">
-            <label for="imt-lica">L-ICA IMT</label>
-            <div class="imt-input-wrap"><input inputmode="decimal" type="number" step="0.01" min="0" max="5" id="imt-lica" oninput="imtUpdate()"><span class="imt-unit">mm</span></div>
-            <div class="imt-indicator" id="ind-lica"></div>
-            <div class="imt-hint" id="hint-lica"></div>
-          </div>
-        </div>
-        <!-- Max IMT summary -->
-        <div class="imt-summary-bar" id="imt-summary" style="display:none">
-          <div>
-            <div class="imt-summary-val" id="imt-max-val">—</div>
-            <div class="imt-summary-label">Max IMT (mm)</div>
-          </div>
-          <div id="imt-risk-badge" class="imt-summary-badge"></div>
-        </div>
-        <!-- General IMT tags -->
-        <div class="fl">Overall IMT Assessment</div>
-        <div class="fg">
-          <span class="ftag sel-ok" data-val="IMT within normal limits bilaterally" data-lvl="ok" data-org="imt" onclick="tagNormal(this,'imt','IMT within normal limits bilaterally','(mildly increased|increased IMT|asymmetric IMT)')">Normal bilaterally</span>
-          <span class="ftag" data-val="mildly increased IMT (0.8–1.0mm)" data-lvl="warn" data-org="imt" data-group="imt-level" onclick="tagEx(this,'imt','imt-level','IMT within normal limits bilaterally')">Mildly increased</span>
-          <span class="ftag" data-val="increased IMT (&gt;1.0mm)" data-lvl="danger" data-org="imt" data-group="imt-level" onclick="tagEx(this,'imt','imt-level','IMT within normal limits bilaterally')">Increased (&gt;1.0mm)</span>
-          <span class="ftag" data-val="asymmetric IMT (right > left)" data-lvl="warn" data-org="imt" data-group="imt-side" onclick="tagEx(this,'imt','imt-side','IMT within normal limits bilaterally')">Asymmetric R&gt;L</span>
-          <span class="ftag" data-val="asymmetric IMT (left > right)" data-lvl="warn" data-org="imt" data-group="imt-side" onclick="tagEx(this,'imt','imt-side','IMT within normal limits bilaterally')">Asymmetric L&gt;R</span>
-        </div>
-        <div class="ot-field"><label for="cot-imt">Other notes</label><textarea id="cot-imt" oninput="carAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- PLAQUE -->
-    <div class="section open" id="csec-plaque">
-      <div class="sec-head" onclick="tSec('csec-plaque')"><span class="sec-num">02</span><span class="sec-title">Plaque <span class="sec-sub">斑塊</span></span><span class="sec-status normal" id="cst-plaque">NO PLAQUE</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="mb12 fg">
-          <span class="ftag sel-ok" id="c-noplaq" onclick="cNoPlaque()">No plaque identified</span>
-          <span class="ftag" id="c-hasplaq" onclick="cHasPlaque()">Plaque present</span>
-        </div>
-        <div id="c-plaq-ws" data-pop-trigger="c-hasplaq" data-pop-wide style="display:none">
-          <table class="plaque-table" id="plaq-tbl">
-            <thead><tr>
-              <th>Location</th><th>Side</th><th>Size (mm)</th><th>Echogenicity</th><th>Surface</th><th>Stenosis est.</th><th></th>
-            </tr></thead>
-            <tbody id="plaq-body"></tbody>
-          </table>
-          <button class="btn-row-add" onclick="addPlaqueRow()">+ Add plaque</button>
-          <div class="subsect" style="margin-top:12px">
-            <div class="fl">Plaque Characteristics</div>
-            <div class="fg">
-              <span class="ftag" data-val="soft (lipid-rich) plaque" data-lvl="danger" data-org="plaque" data-group="plaque-type" onclick="tagEx(this,'plaque','plaque-type')">Soft plaque</span>
-              <span class="ftag" data-val="calcified plaque" data-lvl="warn" data-org="plaque" data-group="plaque-type" onclick="tagEx(this,'plaque','plaque-type')">Calcified</span>
-              <span class="ftag" data-val="mixed echogenicity plaque" data-lvl="warn" data-org="plaque" onclick="tag(this,'plaque')">Mixed echo</span>
-              <span class="ftag" data-val="homogeneous echogenic (fibrous) plaque" data-lvl="warn" data-org="plaque" onclick="tag(this,'plaque')">Fibrous/Echogenic</span>
-              <span class="ftag" data-val="irregular (ulcerated) plaque surface" data-lvl="danger" data-org="plaque" data-group="plaque-surface" onclick="tagEx(this,'plaque','plaque-surface')">Ulcerated surface</span>
-              <span class="ftag" data-val="smooth plaque surface" data-lvl="warn" data-org="plaque" data-group="plaque-surface" onclick="tagEx(this,'plaque','plaque-surface')">Smooth surface</span>
-            </div>
-          </div>
-        </div>
-        <div class="ot-field"><label for="cot-plaque">Other notes</label><textarea id="cot-plaque" oninput="carAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- FLOW & STENOSIS -->
-    <div class="section open" id="csec-flow">
-      <div class="sec-head" onclick="tSec('csec-flow')"><span class="sec-num">03</span><span class="sec-title">Flow &amp; Stenosis <span class="sec-sub">血流與狹窄</span></span><span class="sec-status normal" id="cst-flow">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="two-col">
-          <div><div class="col-label">Right Side</div><div class="fg">
-            <span class="ftag" data-val="right carotid flow normal, no significant stenosis" data-lvl="ok" data-org="flow" onclick="tagNormal(this,'flow','right carotid flow normal, no significant stenosis','^right')">Normal flow</span>
-            <span class="ftag" data-val="right CCA mild stenosis (&lt;50%)" data-lvl="warn" data-org="flow" onclick="tagMutex(this,'flow','right carotid flow normal, no significant stenosis')">R-CCA &lt;50%</span>
-            <span class="ftag" data-val="right ICA mild stenosis (&lt;50%)" data-lvl="warn" data-org="flow" data-group="r-ica" onclick="tagEx(this,'flow','r-ica','right carotid flow normal, no significant stenosis')">R-ICA &lt;50%</span>
-            <span class="ftag" data-val="right ICA moderate stenosis (50–69%)" data-lvl="danger" data-org="flow" data-group="r-ica" onclick="tagEx(this,'flow','r-ica','right carotid flow normal, no significant stenosis')">R-ICA 50–69%</span>
-            <span class="ftag" data-val="right ICA severe stenosis (≥70%)" data-lvl="danger" data-org="flow" data-group="r-ica" onclick="tagEx(this,'flow','r-ica','right carotid flow normal, no significant stenosis')">R-ICA ≥70%</span>
-            <span class="ftag" data-val="right ICA near-occlusion" data-lvl="danger" data-org="flow" data-group="r-ica" onclick="tagEx(this,'flow','r-ica','right carotid flow normal, no significant stenosis')">R-ICA near-occlusion</span>
-          </div></div>
-          <div><div class="col-label">Left Side</div><div class="fg">
-            <span class="ftag" data-val="left carotid flow normal, no significant stenosis" data-lvl="ok" data-org="flow" onclick="tagNormal(this,'flow','left carotid flow normal, no significant stenosis','^left')">Normal flow</span>
-            <span class="ftag" data-val="left CCA mild stenosis (&lt;50%)" data-lvl="warn" data-org="flow" onclick="tagMutex(this,'flow','left carotid flow normal, no significant stenosis')">L-CCA &lt;50%</span>
-            <span class="ftag" data-val="left ICA mild stenosis (&lt;50%)" data-lvl="warn" data-org="flow" data-group="l-ica" onclick="tagEx(this,'flow','l-ica','left carotid flow normal, no significant stenosis')">L-ICA &lt;50%</span>
-            <span class="ftag" data-val="left ICA moderate stenosis (50–69%)" data-lvl="danger" data-org="flow" data-group="l-ica" onclick="tagEx(this,'flow','l-ica','left carotid flow normal, no significant stenosis')">L-ICA 50–69%</span>
-            <span class="ftag" data-val="left ICA severe stenosis (≥70%)" data-lvl="danger" data-org="flow" data-group="l-ica" onclick="tagEx(this,'flow','l-ica','left carotid flow normal, no significant stenosis')">L-ICA ≥70%</span>
-            <span class="ftag" data-val="left ICA near-occlusion" data-lvl="danger" data-org="flow" data-group="l-ica" onclick="tagEx(this,'flow','l-ica','left carotid flow normal, no significant stenosis')">L-ICA near-occlusion</span>
-          </div></div>
-        </div>
-        <div class="subsect" style="margin-top:10px"><div class="fl">Additional Flow Findings</div><div class="fg">
-          <span class="ftag" data-val="turbulent flow at carotid bifurcation" data-lvl="warn" data-org="flow" onclick="tag(this,'flow')">Turbulent flow</span>
-          <span class="ftag" data-val="elevated PSV (peak systolic velocity)" data-lvl="warn" data-org="flow" onclick="tag(this,'flow')">Elevated PSV</span>
-          <span class="ftag" data-val="dampened waveform" data-lvl="danger" data-org="flow" onclick="tag(this,'flow')">Dampened waveform</span>
-          <span class="ftag" data-val="reversed flow" data-lvl="danger" data-org="flow" onclick="tag(this,'flow')">Reversed flow</span>
-        </div></div>
-        <div class="ot-field"><label for="cot-flow">PSV / EDV values</label><textarea id="cot-flow" oninput="carAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- VERTEBRAL -->
-    <div class="section open" id="csec-vert">
-      <div class="sec-head" onclick="tSec('csec-vert')"><span class="sec-num">04</span><span class="sec-title">Vertebral Arteries <span class="sec-sub">椎動脈</span></span><span class="sec-status normal" id="cst-vert">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag" data-val="bilateral vertebral arteries normal flow" data-lvl="ok" data-org="vert" data-group="vert-normal" onclick="tagNormal(this,'vert','bilateral vertebral arteries normal flow','^(right vertebral|left vertebral)')">Bilateral normal</span>
-          <span class="ftag" data-val="right vertebral artery dominant" data-lvl="ok" data-org="vert" data-group="vert-normal" onclick="tagEx(this,'vert','vert-normal','bilateral vertebral arteries normal flow')">R dominant</span>
-          <span class="ftag" data-val="left vertebral artery dominant" data-lvl="ok" data-org="vert" data-group="vert-normal" onclick="tagEx(this,'vert','vert-normal','bilateral vertebral arteries normal flow')">L dominant</span>
-          <span class="ftag" data-val="right vertebral artery hypoplastic" data-lvl="warn" data-org="vert" onclick="tagMutex(this,'vert','bilateral vertebral arteries normal flow')">R hypoplastic</span>
-          <span class="ftag" data-val="left vertebral artery hypoplastic" data-lvl="warn" data-org="vert" onclick="tagMutex(this,'vert','bilateral vertebral arteries normal flow')">L hypoplastic</span>
-          <span class="ftag" data-val="right vertebral artery reversed flow (subclavian steal)" data-lvl="danger" data-org="vert" onclick="tagMutex(this,'vert','bilateral vertebral arteries normal flow')">R reversed (steal)</span>
-          <span class="ftag" data-val="left vertebral artery reversed flow (subclavian steal)" data-lvl="danger" data-org="vert" onclick="tagMutex(this,'vert','bilateral vertebral arteries normal flow')">L reversed (steal)</span>
-          <span class="ftag" data-val="right vertebral artery not visualized" data-lvl="warn" data-org="vert" onclick="tagMutex(this,'vert','bilateral vertebral arteries normal flow')">R not visualized</span>
-          <span class="ftag" data-val="left vertebral artery not visualized" data-lvl="warn" data-org="vert" onclick="tagMutex(this,'vert','bilateral vertebral arteries normal flow')">L not visualized</span>
-        </div>
-        <div class="ot-field"><label for="cot-vert">Other notes</label><textarea id="cot-vert" oninput="carAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- RECOMMENDATION -->
-    <div class="section open" id="csec-creco2">
-      <div class="sec-head" onclick="tSec('csec-creco2')"><span class="sec-num">05</span><span class="sec-title">Recommendation <span class="sec-sub">建議</span></span><span class="sec-status" id="cst-creco2">—</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag" data-val="Continue cardiovascular risk factor management. Repeat carotid ultrasound in 1–3 years as clinically indicated." data-lvl="ok" data-group="car-fu" onclick="carRecoTagEx(this,'car-fu')">Routine F/U</span>
-          <span class="ftag" data-val="Repeat carotid ultrasound in 6 months for plaque surveillance." data-lvl="warn" data-group="car-fu" onclick="carRecoTagEx(this,'car-fu')">Repeat US 6 months</span>
-          <span class="ftag" data-val="Repeat carotid ultrasound in 12 months for surveillance." data-lvl="ok" data-group="car-fu" onclick="carRecoTagEx(this,'car-fu')">Repeat US 12 months</span>
-          <span class="ftag" data-val="Cardiovascular risk factor modification recommended (lipid management, blood pressure control, lifestyle modification)." data-lvl="ok" onclick="carRecoTag(this)">CV risk modification</span>
-          <span class="ftag" data-val="Transfer to hospital for further evaluation and management." data-lvl="danger" onclick="carRecoTag(this)">Transfer to hospital</span>
-        </div>
-        <div class="ot-field"><label for="cot-creco2">Free text</label><textarea id="cot-creco2" oninput="carAutoPreview()" rows="2"></textarea></div>
-      </div>
-    </div>
-    <div class="report-out" id="car-rpt"><div class="rep-head"><span class="rep-title">CAROTID ULTRASOUND REPORT</span><div class="rep-actions"><button class="btn-copy" onclick="copyRpt('car-rtxt')" title="Ctrl＋Enter">複製</button><button class="btn-copy ghost" onclick="printRpt('car-rtxt')">列印</button></div></div><div class="rep-edited"><span>報告已手動修改，點片語不會覆蓋你改的字。</span><button onclick="repRegen('car')">改回片語版本</button></div><textarea class="rep-content" id="car-rtxt" spellcheck="false"></textarea></div>
+    <div class="sec-flow cfs-flow"><div class="cfs-cols">
+<div class="cfs-col">
+<div class="section open cfs-sec" id="csec-ind"><div class="cfs-h abd-h"><span>適應症</span><div class="cfs-note in"><label for="ind-free-car">其他</label><textarea id="ind-free-car" rows="1" oninput="carAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-chips" data-ag="ind"></div>
+</div>
+</div>
+<div class="section open cfs-sec" id="csec-imt"><div class="cfs-h abd-h"><span>內膜中層厚度 IMT</span><div class="cfs-note in"><label for="cot-imt">其他</label><textarea id="cot-imt" rows="1" oninput="carAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-row"><span class="cfs-lb">CCA</span><div class="cfs-chips"><span class="cfs-num"><label for="imt-rcca">右</label><input type="text" inputmode="decimal" autocomplete="off" id="imt-rcca"><span>mm</span></span><span class="cfs-num"><label for="imt-lcca">左</label><input type="text" inputmode="decimal" autocomplete="off" id="imt-lcca"><span>mm</span></span></div></div>
+<div class="cfs-row"><span class="cfs-lb">ICA</span><div class="cfs-chips"><span class="cfs-num"><label for="imt-rica">右</label><input type="text" inputmode="decimal" autocomplete="off" id="imt-rica"><span>mm</span></span><span class="cfs-num"><label for="imt-lica">左</label><input type="text" inputmode="decimal" autocomplete="off" id="imt-lica"><span>mm</span></span></div></div>
+<div class="cfs-row"><span class="cfs-lb">判讀</span><div class="cfs-chips" data-ag="imt"></div></div>
+<div class="cfs-row"><span class="cfs-lb">不對稱</span><div class="cfs-chips" data-ag="asym"></div></div>
+</div>
+</div>
+<div class="section open cfs-sec" id="csec-creco2"><div class="cfs-h abd-h"><span>建議 <span class="cfs-st" id="cst-creco2"></span></span><div class="cfs-note in"><label for="cot-creco2">其他</label><textarea id="cot-creco2" rows="1" oninput="carAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-row"><span class="cfs-lb">追蹤</span><div class="cfs-chips" data-ag="reco" data-only="y13 m6 m12"></div></div>
+<div class="cfs-row"><span class="cfs-lb">處置</span><div class="cfs-chips" data-ag="reco" data-skip="y13 m6 m12"></div></div>
+</div>
+</div>
+</div>
+<div class="cfs-col">
+<div class="section open cfs-sec" id="csec-flow"><div class="cfs-h abd-h"><span>血流與狹窄</span><div class="cfs-note in"><label for="cot-flow">其他</label><textarea id="cot-flow" rows="1" oninput="carAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-row"><span class="cfs-lb">一鍵</span><div class="cfs-chips" data-ag="both"></div></div>
+<div class="cfs-row"><span class="cfs-lb">右側</span><div class="cfs-chips" data-ag="flowR" data-only="ok cca"></div></div>
+<div class="cfs-row"><span class="cfs-lb">右 ICA</span><div class="cfs-chips" data-ag="flowR" data-skip="ok cca" role="group" aria-label="右側 ICA 狹窄"></div></div>
+<div class="cfs-row"><span class="cfs-lb">左側</span><div class="cfs-chips" data-ag="flowL" data-only="ok cca"></div></div>
+<div class="cfs-row"><span class="cfs-lb">左 ICA</span><div class="cfs-chips" data-ag="flowL" data-skip="ok cca" role="group" aria-label="左側 ICA 狹窄"></div></div>
+<div class="cfs-row"><span class="cfs-lb">其他</span><div class="cfs-chips" data-ag="flow"></div></div>
+<div class="cfs-row"><span class="cfs-lb">ICA PSV</span><div class="cfs-chips"><span class="cfs-num"><label for="car-rpsv">右</label><input type="text" inputmode="decimal" autocomplete="off" id="car-rpsv"></span><span class="cfs-num"><label for="car-lpsv">左</label><input type="text" inputmode="decimal" autocomplete="off" id="car-lpsv"><span>cm/s</span></span></div></div>
+<div class="cfs-row"><span class="cfs-lb">ICA EDV</span><div class="cfs-chips"><span class="cfs-num"><label for="car-redv">右</label><input type="text" inputmode="decimal" autocomplete="off" id="car-redv"></span><span class="cfs-num"><label for="car-ledv">左</label><input type="text" inputmode="decimal" autocomplete="off" id="car-ledv"><span>cm/s</span></span></div></div>
+<div class="cfs-row"><span class="cfs-lb">CCA PSV</span><div class="cfs-chips"><span class="cfs-num"><label for="car-rcca">右</label><input type="text" inputmode="decimal" autocomplete="off" id="car-rcca"></span><span class="cfs-num"><label for="car-lcca">左</label><input type="text" inputmode="decimal" autocomplete="off" id="car-lcca"><span>cm/s</span></span></div></div>
+</div>
+</div>
+<div class="section open cfs-sec" id="csec-vert"><div class="cfs-h abd-h"><span>椎動脈</span><div class="cfs-note in"><label for="cot-vert">其他</label><textarea id="cot-vert" rows="1" oninput="carAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-row"><span class="cfs-lb">正常</span><div class="cfs-chips" data-ag="vert" data-only="ok"></div></div>
+<div class="cfs-row"><span class="cfs-lb">右側</span><div class="cfs-chips" data-ag="vert" data-only="rdom rhypo rrev rno"></div></div>
+<div class="cfs-row"><span class="cfs-lb">左側</span><div class="cfs-chips" data-ag="vert" data-only="ldom lhypo lrev lno"></div></div>
+</div>
+</div>
+</div>
+<div class="cfs-col">
+<div class="section open cfs-sec" id="csec-plaque"><div class="cfs-live cfs-top"><div id="car-map"></div><div class="cfs-side"><div id="car-list"></div></div></div></div>
+<div class="section open cfs-sec"><div class="cfs-live" id="car-ed"><div class="cfs-h" id="car-ed-t"></div>
+<div class="cfs-row"><span class="cfs-lb">大小</span><div class="cfs-chips"><span class="cfs-num"><label for="car-la">厚度</label><input type="text" inputmode="decimal" autocomplete="off" id="car-la"><span>mm</span></span></div></div>
+<div class="cfs-row"><span class="cfs-lb">狹窄</span><div class="cfs-chips" data-ag="l-sten"></div></div>
+<div class="cfs-row"><span class="cfs-lb">回音</span><div class="cfs-chips" data-ag="l-echo"></div></div>
+<div class="cfs-row"><span class="cfs-lb">表面</span><div class="cfs-chips" data-ag="l-surface"></div></div>
+<div class="cfs-note in"><label for="car-lnote">備註</label><input type="text" autocomplete="off" id="car-lnote"></div>
+</div></div>
+<div class="section open cfs-sec"><div class="cfs-h abd-h"><span>斑塊補充</span><div class="cfs-note in"><label for="cot-plaque">其他</label><textarea id="cot-plaque" rows="1" oninput="carAutoPreview()"></textarea></div></div></div>
+</div>
+</div></div>
+    <div class="report-out vis" id="car-rpt"><div class="rep-head"><span class="rep-title">CAROTID ULTRASOUND REPORT</span><div class="rep-actions"><button class="btn-copy" onclick="copyRpt('car-rtxt')" title="Ctrl＋Enter">複製</button><button class="btn-copy ghost" onclick="printRpt('car-rtxt')">列印</button></div></div><div class="rep-edited"><span>報告已手動修改，點片語不會覆蓋你改的字。</span><button onclick="repRegen('car')">改回片語版本</button></div><textarea class="rep-content" id="car-rtxt" spellcheck="false"></textarea></div>
   </main>
 </div>
 </div>

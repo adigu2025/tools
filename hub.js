@@ -184,7 +184,7 @@ async function mountDrlin(){
   try{
     await mountView(host, BASE + 'drlin/view.html', {
       onRoot: root=>{ RD = root; RB = root.getElementById('r-body'); },
-      scripts: [BASE + 'drlin/cfs.js', BASE + 'drlin/egd.js', BASE + 'drlin/abd.js', BASE + 'drlin/app.js']
+      scripts: [BASE + 'drlin/cfs.js', BASE + 'drlin/egd.js', BASE + 'drlin/abd.js', BASE + 'drlin/us.js', BASE + 'drlin/thy.js', BASE + 'drlin/car.js', BASE + 'drlin/app.js']
     });
   }catch(err){ mountFailed(host, 'Dr. Lin', err); return; }
   host.classList.remove('loading');

@@ -24,16 +24,6 @@ function clearPatientBar(prefix){
   var chk=RD.getElementById(prefix+'-ptchk');
   if(chk && chk.checked){chk.checked=false; ptBarToggle(prefix);}
 }
-function indTag(el){
-  el.classList.toggle('sel');
-  var fn=COMBO_PREVIEW[phPage(el).id.slice(5)];
-  if(fn) window[fn]();
-}
-function getIndication(prefix){
-  const tags=[...RD.querySelectorAll(`#ind-bar-${prefix} .ind-tag.sel`)].map(t=>t.dataset.val);
-  const free=RD.getElementById(`ind-free-${prefix}`)?.value.trim()||'';
-  return [...tags,...(free?[free]:[])].join('; ');
-}
 var currentTool='cover';
 function showPage(id){
   var cp=RD.getElementById('combo-pop'); if(cp&&!cp.hidden){ cp.hidden=true; RD.querySelectorAll('.btn-combo').forEach(function(b){ b.setAttribute('aria-expanded','false'); }); }
@@ -53,121 +43,7 @@ function rdHome(){ if(currentTool==='cover') openCover(); else showCover(); }
 function showTool(id){showPage(id)}
 function tSec(id){RD.getElementById(id).classList.toggle('open')}
 
-var thyRecoSel = [];
-var carRecoSel = [];
-
-function _recoTag(el, arr, stId, previewFn) {
-  var v=el.dataset.val, lv=el.dataset.lvl||'ok', idx=arr.indexOf(v);
-  if(idx>-1){arr.splice(idx,1);el.classList.remove('sel-ok','sel-warn','sel-danger');}
-  else{arr.push(v);el.classList.add('sel-'+lv);}
-  var st=RD.getElementById(stId);
-  if(st){st.textContent=arr.length?'SET':'—';st.className='sec-status'+(arr.length?' normal':'');}
-  previewFn();
-}
-/* ── 共用片語引擎 ─────────────────────────────────────────────
-   腹超、甲狀腺、頸動脈、胃鏡、大腸鏡的片語按鈕共用三個函式：
-     tag(el, 段落)                    點一下選、再點取消
-     tagEx(el, 段落, 群組[, 正常值])   同一個 data-group 只能選一個；有給正常值就順便取消它
-     tagMutex(el, 段落, 正常值)        選了異常就取消同段的「正常」
-   工具由按鈕所在頁面判斷；段落給 null 時讀按鈕的 data-org（甲狀腺）。
-   各工具只差在狀態存在哪裡，寫在下面的 PH 轉接表。 */
-var SEL_CLS=['sel-ok','sel-warn','sel-danger'];
-function isSel(el){ return !!el && SEL_CLS.some(function(c){ return el.classList.contains(c); }); }
-// 存成 {片語: 等級}
-function phMap(get,upd,prev,more){ return Object.assign({
-  lvl:function(el){ return el.dataset.lvl; },
-  on:function(el){ return isSel(el); },
-  add:function(g,v,l){ get()[g][v]=l; },
-  del:function(g,v){ delete get()[g][v]; },
-  // 清掉同段除了 keep 以外的片語；有 re 時只清符合的
-  clearExcept:function(pg,g,keep,re){
-    Object.keys(get()[g]).forEach(function(v){
-      if(v===keep||(re&&!re.test(v))) return;
-      delete get()[g][v];
-      pg.querySelectorAll('.ftag[data-val="'+v+'"]').forEach(clrCls);
-    });
-  },
-  done:function(g){ upd(g); prev(); }
-},more||{}); }
-// 存成陣列；胃鏡另外記片語的顯示文字
-function phArr(get,text,upd,prev,sec,more){ return Object.assign({
-  lvl:function(el){ return el.dataset.lvl||'ok'; },
-  on:function(el,g){ return get()[g].indexOf(el.dataset.val)>-1; },
-  add:function(g,v,l,el){ get()[g].push(v); if(text) text()[g][v]=el.dataset.label||el.innerText.trim(); },
-  del:function(g,v){ var a=get()[g],i=a.indexOf(v); if(i>-1){ a.splice(i,1); if(text) delete text()[g][v]; } },
-  clearExcept:function(pg,g,keep){
-    var a=get()[g];
-    for(var i=a.length-1;i>=0;i--) if(a[i]!==keep){ if(text) delete text()[g][a[i]]; a.splice(i,1); }
-    pg.querySelectorAll('[data-grp="'+g+'"], #'+sec+g+' .ftag').forEach(function(e){ if(e.dataset.val!==keep) clrCls(e); });
-  },
-  done:function(g){ upd(g); prev(); }
-},more||{}); }
-var PH={
-  thy:phMap(function(){return tS;},function(g){tUpdSt(g);},function(){thyAutoPreview();},{
-    // 甲狀腺選正常：關閉囊腫面板
-    onNormal:function(g){
-      if(g!=='gland'||!thyCystItems||!thyCystItems.length) return;
-      thyCystItems=[]; delete tS.gland['__THYCYST__'];
-      var p=gEl('thycyst-panel'); if(p) p.style.display='none';
-      clrCls(gEl('ftag-thycyst-btn')); var li=gEl('thycyst-list'); if(li) li.innerHTML='';
-    }}),
-  car:phMap(function(){return cS;},function(g){cUpdSt(g);},function(){carAutoPreview();},{
-    // 有 prefix 時（IMT、ICA 狹窄），同一組互斥片語的外觀也一起清掉
-    onNormal:function(g,normalVal,re){
-      if(re) RD.querySelectorAll('#page-car .ftag[data-group]').forEach(function(e){ if(re.test(e.dataset.val||'')) clrCls(e); });
-    }})
-};
 function phPage(el){ return el.closest('.page'); }
-/* tagNormal(el, 段落, 正常值[, prefix])：選「正常」時先清掉同段的異常與細項面板再選；
-   prefix 是正規式字串，只清掉符合的異常（例如同一段裡只清 IMT 相關）。已選時再點就是取消。 */
-function tagNormal(el,g,normalVal,prefix){
-  var pg=phPage(el), S=PH[pg.id.slice(5)]; g=g||el.dataset.org;
-  if(isSel(el)){ tag(el,g); return; }
-  if(S.guard && !S.guard(el,g)) return;
-  var re=prefix?new RegExp(prefix,'i'):null;
-  S.clearExcept(pg,g,normalVal,re);
-  if(S.onNormal) S.onNormal(g,normalVal,re);
-  tag(el,g);
-}
-function tag(el,g){
-  var S=PH[phPage(el).id.slice(5)], v=el.dataset.val; g=g||el.dataset.org;
-  if(S.on(el,g)){ clrCls(el); S.del(g,v); }
-  else { var l=S.lvl(el); el.classList.add('sel-'+l); S.add(g,v,l,el); }
-  S.done(g);
-}
-function tagEx(el,g,group,normalVal){
-  var pg=phPage(el), S=PH[pg.id.slice(5)], was=isSel(el); g=g||el.dataset.org;
-  pg.querySelectorAll('[data-group="'+group+'"]').forEach(function(e){ clrCls(e); S.del(g,e.dataset.val); });
-  if(!was){
-    var l=S.lvl(el); el.classList.add('sel-'+l); S.add(g,el.dataset.val,l,el);
-    if(normalVal){ pg.querySelectorAll('.ftag[data-val="'+normalVal+'"]').forEach(clrCls); S.del(g,normalVal); }
-  }
-  if(S.afterEx) S.afterEx(el,group);
-  S.done(g);
-}
-function tagMutex(el,g,normalVal){
-  var pg=phPage(el), S=PH[pg.id.slice(5)]; g=g||el.dataset.org;
-  if(S.guard && !S.guard(el,g)) return;
-  tag(el,g);
-  if(!isSel(el)) return;
-  [normalVal].concat((S.alsoNormal||{})[g]||[]).forEach(function(v){
-    pg.querySelectorAll('.ftag[data-val="'+v+'"]').forEach(clrCls); S.del(g,v);
-  });
-  S.done(g);
-}
-
-function _recoTagEx(el,group,arr,pageId,previewFn){
-  var wasOn=isSel(el);
-  RD.querySelectorAll('#'+pageId+' .ftag[data-group="'+group+'"]').forEach(function(e){
-    clrCls(e);var i=arr.indexOf(e.dataset.val);if(i>-1)arr.splice(i,1);
-  });
-  if(!wasOn){el.classList.add('sel-'+el.dataset.lvl);arr.push(el.dataset.val);}
-  previewFn();
-}
-function thyRecoTag(el){_recoTag(el,thyRecoSel,'tst-treco',thyAutoPreview);}
-function thyRecoTagEx(el,group){_recoTagEx(el,group,thyRecoSel,'page-thy',thyAutoPreview);}
-function carRecoTag(el){_recoTag(el,carRecoSel,'cst-creco2',carAutoPreview);}
-function carRecoTagEx(el,group){_recoTagEx(el,group,carRecoSel,'page-car',carAutoPreview);}
 
 function ensureDot(s){s=(s||'').trim();return s&&!/[.!?]$/.test(s)?s+'.':s;}
 /* 片語以分號串接時，前面各段結尾的句點拿掉，避免出現「insufflation.; stomach」 */
@@ -175,8 +51,6 @@ function joinSemi(parts){return parts.map(function(x,i){return i<parts.length-1?
 
 /* 自由輸入的換行改成分號。報告是依行首標籤拆段的，留著換行會讓第二行以後消失或跑到別段。 */
 function oneLine(s){return joinSemi(String(s||'').split(/\r?\n/).map(function(x){return x.trim().replace(/;+$/,'');}).filter(Boolean));}
-/* 尺寸只填數字時補上欄位標示的單位；自己寫了單位或文字就照原文 */
-function withUnit(s,u){s=oneLine(s);return /^[\d.\s×x*~-]+$/i.test(s)&&/\d/.test(s)?s+' '+u:s;}
 /* 自由輸入寫的是正常描述（normal…、no…、unremarkable…），不列進 IMPRESSION */
 function isNormalText(s){return /^\s*(no\b|normal|unremarkable|intact|grossly normal|within normal|z-line (regular|at normal)|(terminal ileum|z-line|cardia|mucosa)?\s*(is |was |are )?(normal|unremarkable|intact)\b)/i.test(s)&&!/\b(but|except|however|with)\b/i.test(s);}
 /* 建議欄：每一行各自成句 */
@@ -185,693 +59,13 @@ function escHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/<
 /* 當地日期 yyyy-mm-dd。toISOString() 是 UTC，台灣早上 8 點以前會變成前一天。 */
 function localToday(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 
-function localThyReport(n, d, doc, indication, findings) {
-  var gland = '', nodules = '', lymph = '';
-  var inNod = false;
-  var nodLines = [];
-  findings.split('\n').forEach(function(line){
-    if(line.startsWith('Thyroid gland:')) { gland = line.replace('Thyroid gland:','').trim(); inNod=false; }
-    else if(line.startsWith('Nodules:')) { inNod=true; }
-    else if(line.startsWith('Lymph nodes:')) { lymph = line.replace('Lymph nodes:','').trim(); inNod=false; }
-    else if(inNod && line.trim()) { nodLines.push(line.trim()); }
-  });
-  nodules = nodLines.join('\n') || 'No thyroid nodule identified.';
-
-  var hasNod = nodLines.length > 0 && !/no thyroid nodule/i.test(nodLines[0]);
-  var impression, reco;
-  function ensurePeriod(s){ s=s.trim(); return (/[.!?]$/.test(s)?s:s+'.'); }
-
-  var thyImpItems = [];
-
-  // Gland findings (always include if abnormal)
-  if(gland && !/^thyroid gland normal in size and shape$/i.test(gland.trim())) {
-    var glandParts = gland.split(';').map(function(p){return p.trim();})
-      .filter(function(p){ return p && !/thyroid gland normal in size and shape$/i.test(p) && !/^One cystic lesion within the thyroid gland/i.test(p); });
-    if(glandParts.length) {
-      var glandStr = glandParts.join('; ');
-      glandStr = glandStr.charAt(0).toUpperCase() + glandStr.slice(1);
-      thyImpItems.push(ensurePeriod(glandStr));
-    }
-  }
-  // Thyroid cystic lesion impression (singular/plural)
-  if(thyCystItems.length>0){
-    thyImpItems.push(thyCystItems.length>1?'Thyroid cystic lesions':'Thyroid cystic lesion');
-  }
-
-  // Nodule findings
-  if(!hasNod){
-    thyImpItems.push('No thyroid nodule identified.');
-  } else {
-    var trMatches = nodLines.map(function(l){ var m=l.match(/TR(\d)/); return m?'TR'+m[1]:null; }).filter(Boolean);
-    var highestTR = trMatches.sort().reverse()[0];
-    thyImpItems.push('Thyroid nodule(s) identified.' + (highestTR ? ' Highest ACR TI-RADS category: ' + highestTR + '.' : ''));
-  }
-
-  // Lymph nodes (always include if abnormal)
-  if(lymph && !/^no cervical lymphadenopathy$/i.test(lymph.trim())) {
-    var lymphParts = lymph.split(';').map(function(p){return p.trim();})
-      .filter(function(p){ return p && !/^no cervical lymphadenopathy$/i.test(p); });
-    if(lymphParts.length) thyImpItems.push(ensurePeriod(lymphParts.join('; ')));
-  }
-
-  if(!thyImpItems.length) thyImpItems.push('No significant abnormality detected.');
-  impression = thyImpItems.map(function(s){ var t=s.trim().replace(/[.!?]+$/,''); return t.charAt(0).toUpperCase()+t.slice(1); }).join('. ')+'.';
-
-  var recoFreeThy = (RD.getElementById('tot-treco')||{value:''}).value.trim();
-  var recoPartsThy = tNods.map(tiAdvice).filter(Boolean).concat(thyRecoSel);
-  if(recoFreeThy) recoPartsThy.push(recoFreeThy);
-  reco = recoPartsThy.length
-    ? recoPartsThy.map(function(s){return ensureDot(s);}).join(' ')
-    : '';
-
-  var headerPartsT = [];
-  if(n && n !== '—') headerPartsT.push('Patient: ' + n);
-  if(d && d !== '—') headerPartsT.push('Date: ' + d);
-  if(doc && doc !== '—') headerPartsT.push('Physician: ' + doc);
-  var headerT = headerPartsT.join('  ');
-
-  var lines = ['THYROID ULTRASOUND REPORT'];
-  if(headerT) lines.push(headerT);
-  if(indication) lines.push('Indication: ' + indication);
-  lines.push('');
-  lines.push('FINDINGS:');
-  var findIdx = 1;
-  lines.push(findIdx++ + '. THYROID GLAND: ' + ensureDot(gland || 'Normal size.'));
-  lines.push(findIdx++ + '. THYROID NODULES: ' + ensureDot(nodules));
-  if(lymph) lines.push(findIdx++ + '. CERVICAL LYMPH NODES: ' + ensureDot(lymph));
-  lines.push('');
-  lines.push('IMPRESSION:');
-  lines.push(impression);
-  if(reco){
-    lines.push('');
-    lines.push('RECOMMENDATION:');
-    lines.push(reco);
-  }
-  return lines.join('\n');
-}
-
-function localCarReport(n, d, doc, indication, findings) {
-  var imt='', plaque='', flow='', vert='';
-  var section = '';
-  findings.split('\n').forEach(function(line){
-    if(line.startsWith('IMT:')) { section='imt'; imt=line.replace('IMT:','').trim(); }
-    else if(line.startsWith('Plaque:')) { section='plaque'; plaque=line.replace('Plaque:','').trim(); }
-    else if(line.startsWith('Flow')) { section='flow'; flow=line.replace(/Flow[^:]*:/,'').trim(); }
-    else if(line.startsWith('Vertebral')) { section='vert'; vert=line.replace(/Vertebral[^:]*:/,'').trim(); }
-    else if(line.trim()){
-      if(section==='imt') imt += (imt?' ':'') + line.trim();
-      else if(section==='plaque') plaque += (plaque?'\n':'') + line.trim();
-      else if(section==='flow') flow += (flow?' ':'') + line.trim();
-      else if(section==='vert') vert += (vert?' ':'') + line.trim();
-    }
-  });
-
-  var hasPlaque = plaque && !/no plaque/i.test(plaque);
-  // IMT 等級看片語；數值換級時 imtUpdate 會自動換片語
-  var imtRisk = /(^|; )increased IMT|high risk/i.test(imt) ? 'high'
-              : /borderline|mildly increased/i.test(imt) ? 'borderline' : 'normal';
-  // 狹窄程度取斑塊表格與血流段較重的一個；兩邊都沒寫就不下百分比
-  var stenText = plaque + '\n' + flow;
-  var stenosis = /≥70%|near-occlusion/i.test(stenText) ? 'severe'
-               : /50[-–]69%/.test(stenText) ? 'moderate' : /<50%/.test(stenText) ? 'mild' : '';
-
-  var impression = [];
-  if(imtRisk==='high') impression.push('Increased carotid IMT indicating significant subclinical atherosclerosis and elevated cardiovascular risk.');
-  else if(imtRisk==='borderline') impression.push('Borderline carotid IMT (0.8–1.0 mm). Intermediate cardiovascular risk.');
-  else impression.push('Carotid IMT within normal limits bilaterally.');
-  if(hasPlaque){
-    if(stenosis==='severe') impression.push('Atherosclerotic plaque with severe stenosis (≥70%) identified. Urgent vascular surgery consultation recommended.');
-    else if(stenosis==='moderate') impression.push('Atherosclerotic plaque with moderate stenosis (50–69%) identified. Vascular consultation recommended.');
-    else impression.push(stenosis==='mild' ? 'Atherosclerotic plaque identified with less than 50% stenosis.' : 'Atherosclerotic plaque identified.');
-  } else {
-    impression.push('No significant carotid plaque identified.');
-  }
-  if(flow) {
-    flow.split(';').map(function(p){return p.trim();})
-      .filter(function(p){ return p && !/^right carotid flow normal|^left carotid flow normal/i.test(p); })
-      // 只是量測值（PSV 82 cm/s）留在 FINDINGS，不當成異常
-      .filter(function(p){ return !(/\d/.test(p) && /\b(PSV|EDV|RI|PI)\b|cm\/s/i.test(p)) || /steno|occlu|elevat|increas|revers|abnormal|dampen|turbul/i.test(p); })
-      .forEach(function(p){ impression.push('Flow abnormality: ' + p + '.'); });
-  }
-  if(vert) {
-    vert.split(';').map(function(p){return p.trim();})
-      .filter(function(p){ return p && !/bilateral vertebral arteries normal|^normal/i.test(p); })
-      .forEach(function(p){ impression.push('Vertebral artery: ' + p + '.'); });
-  }
-
-  var recoFreeCar = (RD.getElementById('cot-creco2')||{value:''}).value.trim();
-  var recoPartsCar = carRecoSel.slice();
-  if(recoFreeCar) recoPartsCar.push(recoFreeCar);
-  var reco = recoPartsCar.length
-    ? recoPartsCar.map(function(s){return ensureDot(s);}).join(' ')
-    : '';
-
-  var headerPartsC = [];
-  if(n && n !== '—') headerPartsC.push('Patient: ' + n);
-  if(d && d !== '—') headerPartsC.push('Date: ' + d);
-  if(doc && doc !== '—') headerPartsC.push('Physician: ' + doc);
-  var headerC = headerPartsC.join('  ');
-
-  function dotLines(s){return (s||'').split('\n').map(ensureDot).join('\n');}
-
-  var lines = ['CAROTID ULTRASOUND REPORT'];
-  if(headerC) lines.push(headerC);
-  if(indication) lines.push('Indication: ' + indication);
-  lines.push('');
-  lines.push('FINDINGS:');
-  var carIdx = 1;
-  lines.push(carIdx++ + '. INTIMA-MEDIA THICKNESS (IMT): ' + dotLines(imt || 'IMT within normal limits bilaterally.'));
-  lines.push(carIdx++ + '. PLAQUE: ' + dotLines(plaque || 'No plaque identified.'));
-  if(flow) lines.push(carIdx++ + '. FLOW AND STENOSIS: ' + dotLines(flow));
-  if(vert) lines.push(carIdx++ + '. VERTEBRAL ARTERIES: ' + dotLines(vert));
-  lines.push('');
-  lines.push('IMPRESSION:');
-  lines.push(impression.map(function(s){var t=s.trim().replace(/[.!?]+$/,'');return t.charAt(0).toUpperCase()+t.slice(1);}).join('. ')+'.');
-  if(reco){
-    lines.push('');
-    lines.push('RECOMMENDATION:');
-    lines.push(reco);
-  }
-  return lines.join('\n');
-}
-
 function rdInitTools(){
   const today=localToday();
   ['abd-d','thy-d','car-d','egd-d','cfs-d'].forEach(id=>{const el=RD.getElementById(id);if(el)el.value=today});
-  abdInit(); initThy(); initCar();
+  abdInit(); thyInit(); carInit();
   certInitDate(); certRenderOrder();
   egdInit();
   cfsInit();
-}
-
-// THYROID (TI-RADS)
-const tS={gland:{},lymph:{}};
-let tNods=[],tActiveN=0;
-const tiF={
-  composition:{label:'Composition',opts:[{v:'cystic or almost completely cystic',p:0,l:'Cystic'},{v:'spongiform',p:0,l:'Spongiform'},{v:'mixed cystic and solid',p:1,l:'Mixed'},{v:'solid or almost completely solid',p:2,l:'Solid'}]},
-  echogenicity:{label:'Echo',opts:[{v:'anechoic',p:0,l:'Anechoic'},{v:'hyperechoic or isoechoic',p:1,l:'Hyper/Iso'},{v:'hypoechoic',p:2,l:'Hypo'},{v:'very hypoechoic',p:3,l:'Very hypo'}]},
-  shape:{label:'Shape',opts:[{v:'wider than tall',p:0,l:'Wider-than-tall'},{v:'taller than wide',p:3,l:'Taller-than-wide'}]},
-  margin:{label:'Margin',opts:[{v:'smooth',p:0,l:'Smooth'},{v:'ill-defined',p:0,l:'Ill-defined'},{v:'lobulated or irregular',p:2,l:'Lobulated/Irreg'},{v:'extra-thyroidal extension',p:3,l:'Extra-thyroidal'}]},
-  foci:{label:'Foci',opts:[{v:'none or comet-tail artifacts',p:0,l:'None/Comet-tail'},{v:'macrocalcifications',p:1,l:'Macrocalc'},{v:'rim calcifications',p:2,l:'Rim calc'},{v:'punctate echogenic foci (microcalcifications)',p:3,l:'Punctate/Micro'}]}
-};
-// ACR TI-RADS 2017 的 FNA 與追蹤門檻（以結節最大徑判斷，單位 cm）。
-// 五項特徵都選完、尺寸也填了才給建議，避免沒計分的結節被當成 TR1。
-const TI_TH={TR3:{fna:2.5,fu:1.5,sch:'at 1, 3, and 5 years'},TR4:{fna:1.5,fu:1.0,sch:'at 1, 2, 3, and 5 years'},TR5:{fna:1.0,fu:0.5,sch:'annually for up to 5 years'}};
-// 換算成 cm：有寫 mm 就除以 10；沒寫單位又大於等於 10 的，多半是用 mm 打的，不猜，回傳 NaN
-function tiMaxCm(s){
-  s=String(s||'');const unit=((s.match(/mm|cm/gi)||[]).pop()||'').toLowerCase();
-  const m=[...s.matchAll(/(\d+(?:\.\d+)?)\s*(mm|cm)?/gi)];if(!m.length)return NaN;
-  const v=m.map(x=>{const u=(x[2]||unit).toLowerCase(),k=Number(x[1]);return u==='mm'?k/10:u==='cm'||k<10?k:NaN;});
-  return v.some(isNaN)?NaN:+Math.max.apply(null,v).toFixed(2);
-}
-// 一項特徵選了哪些值：鈣化可以複選，存成陣列；其他項目存單一值
-function tiVals(sc,k){const v=sc[k];return Array.isArray(v)?v:v?[v]:[];}
-// spongiform 依 ACR 直接 0 分，不看其他四項；其餘要五項都選完才算完成
-function tiDone(sc){return sc.composition==='spongiform'||Object.keys(tiF).every(k=>tiVals(sc,k).length);}
-function tiMissing(sc){return tiDone(sc)?[]:Object.keys(tiF).filter(k=>!tiVals(sc,k).length).map(k=>tiF[k].label);}
-function tiAdvice(n,i){
-  if(!n||!tiDone(n.sc))return '';
-  const cm=tiMaxCm(n.size);if(isNaN(cm))return '';
-  const cat=tiCat(tiScore(n.sc)).l,th=TI_TH[cat],tag='Nodule '+(i+1)+' ('+cat+', '+cm+' cm): ';
-  if(!th)return tag+'benign or not suspicious, no FNA or ultrasound follow-up needed per ACR TI-RADS.';
-  if(cm>=th.fna)return tag+'FNA recommended per ACR TI-RADS (FNA if ≥'+th.fna+' cm).';
-  if(cm>=th.fu)return tag+'ultrasound follow-up '+th.sch+' recommended per ACR TI-RADS (FNA if ≥'+th.fna+' cm).';
-  return tag+'below the ACR TI-RADS follow-up threshold ('+th.fu+' cm), no FNA needed.';
-}
-// ACR TI-RADS 2017：0 分 TR1、2 分 TR2、3 分 TR3、4 至 6 分 TR4、7 分以上 TR5
-function tiCat(pts){
-  if(pts===0)return{l:'TR1',d:'Benign — No FNA'};
-  if(pts<=2)return{l:'TR2',d:'Not suspicious — No FNA'};
-  if(pts<=3)return{l:'TR3',d:'Mildly suspicious — FNA if ≥2.5cm'};
-  if(pts<=6)return{l:'TR4',d:'Moderately suspicious — FNA if ≥1.5cm'};
-  return{l:'TR5',d:'Highly suspicious — FNA if ≥1.0cm'};
-}
-function tiPts(sc,k){return tiVals(sc,k).reduce((s,v)=>{const o=tiF[k].opts.find(x=>x.v===v);return s+(o?o.p:0)},0)}
-function tiScore(sc){return sc.composition==='spongiform'?0:Object.keys(tiF).reduce((s,k)=>s+tiPts(sc,k),0)}
-
-function initThy(){
-  const def={gland:['thyroid gland normal in size and shape']};
-  for(const[o,vs]of Object.entries(def)){vs.forEach(v=>{tS[o][v]='ok';RD.querySelectorAll(`#page-thy .ftag[data-val="${v}"]`).forEach(el=>el.classList.add('sel-ok'))});tUpdSt(o);}
-  tS.lymph={};tUpdSt('lymph');
-  RD.getElementById('tst-nod').textContent='NO NODULE';
-  RD.getElementById('tst-nod').className='sec-status normal';
-  RD.getElementById('tnd-nod').className='ndot ok';
-}
-// Hashimoto/Graves: exclusive within group + clears normal echo
-function tTagDiffuse(el){
-  var o=el.dataset.org,v=el.dataset.val,l=el.dataset.lvl;
-  var wasOn=isSel(el);
-  // Clear all in thy-diffuse group
-  RD.querySelectorAll('#page-thy .ftag[data-group="thy-diffuse"]').forEach(function(e){
-    clrCls(e);delete tS[o][e.dataset.val];
-  });
-  if(!wasOn){
-    el.classList.add('sel-'+l);tS[o][v]=l;
-    // Clear normal echo
-    var normalEl=RD.querySelector('#page-thy .ftag[data-val="normal echogenicity and homogeneous texture"]');
-    if(normalEl){clrCls(normalEl);delete tS[o]['normal echogenicity and homogeneous texture'];}
-  }
-  tUpdSt(o);thyAutoPreview();
-}
-
-// ---- Thyroid cystic lesion panel ----
-var thyCystItems=[];
-function toggleThyCystPanel(){
-  var btn=gEl('ftag-thycyst-btn'),opening=panelFlip('thycyst-panel');
-  if(opening===null)return;
-  if(opening){
-    // Clear normal echo (tTagMutexOrg effect)
-    unselect('thy','gland','normal echogenicity and homogeneous texture');
-    if(!thyCystItems.length)thyCystItems=[{note:''}];
-    thyCystRender();setCls(btn,'warn');
-    tUpdSt('gland');thyAutoPreview();
-  } else {
-    thyCystItems=[];clrCls(btn);
-    delete tS.gland['__THYCYST__'];
-    gEl('thycyst-list').innerHTML='';
-    tUpdSt('gland');thyAutoPreview();
-  }
-}
-function thyCystAdd(){thyCystItems.push({note:''});thyCystRender();thyCystUpdate();}
-function thyCystRemove(i){
-  thyCystItems.splice(i,1);
-  if(!thyCystItems.length){
-    gEl('thycyst-panel').style.display='none';clrCls(gEl('ftag-thycyst-btn'));
-    delete tS.gland['__THYCYST__'];tUpdSt('gland');thyAutoPreview();return;
-  }
-  thyCystRender();thyCystUpdate();
-}
-function thyCystNoteChange(i,val){thyCystItems[i].note=val;thyCystUpdate();}
-function thyCystRender(){
-  var el=gEl('thycyst-list');if(!el)return;
-  el.innerHTML=thyCystItems.map(function(item,i){
-    return '<div class="row4 mb6">'
-      +'<input class="in-flex" type="text" value="'+(item.note||'').replace(/"/g,'&quot;')+'" oninput="thyCystNoteChange('+i+',this.value)">'
-      +(thyCystItems.length>1?'<button class="mini-btn-xs" onclick="thyCystRemove('+i+')">✕</button>':'')
-      +'</div>';
-  }).join('');
-}
-function thyCystUpdate(){
-  delete tS.gland['__THYCYST__'];
-  if(!thyCystItems.length){clrCls(gEl('ftag-thycyst-btn'));tUpdSt('gland');thyAutoPreview();return;}
-  var findings=thyCystItems.map(function(item){
-    return 'One cystic lesion within the thyroid gland'+(item.note?' ('+item.note.trim()+')':'');
-  }).join('; ');
-  tS.gland['__THYCYST__']=findings;
-  setCls(gEl('ftag-thycyst-btn'),'warn');
-  tUpdSt('gland');thyAutoPreview();
-}
-// ---- end thyroid cyst panel ----
-
-function thyAutoPreview(){
-  const oe=RD.getElementById('thy-rpt'),te=RD.getElementById('thy-rtxt');
-  if(!oe||!te)return;
-  oe.classList.add('vis');
-  const chk=RD.getElementById('thy-ptchk').checked;
-  const n=chk?RD.getElementById('thy-n').value.trim():'',d=chk?RD.getElementById('thy-d').value||'':'',doc=chk?RD.getElementById('thy-doc').value.trim():'';
-  te.value=localThyReport(n,d,doc,getIndication('thy'),thyCollect());
-}
-function tUpdSt(o){
-  const rawVs=Object.entries(tS[o]||{});
-  // __THYCYST__ stores findings string, not lv; treat as 'warn' if present
-  const vs=rawVs.map(([k,v])=>k==='__THYCYST__'?'warn':v);
-  const st=RD.getElementById('tst-'+o),nd=RD.getElementById('tnd-'+o);
-  if(!st)return;
-  if(!vs.length){st.textContent='—';st.className='sec-status';nd.className='ndot';return}
-  let lv='ok';if(vs.includes('warn'))lv='warn';if(vs.includes('danger'))lv='danger';
-  st.textContent={ok:'NORMAL',warn:'NOTE',danger:'ABNORMAL'}[lv];
-  st.className='sec-status '+(lv==='ok'?'normal':lv==='warn'?'partial':'abnormal');
-  nd.className='ndot '+lv;
-}
-function thyScroll(id){RD.getElementById('tsec-'+id)?.scrollIntoView({behavior:'smooth',block:'start'})}
-function tNoNod(){
-  RD.getElementById('t-nonod').classList.add('sel-ok');
-  RD.getElementById('t-hasnod').classList.remove('sel-ok','sel-warn');
-  RD.getElementById('t-nod-ws').style.display='none';
-  tNods=[];
-  RD.getElementById('tst-nod').textContent='NO NODULE';
-  RD.getElementById('tst-nod').className='sec-status normal';
-  RD.getElementById('tnd-nod').className='ndot ok';
-  thyAutoPreview();
-}
-function tHasNod(){
-  RD.getElementById('t-hasnod').classList.add('sel-warn');
-  RD.getElementById('t-nonod').classList.remove('sel-ok');
-  RD.getElementById('t-nod-ws').style.display='block';
-  if(!tNods.length)tAddNod();
-  tNodStatus();
-  thyAutoPreview();
-}
-function tAddNod(){tNods.push({loc:'',size:'',sc:{}});tRenderTabs();tSetActive(tNods.length-1);tNodStatus();thyAutoPreview();}
-function tRenderTabs(){RD.getElementById('t-ntabs').innerHTML=tNods.map((n,i)=>`<div class="nodule-tab ${i===tActiveN?'active':''}" onclick="tSetActive(${i})">Nodule ${i+1}<\/div>`).join('');}
-function tSetActive(i){tActiveN=i;tRenderTabs();tRenderPanels();}
-function tRenderPanels(){
-  RD.getElementById('t-npanels').innerHTML=tNods.map((n,ni)=>{
-    const sc=n.sc,done=tiDone(sc),miss=tiMissing(sc),cat=tiCat(tiScore(sc));
-    return `
-  <div class="nodule-panel ${ni===tActiveN?'active':''}" id="tnp-${ni}">
-    <div class="ti-top">
-      <div class="pt-field"><label for="tn-loc-${ni}">Location<\/label>
-        <select id="tn-loc-${ni}" onchange="tNods[${ni}].loc=this.value;tNodStatus();thyAutoPreview()">
-          <option value="">—<\/option>
-          ${['right lobe upper','right lobe mid','right lobe lower','left lobe upper','left lobe mid','left lobe lower','isthmus'].map(l=>`<option ${n.loc===l?'selected':''}>${l}<\/option>`).join('')}
-        <\/select>
-      <\/div>
-      <div class="pt-field"><label for="tn-size-${ni}">Size cm (W×H)<\/label>
-        <input type="text" id="tn-size-${ni}" inputmode="decimal" autocomplete="off" value="${escHtml(n.size)}" oninput="tNods[${ni}].size=this.value;thyAutoPreview()">
-      <\/div>
-    <\/div>
-    ${Object.entries(tiF).map(([k,f])=>`
-      <div class="ti-row"><div class="fl">${f.label}<\/div><div class="fg">
-        ${f.opts.map(o=>`<span class="ftag ${tiVals(sc,k).includes(o.v)?'sel-warn':''}" onclick="tSetScore(${ni},'${k}','${o.v}')" title="${o.p}pt">${o.l} <span style="font-size:12px">(${o.p})<\/span><\/span>`).join('')}
-      <\/div><div class="ti-pt">${tiVals(sc,k).length?tiPts(sc,k)+' 分':'—'}<\/div><\/div>
-    `).join('')}
-    <div class="ti-score-bar">
-      <div class="sc-box hl"><span class="sl">TOTAL<\/span><span class="sv">${done?tiScore(sc):'—'}<\/span><\/div>
-      <div class="ti-cat-info">${done?`<div class="tl">${cat.l}<\/div><div class="td">${cat.d}<\/div>`:`<div class="td">未選：${miss.join('、')}<\/div>`}<\/div>
-      ${miss.some(x=>/Shape|Margin|Foci/.test(x))?`<button type="button" class="btn-row-add ti-rest" onclick="tRestZero(${ni})">其餘 0 分<\/button>`:''}
-    <\/div>
-    <div class="ot-field"><label for="tn-note-${ni}">Additional notes<\/label><textarea id="tn-note-${ni}" oninput="tNods[${ni}].notes=this.value;thyAutoPreview()">${escHtml(n.notes)}<\/textarea><\/div>
-    ${tNods.length>1?`<button onclick="tRemNod(${ni})" style="margin-top:6px;padding:3px 9px;font-size:12px;font-family:var(--mono);cursor:pointer;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text-muted)">✕ Remove nodule ${ni+1}<\/button>`:''}
-  <\/div>`;}).join('');
-}
-// 再點一次取消；鈣化可以複選，none 與其他鈣化互斥
-function tSetScore(ni,k,v){
-  const sc=tNods[ni].sc;
-  if(k==='foci'){
-    const none=tiF.foci.opts[0].v,cur=tiVals(sc,k);
-    let next=cur.includes(v)?cur.filter(x=>x!==v):v===none?[v]:cur.filter(x=>x!==none).concat(v);
-    next=tiF.foci.opts.map(o=>o.v).filter(x=>next.includes(x));
-    if(next.length)sc.foci=next;else delete sc.foci;
-  }else if(sc[k]===v)delete sc[k];else sc[k]=v;
-  tRenderPanels();tNodStatus();thyAutoPreview();
-}
-// 形狀、邊緣、鈣化還沒選的，一次補成 0 分的選項（wider than tall、smooth、none）
-function tRestZero(ni){
-  const sc=tNods[ni].sc;
-  if(!sc.shape)sc.shape=tiF.shape.opts[0].v;
-  if(!sc.margin)sc.margin=tiF.margin.opts[0].v;
-  if(!tiVals(sc,'foci').length)sc.foci=[tiF.foci.opts[0].v];
-  tRenderPanels();tNodStatus();thyAutoPreview();
-}
-function tRemNod(i){tNods.splice(i,1);tActiveN=Math.min(tActiveN,tNods.length-1);if(!tNods.length){tNoNod();return}tRenderTabs();tRenderPanels();tNodStatus();thyAutoPreview();}
-function tNodStatus(){
-  const st=RD.getElementById('tst-nod'),nd=RD.getElementById('tnd-nod');if(!st)return;
-  if(!tNods.length){st.textContent='NO NODULE';st.className='sec-status normal';nd.className='ndot ok';return;}
-  const done=tNods.filter(n=>tiDone(n.sc)),mx=done.length?Math.max(...done.map(n=>tiScore(n.sc))):-1;
-  // 有結節還沒選完時至少顯示黃燈，不顯示成正常
-  let lv=done.length<tNods.length?'warn':'ok';if(mx>=3)lv='warn';if(mx>=4)lv='danger';
-  st.textContent=mx<0?'NODULE':`${tiCat(mx).l} (${mx}pts)`;
-  st.className='sec-status '+(lv==='ok'?'normal':lv==='warn'?'partial':'abnormal');
-  nd.className='ndot '+lv;
-}
-function thyClear(){
-  RD.querySelectorAll('#page-thy .ftag').forEach(t=>t.classList.remove('sel-ok','sel-warn','sel-danger'));
-  RD.querySelectorAll('#page-thy textarea').forEach(t=>t.value='');
-  RD.querySelectorAll('#ind-bar-thy .ind-tag').forEach(t=>t.classList.remove('sel'));
-  const f=RD.getElementById('ind-free-thy');if(f)f.value='';
-  for(const o in tS)tS[o]={};
-  tNods=[];tActiveN=0;
-  RD.getElementById('t-nod-ws').style.display='none';
-  RD.getElementById('t-ntabs').innerHTML='';
-  RD.getElementById('t-npanels').innerHTML='';
-  RD.getElementById('t-nonod').classList.add('sel-ok');
-  RD.getElementById('t-hasnod').classList.remove('sel-ok','sel-warn');
-  initThy();
-  thyRecoSel=[];
-  thyCystItems=[];delete tS.gland['__THYCYST__'];
-  var tp=gEl('thycyst-panel');if(tp)tp.style.display='none';
-  clrCls(gEl('ftag-thycyst-btn'));var tl=gEl('thycyst-list');if(tl)tl.innerHTML='';
-  var st=RD.getElementById('tst-treco');if(st){st.textContent='—';st.className='sec-status';}
-  RD.getElementById('thy-rpt').classList.remove('vis');
-  var rt=RD.getElementById('thy-rtxt');if(rt)rt.value='';
-  clearPatientBar('thy');
-  draftClear();
-}
-function thyCollect(){
-  const gRaw=Object.keys(tS.gland).filter(k=>k!=='__THYCYST__');
-  const gg=oneLine(RD.getElementById('tot-gland').value);
-  const l=Object.keys(tS.lymph),ll=oneLine(RD.getElementById('tot-lymph').value);
-  const hasLymph = l.length>0 || ll.length>0;
-  // Add thyroid cyst findings
-  const cystLines=thyCystItems.map(function(item){
-    return 'One cystic lesion within the thyroid gland'+(item.note?' ('+item.note.trim()+')':'');
-  });
-  const gAll=[...gRaw,...cystLines,...(gg?[gg]:[])];
-  const nodLines=!tNods.length?'No thyroid nodule identified.':tNods.map((n,i)=>{
-    const sc=tiScore(n.sc),cat=tiCat(sc);
-    const feats=Object.entries(tiF).map(([k,f])=>{const v=tiVals(n.sc,k);return v.length?`${f.label}: ${v.join(' and ')}`:null}).filter(Boolean).join(', ');
-    const notes=oneLine(n.notes);
-    return `Nodule ${i+1}: ${n.loc||'location unspecified'}, size ${withUnit(n.size,'cm')||'not measured'}; ${feats||'features not fully characterized'}${tiDone(n.sc)?`; TI-RADS score ${sc} (${cat.l} — ${cat.d})`:''}${notes?'; '+notes:''}`;
-  }).join('\n');
-  let result=`Thyroid gland: ${gAll.join('; ')||'normal'}\nNodules:\n${nodLines}`;
-  if(hasLymph) result+=`\nLymph nodes: ${[...l,...(ll?[ll]:[])].join('; ')}`;
-  return result;
-}
-function thyGenerate(){
-  const b=RD.getElementById('thy-gbtn'),bi=RD.getElementById('thy-bi'),bt=RD.getElementById('thy-bt');
-  const chk=RD.getElementById('thy-ptchk').checked;
-  const n=chk?RD.getElementById('thy-n').value.trim():'',d=chk?RD.getElementById('thy-d').value||'':'',doc=chk?RD.getElementById('thy-doc').value.trim():'';
-  const indication=getIndication('thy');
-  const oe=RD.getElementById('thy-rpt'),te=RD.getElementById('thy-rtxt');
-  oe.classList.add('vis');
-  const text = localThyReport(n, d, doc, indication, thyCollect());
-  te.value=text;
-  repReveal(oe);
-  bi.textContent='✓';bt.textContent='已更新';
-  setTimeout(function(){bi.textContent='↻';bt.textContent='重新產生報告';},1200);
-}
-
-// CAROTID ULTRASOUND
-const cS={imt:{},plaque:{},flow:{},vert:{}};
-let cPlaques=[];
-let cHasPlaq=false;
-
-const cDef={
-  imt:['IMT within normal limits bilaterally'],
-  plaque:[],
-  flow:[],
-  vert:[]
-};
-
-function initCar(){
-  for(const[o,vs]of Object.entries(cDef)){
-    vs.forEach(v=>{cS[o][v]='ok';RD.querySelectorAll(`#page-car .ftag[data-val="${v}"]`).forEach(el=>el.classList.add('sel-ok'))});
-    cUpdSt(o);
-  }
-  // No plaque default
-  RD.getElementById('c-noplaq').classList.add('sel-ok');
-  cUpdPlaqSt();
-}
-
-function carAutoPreview(){
-  const oe=RD.getElementById('car-rpt'),te=RD.getElementById('car-rtxt');
-  if(!oe||!te)return;
-  oe.classList.add('vis');
-  const chk=RD.getElementById('car-ptchk').checked;
-  const n=chk?RD.getElementById('car-n').value.trim():'',d=chk?RD.getElementById('car-d').value||'':'',doc=chk?RD.getElementById('car-doc').value.trim():'';
-  te.value=localCarReport(n,d,doc,getIndication('car'),carCollect());
-}
-function cUpdSt(o){
-  const vs=Object.values(cS[o]),st=RD.getElementById('cst-'+o),nd=RD.getElementById('cnd-'+o);
-  if(!st)return;
-  if(!vs.length){st.textContent='—';st.className='sec-status';nd.className='ndot';return}
-  let lv='ok';if(vs.includes('warn'))lv='warn';if(vs.includes('danger'))lv='danger';
-  st.textContent={ok:'NORMAL',warn:'NOTE',danger:'ABNORMAL'}[lv];
-  st.className='sec-status '+(lv==='ok'?'normal':lv==='warn'?'partial':'abnormal');
-  nd.className='ndot '+lv;
-}
-function carScroll(id){RD.getElementById('csec-'+id)?.scrollIntoView({behavior:'smooth',block:'start'})}
-
-function imtUpdate(){
-  const ids=['rcca','lcca','rica','lica'];
-  let maxV=null,maxLv=null;
-  ids.forEach(id=>{
-    const el=RD.getElementById('imt-'+id);
-    const ind=RD.getElementById('ind-'+id);
-    const hint=RD.getElementById('hint-'+id);
-    const v=parseFloat(el.value);
-    if(isNaN(v)||el.value===''){ind.className='imt-indicator';hint.textContent='';return}
-    let lv,ht;
-    if(v<0.8){lv='ok';ht='Ideal (<0.8mm)'}
-    else if(v<=1.0){lv='warn';ht='Borderline (0.8–1.0mm)'}
-    else{lv='danger';ht='High risk (>1.0mm)'}
-    ind.className='imt-indicator '+lv;
-    hint.textContent=ht;
-    hint.style.color=lv==='ok'?'var(--ok)':lv==='warn'?'var(--warn)':'var(--danger)';
-    if(maxV===null||v>maxV){maxV=v;maxLv=lv;}
-  });
-  const sumEl=RD.getElementById('imt-summary');
-  const maxEl=RD.getElementById('imt-max-val');
-  const badgeEl=RD.getElementById('imt-risk-badge');
-  if(maxV!==null){
-    sumEl.style.display='flex';
-    maxEl.textContent=maxV.toFixed(2);
-    const badges={ok:{txt:'IDEAL',bg:var2('ok-light'),color:var2('ok')},warn:{txt:'BORDERLINE',bg:var2('warn-light'),color:var2('warn')},danger:{txt:'HIGH RISK',bg:var2('danger-light'),color:var2('danger')}};
-    const b=badges[maxLv];
-    badgeEl.textContent=b.txt;
-    badgeEl.style.background=b.bg;
-    badgeEl.style.color=b.color;
-  } else {
-    sumEl.style.display='none';
-  }
-  imtSyncTag(maxLv);
-  cUpdSt('imt');
-  carAutoPreview();
-}
-/* IMT 數值換級時，自動換成對應的片語，報告才不會同時寫 1.2 mm 又寫正常。
-   同一級內手動改選的片語不動；數值全部清掉時，只收回自動選上的那一個。 */
-var imtAuto=null;
-const IMT_VAL={ok:'IMT within normal limits bilaterally',warn:'mildly increased IMT (0.8–1.0mm)',danger:'increased IMT (>1.0mm)'};
-function imtSyncTag(lv){
-  if(lv===imtAuto)return;
-  const prev=imtAuto;imtAuto=lv;
-  if(lv===null){if(!(IMT_VAL[prev] in cS.imt))return;lv='ok';}
-  Object.keys(IMT_VAL).forEach(k=>{delete cS.imt[IMT_VAL[k]];});
-  const asym=Object.keys(cS.imt).some(v=>/^asymmetric/.test(v));
-  if(lv!=='ok'||!asym)cS.imt=Object.assign({[IMT_VAL[lv]]:lv},cS.imt);
-  RD.querySelectorAll('#page-car .ftag[data-org="imt"]').forEach(e=>{clrCls(e);const l=cS.imt[e.dataset.val];if(l)e.classList.add('sel-'+l);});
-}
-function var2(name){
-  return getComputedStyle(RD.host).getPropertyValue('--'+name).trim();
-}
-
-function cNoPlaque(){
-  cHasPlaq=false;
-  cS.plaque={};RD.querySelectorAll('#page-car .ftag[data-org="plaque"]').forEach(clrCls);
-  RD.getElementById('c-noplaq').classList.add('sel-ok');
-  RD.getElementById('c-hasplaq').classList.remove('sel-ok','sel-warn');
-  RD.getElementById('c-plaq-ws').style.display='none';
-  cPlaques=[];
-  cUpdPlaqSt();
-  carAutoPreview();
-}
-function cHasPlaque(){
-  cHasPlaq=true;
-  RD.getElementById('c-hasplaq').classList.add('sel-warn');
-  RD.getElementById('c-noplaq').classList.remove('sel-ok');
-  RD.getElementById('c-plaq-ws').style.display='block';
-  if(!cPlaques.length)addPlaqueRow();
-  cUpdPlaqSt();
-  carAutoPreview();
-}
-function cUpdPlaqSt(){
-  const st=RD.getElementById('cst-plaque'),nd=RD.getElementById('cnd-plaque');
-  if(!cHasPlaq){st.textContent='NO PLAQUE';st.className='sec-status normal';nd.className='ndot ok';return}
-  const tags=Object.values(cS.plaque);
-  let lv='warn';if(tags.includes('danger'))lv='danger';
-  st.textContent='PLAQUE';
-  st.className='sec-status '+(lv==='warn'?'partial':'abnormal');
-  nd.className='ndot '+lv;
-}
-function addPlaqueRow(){
-  cPlaques.push({loc:'',side:'',size:'',echo:'',surface:'',sten:''});
-  renderPlaqueTable();
-  carAutoPreview();
-}
-function renderPlaqueTable(){
-  const tb=RD.getElementById('plaq-body');
-  tb.innerHTML=cPlaques.map((p,i)=>`
-    <tr>
-      <td><select onchange="cPlaques[${i}].loc=this.value;carAutoPreview()">
-        <option value="">—<\/option>
-        ${['CCA','Bifurcation','ICA proximal','ICA','ECA'].map(l=>`<option ${p.loc===l?'selected':''}>${l}<\/option>`).join('')}
-      <\/select><\/td>
-      <td><select onchange="cPlaques[${i}].side=this.value;carAutoPreview()">
-        <option value="">—<\/option>
-        <option ${p.side==='Right'?'selected':''}>Right<\/option>
-        <option ${p.side==='Left'?'selected':''}>Left<\/option>
-        <option ${p.side==='Bilateral'?'selected':''}>Bilateral<\/option>
-      <\/select><\/td>
-      <td><input type="text" inputmode="decimal" autocomplete="off" aria-label="Plaque ${i+1} size (mm)" value="${escHtml(p.size)}" oninput="cPlaques[${i}].size=this.value;carAutoPreview()"><\/td>
-      <td><select onchange="cPlaques[${i}].echo=this.value;carAutoPreview()">
-        <option value="">—<\/option>
-        <option ${p.echo==='Soft/hypoechoic'?'selected':''}>Soft/hypoechoic<\/option>
-        <option ${p.echo==='Mixed'?'selected':''}>Mixed<\/option>
-        <option ${p.echo==='Fibrous/echogenic'?'selected':''}>Fibrous/echogenic<\/option>
-        <option ${p.echo==='Calcified'?'selected':''}>Calcified<\/option>
-      <\/select><\/td>
-      <td><select onchange="cPlaques[${i}].surface=this.value;carAutoPreview()">
-        <option value="">—<\/option>
-        <option ${p.surface==='Smooth'?'selected':''}>Smooth<\/option>
-        <option ${p.surface==='Irregular'?'selected':''}>Irregular<\/option>
-        <option ${p.surface==='Ulcerated'?'selected':''}>Ulcerated<\/option>
-      <\/select><\/td>
-      <td><select onchange="cPlaques[${i}].sten=this.value;carAutoPreview()">
-        <option value="">—<\/option>
-        <option ${p.sten==='<50%'?'selected':''}>&lt;50%<\/option>
-        <option ${p.sten==='50-69%'?'selected':''}>50-69%<\/option>
-        <option ${p.sten==='≥70%'?'selected':''}>≥70%<\/option>
-        <option ${p.sten==='Near-occlusion'?'selected':''}>Near-occlusion<\/option>
-      <\/select><\/td>
-      <td><button class="btn-row-del" onclick="removePlaqueRow(${i})">✕<\/button><\/td>
-    <\/tr>
-  `).join('');
-}
-function removePlaqueRow(i){cPlaques.splice(i,1);if(!cPlaques.length)cNoPlaque();else{renderPlaqueTable();carAutoPreview();}}
-
-function carClear(){
-  RD.querySelectorAll('#page-car .ftag').forEach(t=>t.classList.remove('sel-ok','sel-warn','sel-danger'));
-  RD.querySelectorAll('#page-car textarea').forEach(t=>t.value='');
-  RD.querySelectorAll('#page-car input[type=number]').forEach(t=>t.value='');
-  RD.querySelectorAll('#ind-bar-car .ind-tag').forEach(t=>t.classList.remove('sel'));
-  const f=RD.getElementById('ind-free-car');if(f)f.value='';
-  for(const o in cS)cS[o]={};
-  cPlaques=[];cHasPlaq=false;imtAuto=null;
-  RD.getElementById('c-plaq-ws').style.display='none';
-  RD.getElementById('plaq-body').innerHTML='';
-  imtUpdate();
-  RD.getElementById('imt-summary').style.display='none';
-  initCar();
-  carRecoSel=[];
-  var st=RD.getElementById('cst-creco2');if(st){st.textContent='—';st.className='sec-status';}
-  RD.getElementById('car-rpt').classList.remove('vis');
-  var rt=RD.getElementById('car-rtxt');if(rt)rt.value='';
-  clearPatientBar('car');
-  draftClear();
-}
-
-function carCollect(){
-  const ids=['rcca','lcca','rica','lica'];
-  const labels_={'rcca':'R-CCA','lcca':'L-CCA','rica':'R-ICA','lica':'L-ICA'};
-  const imtLines=ids.map(id=>{const v=RD.getElementById('imt-'+id).value;return v?`${labels_[id]}: ${v} mm`:null}).filter(Boolean);
-  const imtTags=Object.keys(cS.imt);
-  const imtOt=oneLine(RD.getElementById('cot-imt').value);
-
-  const plaqLines=cHasPlaq?cPlaques.map((p,i)=>`Plaque ${i+1}: `+[[p.side,p.loc].filter(Boolean).join(' ')||'location unspecified',
-    'size '+(withUnit(p.size,'mm')||'not measured'),p.echo&&p.echo+' echogenicity',p.surface&&p.surface+' surface',
-    'stenosis '+(p.sten||'not estimated')].filter(Boolean).join(', ')).join('\n'):'No plaque identified';
-  const plaqTags=Object.keys(cS.plaque);
-  const plaqOt=oneLine(RD.getElementById('cot-plaque').value);
-
-  const flowTags=Object.keys(cS.flow);
-  const flowOt=oneLine(RD.getElementById('cot-flow').value);
-  const vertTags=Object.keys(cS.vert);
-  const vertOt=oneLine(RD.getElementById('cot-vert').value);
-
-  const parts=[
-    `IMT:\n${joinSemi([...imtLines,...imtTags,...(imtOt?[imtOt]:[])])||'Within normal limits'}`,
-    `Plaque:\n${plaqLines}\n${[...plaqTags,...(plaqOt?[plaqOt]:[])].join('; ')||''}`
-  ];
-  const flowStr=[...flowTags,...(flowOt?[flowOt]:[])].join('; ');
-  if(flowStr) parts.push(`Flow & Stenosis:\n${flowStr}`);
-  const vertStr=[...vertTags,...(vertOt?[vertOt]:[])].join('; ');
-  if(vertStr) parts.push(`Vertebral Arteries:\n${vertStr}`);
-  return parts.join('\n\n');
-}
-
-function carGenerate(){
-  const b=RD.getElementById('car-gbtn'),bi=RD.getElementById('car-bi'),bt=RD.getElementById('car-bt');
-  const chk=RD.getElementById('car-ptchk').checked;
-  const n=chk?RD.getElementById('car-n').value.trim():'',d=chk?RD.getElementById('car-d').value||'':'',doc=chk?RD.getElementById('car-doc').value.trim():'';
-  const indication=getIndication('car');
-  const oe=RD.getElementById('car-rpt'),te=RD.getElementById('car-rtxt');
-  oe.classList.add('vis');
-  const text = localCarReport(n, d, doc, indication, carCollect());
-  te.value=text;
-  repReveal(oe);
-  bi.textContent='✓';bt.textContent='已更新';
-  setTimeout(function(){bi.textContent='↻';bt.textContent='重新產生報告';},1200);
 }
 
 function _doCopy(text, onOk, onFail) {
@@ -905,7 +99,7 @@ function copyRpt(id) {
   if (!el) return;
   var text = (el.tagName === 'TEXTAREA') ? el.value : el.innerText || el.textContent;
   if (!text.trim()) { rdToast('報告沒有內容，沒有複製','warn'); return; }
-  if ((id==='cfs-rtxt' && cfsHold()) || (id==='egd-rtxt' && egdHold()) || (id==='abd-rtxt' && abdHold())) return;   // 還有必填沒填
+  if ((id==='cfs-rtxt' && cfsHold()) || (id==='egd-rtxt' && egdHold()) || (id==='abd-rtxt' && abdHold()) || (id==='thy-rtxt' && thyUS.hold()) || (id==='car-rtxt' && carUS.hold())) return;   // 還有必填沒填
   var btn = el.closest('.report-out') ? el.closest('.report-out').querySelector('.btn-copy') : null;
   var ok   = function() { if(btn){btn.textContent='✓ 已複製'; setTimeout(function(){btn.textContent='複製';},1500);} };
   var fail = function() { if(btn){btn.textContent='✗ 失敗'; setTimeout(function(){btn.textContent='複製';},1500);} };
@@ -1134,10 +328,7 @@ function gEl(id){return RD.getElementById(id);}
 function gVal(id){return (gEl(id)||{value:''}).value.trim()||'__';}
 /* 細項面板開關：切換面板顯示，回傳 true＝剛打開、false＝剛關上、null＝找不到面板 */
 function panelFlip(id){ var p=gEl(id); if(!p) return null; var o=p.style.display==='none'; p.style.display=o?'block':'none'; return o; }
-/* 取消某個片語（外觀與報告狀態都清掉），例如打開異常面板時取消同段的「正常」 */
-function unselect(tool,g,val){ RD.querySelectorAll('#page-'+tool+' .ftag[data-val="'+val+'"]').forEach(clrCls); PH[tool].del(g,val); }
 /* 不能點的片語閃一下紅框 */
-function flash(el){ if(!el) return; el.style.outline='2px solid var(--danger)'; setTimeout(function(){ el.style.outline=''; },600); }
 function clrCls(el){if(el)el.classList.remove('sel-ok','sel-warn','sel-danger');}
 function setCls(el,lv){if(el){clrCls(el);el.classList.add('sel-'+lv);}}
 
@@ -1148,7 +339,7 @@ function setCls(el,lv){if(el){clrCls(el);el.classList.add('sel-'+lv);}}
 /* ── 草稿的版本戳記 ────────────────────────────────────────────
    改了工具頁的元素或狀態變數就換成當天日期：版本一變，舊草稿一律不還原。
    改版日期與說明由工作台左下角負責（tools/revision.js）。 */
-var RD_DRAFT_REV='2026-12-30c';
+var RD_DRAFT_REV='2026-12-30d';
 
 /* ── 草稿自動存檔 ──────────────────────────────────────────────
    只寫進這台電腦的 localStorage，不會上傳。
@@ -1162,10 +353,8 @@ var TOOL_NAMES={abd:'腹部超音波',thy:'甲狀腺超音波',car:'頸動脈超
 
 /* 會變動的狀態變數。設定表（tiF…）不需要存，
    它們含有函式，也無法 JSON 序列化。 */
-var DRAFT_OBJ=['thyRecoSel','carRecoSel','tS','tNods','thyCystItems','cS','cPlaques',
-  'certDxSel','certOrderSel','opdSel','abdS','egdS','cfsS','outText'];
-var DRAFT_PRIM=['tActiveN','cHasPlaq',
-  'imtAuto','currentTool'];
+var DRAFT_OBJ=['certDxSel','certOrderSel','opdSel','abdS','thyS','carS','egdS','cfsS','outText'];
+var DRAFT_PRIM=['currentTool'];
 
 function draftGet(n){ try{ return eval(n); }catch(e){ return undefined; } }
 function draftPut(n,v){
@@ -1289,7 +478,7 @@ function draftRestore(){
     layoutSections();
     repFootAll();
     buildCoverShortcuts();
-    comboButtons(); cfsGen=null; cfsBuild(); cfsDraw(); egdGen=null; egdBuild(); egdDraw(); abdGen=null; abdBuild(); abdDraw();
+    comboButtons(); cfsGen=null; cfsBuild(); cfsDraw(); egdGen=null; egdBuild(); egdDraw(); abdGen=null; abdBuild(); abdDraw(); [thyUS,carUS].forEach(function(u){ u.gen=null; u.build(); u.draw(); });
     repInitPreviews();
     draftPending=null;
     draftHideBar();
@@ -1313,8 +502,8 @@ function draftRestore(){
 var COMBO_KEY='ytlin-report-combos-v1';
 var COMBO_VARS={
   abd:['abdS'],
-  thy:['thyRecoSel','tS','tNods','thyCystItems','tActiveN'],
-  car:['carRecoSel','cS','cPlaques','cHasPlaq','imtAuto'],
+  thy:['thyS'],
+  car:['carS'],
   egd:['egdS'],
   cfs:['cfsS'],
   opd:['opdSel'],
@@ -1405,10 +594,12 @@ function comboApply(t,c){
     if(typeof window[t+'Clear']==='function') window[t+'Clear']();
     RD.querySelectorAll('.fold:not(.open)').forEach(foldRefresh);
     keep.forEach(function(k){ if(k[0].type==='checkbox') k[0].checked=k[1]; else k[0].value=k[1]; });
-    // 2026-12-30 以前存的腹超、胃鏡、大腸鏡組合要轉換
+    // 2026-12-30 以前存的超音波、胃鏡、大腸鏡組合要轉換
     if(t==='cfs'&&!c.v.cfsS) cfsFromOld(c);
     else if(t==='egd'&&!c.v.egdS) egdFromOld(c);
     else if(t==='abd'&&!c.v.abdS) abdFromOld(c);
+    else if(t==='thy'&&!c.v.thyS) thyFromOld(c);
+    else if(t==='car'&&!c.v.carS) carFromOld(c);
     else c.d.forEach(function(d){
       var el=p;
       for(var i=0;el&&i<d.p.length;i++) el=comboKids(el)[d.p[i]];
@@ -1429,10 +620,11 @@ function comboApply(t,c){
     });
     stampKeyboard(p);
     RD.querySelectorAll('.fold:not(.open)').forEach(foldRefresh);
-    if(t==='thy'&&tNods.length){ tRenderTabs(); tRenderPanels(); tNodStatus(); }   // 組合存的是當時的面板，依狀態重畫成目前版本
     if(t==='cfs') cfsDraw();
     if(t==='egd') egdDraw();
     if(t==='abd') abdDraw();
+    if(t==='thy') thyUS.draw();
+    if(t==='car') carUS.draw();
     if(t==='cert'){ certRenderDx(); certRenderOrder(); }
     else if(COMBO_PREVIEW[t]&&typeof window[COMBO_PREVIEW[t]]==='function') window[COMBO_PREVIEW[t]]();
     fitColumns();
@@ -1562,7 +754,7 @@ function printRpt(id){
 /* ── 鍵盤操作 ──────────────────────────────────────────────────
    原本 372 個片語標籤都是 <span>，只能用滑鼠點。
    補上 tabindex 與 Enter／空白鍵，內視鏡當下可以單手用鍵盤選。 */
-var KB_SEL='.ftag,.ind-tag,.tc,.nav-item,.sec-head,.cert-phrase,.nodule-tab';
+var KB_SEL='.ftag,.ind-tag,.tc,.nav-item,.sec-head,.cert-phrase';
 function stampKeyboard(root){
   (root||RD).querySelectorAll(KB_SEL).forEach(function(el){
     if(!el.hasAttribute('tabindex')) el.setAttribute('tabindex','0');
@@ -1676,9 +868,11 @@ Object.keys(REP_OUT).forEach(function(p){ OUT_IDS[p]=[REP_OUT[p]]; });
 var outText={};
 function outVal(id){ var e=RD.getElementById(id); return e?e.value:''; }
 function outNow(t){ return OUT_IDS[t].map(outVal).join('\n'); }
-/* 點圖報告（腹超、胃鏡、大腸鏡）共用的提醒接點 */
+/* 點圖報告共用的提醒接點 */
+function usScope(u){ return {edited:u.edited,fresh:u.fresh,blocked:function(){return u.blocked;},missing:u.missing,stale:u.stale,mark:u.mark,go:u.go}; }
 var SCOPE={
   abd:{edited:function(){return abdEdited();},fresh:function(){return abdFresh();},blocked:function(){return abdBlocked;},missing:function(){return abdMissing();},stale:function(){return abdStale();},mark:function(){abdMark();},go:function(x){abdGo(x);}},
+  thy:usScope(thyUS), car:usScope(carUS),
   egd:{edited:function(){return egdEdited();},fresh:function(){return egdFresh();},blocked:function(){return egdBlocked;},missing:function(){return egdMissing();},stale:function(){return egdStale();},mark:function(){egdMark();},go:function(x){egdGo(x);}},
   cfs:{edited:function(){return cfsEdited();},fresh:function(){return cfsFresh();},blocked:function(){return cfsBlocked;},missing:function(){return cfsMissing();},stale:function(){return cfsStale();},mark:function(){cfsMark();},go:function(x){cfsGo(x);}}
 };
@@ -1697,17 +891,6 @@ function repIssues(t){
     else if(n) add(n+' 處沒填','_{2,}');
     if(sc&&sc.edited()&&sc.stale()) add('後來選的沒有帶入');
   }
-  if(t==='thy') txt.split('\n').forEach(function(l){
-    var m=l.match(/(?:^|: )(Nodule \d+): .*?, size /); if(!m) return;
-    var miss=[], size=(l.match(/, size ([^;]*)/)||[])[1]||'';
-    if(l.indexOf('location unspecified')>-1) miss.push('位置');
-    if(size==='not measured') miss.push('尺寸');
-    if(l.indexOf('TI-RADS score')<0) Object.keys(tiF).forEach(function(k){ if(l.indexOf(tiF[k].label+': ')<0) miss.push(tiF[k].label); });
-    if(miss.length) add(m[1]+' 還沒選：'+miss.join('、'),m[1]+':');
-    var cm=tiMaxCm(size);
-    if(size && size!=='not measured' && !(cm<10)) add(m[1]+' 尺寸 '+size+'，請確認單位',m[1]+':');
-  });
-  if(t==='car' && txt.indexOf('stenosis not estimated')>-1) add('斑塊狹窄程度還沒選','stenosis not estimated');
   if(t==='opd'){
     var bt=(txt.match(/body temperature (-?[\d.]+)/)||[])[1];
     if(bt && (bt<34||bt>42)) add('體溫 '+bt+'℃，請確認','body temperature -?[\\d.]+');

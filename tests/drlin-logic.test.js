@@ -28,135 +28,113 @@ function probe() {
   const eq = (a, b, m) => { if (a !== b) throw new Error((m || '') + '應為「' + b + '」，實際「' + a + '」'); };
   const T = (name, fn) => { try { fn(); res.push([1, name]); } catch (e) { res.push([0, name, e.message]); } };
   // 腹超新版固定先寫肝臟大小、再寫回音；舊版是依點選順序
+  const OLD_THY = OLD.text.thy.replace('Post-thyroidectomy — thyroid bed unremarkable. Thyroid nodule(s) identified. Cystic changes in cervical lymph node.', 'Thyroid nodule. Cystic changes in cervical lymph node. Post-thyroidectomy — thyroid bed unremarkable.');
+  const OLD_CAR = OLD.text.car.replace(/IMPRESSION:\n.*/, 'IMPRESSION:\nRight CCA mild stenosis (<50%). Left ICA mild stenosis (<50%). Reversed flow. No significant carotid plaque identified. Borderline carotid IMT (0.8–1.0 mm). Intermediate cardiovascular risk. Left vertebral artery reversed flow (subclavian steal).');
   const OLD_ABD = s => s.replace('homogeneous echotexture; enlarged liver', 'enlarged liver; homogeneous echotexture');
   const TOOLS = ['abd', 'thy', 'car', 'egd', 'cfs', 'opd', 'cert'];
   // 換掉實際寫入剪貼簿的那一步，回傳被複製的文字；沒有複製就回傳 null
   const fakeCopy = fn => { const o = _doCopyBase; let got = null; _doCopyBase = (t, ok) => { got = t; ok(); }; try { fn(); } finally { _doCopyBase = o; } return got; };
   const RECO_ST = ['ast-areco', 'tst-treco', 'cst-creco2', 'est-ereco', 'cst-creco'];
   const recoInit = RECO_ST.map(id => $(id).className + '|' + $(id).textContent);
-  const nodPanel = i => $('tnp-' + i);
-  const nodTag = (i, text) => { const e = [...nodPanel(i).querySelectorAll('.ftag')].find(x => x.textContent.trim().startsWith(text)); if (!e) throw new Error('找不到結節選項 ' + text); return e; };
-  const nod = (i, list) => list.forEach(x => nodTag(i, x).click());
-  const nodSize = (i, v) => type(nodPanel(i).querySelector('input[type=text]'), v);
+  // 甲狀腺、頸動脈共用：選片語、點圖新增、加病灶並填好欄位、必填提醒
+  const uf = t => (k, v) => { const e = page(t).querySelector('[data-ak="' + k + '"][data-av="' + v + '"]'); if (!e) throw new Error('找不到選項 ' + k + '：' + v); e.click(); return e; };
+  const tf = uf('thy'), kf = uf('car');
+  const useg = (t, loc) => { const e = page(t).querySelector('[data-aseg="' + loc + '"]'); if (!e) throw new Error('圖上沒有 ' + loc); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+  const ules = (t, loc, o) => { useg(t, loc); Object.keys(o).forEach(k => /^(la|lb|lc|lnote)$/.test(k) ? type(t + '-' + k, o[k]) : [].concat(o[k]).forEach(v => uf(t)('l-' + k, v))); };
+  const uask = t => repIssues(t).map(x => x.msg).join('、');
+  const TR4 = { composition: 'solid or almost completely solid', echogenicity: 'hypoechoic', zero: 'zero' };
+  const PL = { la: '2', echo: 'Calcified', surface: 'Smooth', sten: '<50%' };
 
   // ── 頸動脈 ──
+  const carOk = () => { type('imt-rcca', '0.7'); kf('both', 'ok'); kf('vert', 'ok'); };
+  T('甲狀腺、頸動脈：手改過的報告不可被後來的點選蓋掉', () => {
+    [['thy', () => tf('gland', 'big')], ['car', () => kf('imt', 'mild')]].forEach(x => {
+      start(x[0]); const o = $(x[0] + '-rtxt'); type(o.id, 'my text'); x[1](); eq(o.value, 'my text'); has(uask(x[0]), '後來選的沒有帶入'); window[x[0] + 'Clear'](); not(o.value, 'my text');
+    });
+  });
   T('頸動脈：IMT 1.2 mm 時，報告不可同時寫正常', () => {
     start('car'); type('imt-rcca', '1.2');
-    has(rep('car'), 'R-CCA: 1.2 mm'); not(rep('car'), /within normal limits/i); has(imp('car'), 'Increased carotid IMT');
+    has(rep('car'), 'R-CCA: 1.2 mm'); not(rep('car'), /IMT within normal limits/i); has(imp('car'), 'Increased carotid IMT');
   });
   T('頸動脈：IMT 0.9 mm 判為 borderline', () => {
-    start('car'); type('imt-lica', '0.9');
-    has(imp('car'), 'Borderline carotid IMT'); not(rep('car'), /within normal limits/i);
+    start('car'); type('imt-lica', '0.9'); has(imp('car'), 'Borderline carotid IMT'); not(rep('car'), /IMT within normal limits/i);
   });
-  T('頸動脈：IMT 0.7 mm 維持正常', () => {
-    start('car'); type('imt-rcca', '0.7');
-    has(imp('car'), 'Carotid IMT within normal limits'); has(rep('car'), 'R-CCA: 0.7 mm');
+  T('頸動脈：IMT 0.7 mm 維持正常', () => { start('car'); type('imt-rcca', '0.7'); has(imp('car'), 'Carotid IMT within normal limits'); has(rep('car'), 'R-CCA: 0.7 mm'); });
+  T('頸動脈：判讀選 0.8 至 1.0 是 borderline，不是 increased', () => { start('car'); kf('imt', 'mild'); has(imp('car'), 'Borderline carotid IMT'); not(imp('car'), 'Increased carotid IMT'); });
+  T('頸動脈：清掉 IMT 數值後回到還沒填，不留舊判讀', () => { start('car'); kf('ind', 'health examination'); type('imt-rcca', '1.2'); type('imt-rcca', ''); not(rep('car'), '1.2 mm'); not(imp('car'), 'IMT'); has(uask('car'), 'IMT'); });
+  T('頸動脈：填了數值後仍可手動改判讀，並提醒兩者不同', () => { start('car'); type('imt-rcca', '0.85'); kf('imt', 'ok'); has(imp('car'), 'Carotid IMT within normal limits'); has(uask('car'), '判讀不同'); });
+  T('頸動脈：沒看的項目不可自動寫正常，也擋下第一次複製', () => {
+    start('car'); kf('ind', 'health examination'); not(rep('car'), /carotid flow normal|vertebral arteries normal|IMT within/); ['IMT', '右側血流', '左側血流', '椎動脈'].forEach(x => has(uask('car'), x));
+    eq(fakeCopy(() => copyRpt('car-rtxt')), null, '第一次複製 ');
+    carOk(); eq(uask('car'), ''); has(fakeCopy(() => copyRpt('car-rtxt')) || '', 'No significant carotid plaque identified');
   });
-  T('頸動脈：點「Mildly increased」判為 borderline，不是 increased', () => {
-    start('car'); val('car', 'mildly increased IMT (0.8–1.0mm)').click();
-    has(imp('car'), 'Borderline carotid IMT'); not(imp('car'), 'Increased carotid IMT');
+  T('頸動脈：斑塊沒選狹窄程度時，不可寫 <50%', () => { start('car'); useg('car', 'left ICA'); not(rep('car'), '<50%'); has(imp('car'), 'Left ICA plaque'); not(imp('car'), 'No significant carotid plaque'); });
+  T('頸動脈：兩側血流正常一鍵選好，單側選異常就換掉那一側', () => {
+    start('car'); kf('both', 'ok'); has(rep('car'), 'right carotid flow normal'); has(rep('car'), 'left carotid flow normal');
+    kf('flowR', 'i3'); not(rep('car'), 'right carotid flow normal'); has(rep('car'), 'left carotid flow normal'); has(imp('car'), 'Right ICA severe stenosis (≥70%)');
   });
-  T('頸動脈：清掉 IMT 數值後，報告與片語回到正常', () => {
-    start('car'); type('imt-rcca', '1.2'); type('imt-rcca', '');
-    not(rep('car'), '1.2 mm'); has(imp('car'), 'Carotid IMT within normal limits');
+  T('頸動脈：≥70% 斑塊排最前，同側不可寫血流正常，血管科會診不自動寫', () => {
+    start('car'); carOk(); ules('car', 'left CCA', PL); ules('car', 'right ICA', { la: '3', sten: '≥70%' });
+    eq(imp('car').startsWith('Severe stenosis (≥70%) at right ICA with plaque, 3 mm'), true, imp('car')); not(rep('car'), 'right carotid flow normal'); eq(reco('car'), ''); has(uask('car'), '還沒選建議');
+    kf('flowR', 'i3'); eq((imp('car').match(/severe stenosis/gi) || []).length, 1, '同一處狹窄寫的次數 ');
   });
-  T('頸動脈：填了數值後仍可手動改選片語', () => {
-    start('car'); type('imt-rcca', '0.85'); val('car', 'IMT within normal limits bilaterally').click();
-    has(imp('car'), 'Carotid IMT within normal limits');
+  T('頸動脈：多顆 <50% 斑塊寫部位與最大顆', () => {
+    start('car'); ules('car', 'right carotid bifurcation', PL); ules('car', 'left ICA', { la: '3.2', sten: '<50%' });
+    has(imp('car'), 'Carotid plaques (right carotid bifurcation, left ICA), largest 3.2 mm at left ICA, all with stenosis <50%');
   });
-  T('頸動脈：斑塊沒選狹窄程度時，不可寫 less than 50%', () => {
-    start('car'); $('c-hasplaq').click();
-    if (!cPlaques.length) addPlaqueRow();
-    not(imp('car'), /less than 50%/); has(imp('car'), /plaque identified/i);
+  T('頸動脈：斑塊沒填的欄位不可留下「—」或多餘空白', () => { start('car'); useg('car', 'left ICA'); const l = rep('car').split('\n').find(x => /Plaque 1/.test(x)) || ''; has(l, 'Plaque 1'); not(l, '—'); not(l, /  | ,/); });
+  T('頸動脈：刪除斑塊，報告立刻跟著變', () => { start('car'); useg('car', 'left ICA'); useg('car', 'left CCA'); has(rep('car'), 'Plaque 2'); page('car').querySelector('[data-adel="1"]').click(); not(rep('car'), 'Plaque 2'); });
+  T('頸動脈：下一位病人後，斑塊、IMT、流速、椎動脈全部清空', () => {
+    start('car'); const blank = rep('car'); carOk(); ules('car', 'right ICA', PL); type('car-rpsv', '150'); kf('vert', 'lrev'); type('cot-plaque', 'x'); kf('reco', 'm6'); carClear();
+    eq(rep('car'), blank); eq(carS.les.length, 0); eq($('car-rpsv').value + $('imt-rcca').value + $('cot-plaque').value, '');
   });
-  T('頸動脈：流速段選 R-ICA ≥70% 時，斑塊結論不可寫 less than 50%', () => {
-    start('car'); $('c-hasplaq').click(); val('car', 'right ICA severe stenosis (≥70%)').click();
-    not(imp('car'), /less than 50%/); has(imp('car'), /severe stenosis/i);
+  T('頸動脈：流速只寫數值與比值，不當成異常寫進 IMPRESSION', () => {
+    start('car'); type('car-rpsv', '82'); type('car-redv', '25'); type('car-rcca', '60'); has(rep('car'), 'right ICA PSV 82 cm/s, EDV 25 cm/s'); has(rep('car'), 'ratio 1.4'); not(imp('car'), 'PSV');
+    type('car-rpsv', '240'); has(uask('car'), 'PSV 240'); not(imp('car'), 'stenosis (');
   });
-  T('頸動脈：狹窄程度 <50% 照原本寫法', () => {
-    start('car'); $('c-hasplaq').click(); if (!cPlaques.length) addPlaqueRow();
-    const s = $('plaq-body').querySelectorAll('select'); pick(s[s.length - 1], '<50%');
-    has(imp('car'), 'less than 50% stenosis');
-  });
-  T('頸動脈：斑塊沒填的欄位不可留下「—」或多餘空白', () => {
-    start('car'); $('c-hasplaq').click(); if (!cPlaques.length) addPlaqueRow();
-    const l = rep('car').split('\n').find(x => /Plaque 1/.test(x)) || ''; has(l, 'Plaque 1');
-    not(l, '—'); not(l, /  | ,/);
-  });
-  T('頸動脈：新增與刪除斑塊列，報告立刻跟著變', () => {
-    start('car'); $('c-hasplaq').click(); while (cPlaques.length < 2) addPlaqueRow();
-    has(rep('car'), 'Plaque 2'); removePlaqueRow(1); not(rep('car'), 'Plaque 2');
-  });
-  T('頸動脈：改回 No plaque 後，斑塊特徵片語一起取消', () => {
-    start('car'); $('c-hasplaq').click(); val('car', 'calcified plaque').click(); $('c-noplaq').click();
-    not(rep('car'), /calcified plaque/); eq(val('car', 'calcified plaque').className.includes('sel-'), false, '片語選取狀態 ');
-  });
-  T('頸動脈：斑塊尺寸打字時就更新報告', () => {
-    start('car'); $('c-hasplaq').click(); if (!cPlaques.length) addPlaqueRow();
-    type($('plaq-body').querySelector('input[type=text]'), '3.2 mm'); has(rep('car'), '3.2 mm');
-  });
-  T('頸動脈：下一位病人後，斑塊表格收起並清空', () => {
-    start('car'); $('c-hasplaq').click(); if (!cPlaques.length) addPlaqueRow(); carClear();
-    eq($('c-plaq-ws').style.display, 'none', '斑塊區 '); eq($('plaq-body').children.length, 0, '斑塊列數 ');
-  });
-  T('頸動脈：流速數值不當成異常寫進 IMPRESSION', () => {
-    start('car'); type('cot-flow', 'R-ICA PSV 82 cm/s, EDV 25 cm/s');
-    has(rep('car'), 'PSV 82'); not(imp('car'), 'PSV 82');
-  });
-  T('頸動脈：流速異常片語照樣寫進 IMPRESSION', () => {
-    start('car'); val('car', 'turbulent flow at carotid bifurcation').click();
-    has(imp('car'), 'Flow abnormality: turbulent flow at carotid bifurcation');
+  T('頸動脈：血流異常寫進 IMPRESSION', () => { start('car'); kf('flow', 'turb'); has(imp('car'), 'Turbulent flow at carotid bifurcation'); });
+  T('頸動脈：椎動脈選一側異常，不可再寫兩側正常；單純優勢不算異常', () => {
+    start('car'); kf('vert', 'ok'); kf('vert', 'rdom'); has(rep('car'), 'bilateral vertebral arteries normal flow'); not(imp('car'), 'vertebral');
+    kf('vert', 'lrev'); not(rep('car'), 'bilateral vertebral arteries normal'); has(imp('car'), 'Left vertebral artery reversed flow (subclavian steal)');
   });
 
   // ── 甲狀腺 ──
   T('甲狀腺：4 分是 TR4（ACR TI-RADS 2017）', () => { eq(tiCat(4).l, 'TR4'); eq(tiCat(3).l, 'TR3'); eq(tiCat(2).l, 'TR2'); eq(tiCat(6).l, 'TR4'); eq(tiCat(7).l, 'TR5'); });
-  T('甲狀腺：4 分、1.6 cm 建議 FNA', () => {
-    start('thy'); $('t-hasnod').click(); nod(0, ['Solid', 'Hypo ', 'Wider', 'Smooth', 'None']); nodSize(0, '1.6 x 1.1');
-    has(rep('thy'), 'TI-RADS score 4 (TR4'); has(reco('thy'), 'FNA recommended');
+  T('甲狀腺：一打開就是完整的正常報告，淋巴結沒看不寫', () => { start('thy'); has(rep('thy'), 'normal in size and shape'); eq(imp('thy').includes('No thyroid nodule identified'), true); not(rep('thy'), 'lymphadenopathy'); eq(uask('thy'), ''); });
+  T('甲狀腺：4 分、1.6 cm 達 FNA 門檻，選了才寫建議', () => {
+    start('thy'); ules('thy', 'mid right lobe', Object.assign({ la: '1.6', lb: '1.1' }, TR4));
+    has(rep('thy'), 'TI-RADS score 4 (TR4'); eq(reco('thy'), ''); has(uask('thy'), '還沒選建議'); has($('thy-ed-t').textContent, 'FNA');
+    tf('reco', 'ti'); has(reco('thy'), 'Nodule 1 (TR4, 1.6 cm): FNA recommended'); has(imp('thy'), 'Thyroid nodule, 1.6cm at mid right lobe, ACR TI-RADS TR4 (moderately suspicious)');
   });
-  T('甲狀腺：結節沒選特徵時，不可寫 TR1 良性', () => {
-    start('thy'); $('t-hasnod').click();
-    not(rep('thy'), /TR\d/); has(imp('thy'), 'Thyroid nodule'); not($('tst-nod').textContent, 'TR1'); not(nodPanel(0).textContent, 'TR1');
+  T('甲狀腺：TI-RADS 門檻邊界（TR3、TR4、TR5）', () => {
+    const mk = (a, x) => Object.assign(THY_ITEM('isthmus'), { a: a, composition: 'solid or almost completely solid', echogenicity: 'hyperechoic or isoechoic', shape: 'wider than tall', margin: 'smooth', foci: ['none or comet-tail artifacts'] }, x);
+    const t4 = { echogenicity: 'hypoechoic' }, t5 = { echogenicity: 'hypoechoic', shape: 'taller than wide' };
+    [['2.5', {}, 'fna'], ['2.4', {}, 'fu'], ['1.4', {}, 'no'], ['1.5', t4, 'fna'], ['1.4', t4, 'fu'], ['0.9', t4, 'no'], ['1', t5, 'fna'], ['0.5', t5, 'fu'], ['0.4', t5, 'no']].forEach(x => eq(tiAct(mk(x[0], x[1])), x[2], x[0] + ' '));
   });
-  T('甲狀腺：只選一部分特徵時，報告不下 TI-RADS 結論', () => {
-    start('thy'); $('t-hasnod').click(); nod(0, ['Solid', 'Hypo ']);
-    has(rep('thy'), 'Composition: solid'); not(rep('thy'), /TR\d/);
-  });
-  T('甲狀腺：spongiform 直接算 0 分，不加其他分數', () => {
-    start('thy'); $('t-hasnod').click(); nod(0, ['Spongiform', 'Hypo ']);
-    has(rep('thy'), 'TI-RADS score 0 (TR1');
+  T('甲狀腺：結節沒選特徵時，不可寫 TR1 良性', () => { start('thy'); useg('thy', 'isthmus'); not(rep('thy'), /TR\d/); has(imp('thy'), 'Thyroid nodule'); not(page('thy').querySelector('.sec-flow').textContent, 'TR1'); });
+  T('甲狀腺：只選一部分特徵時，報告不下 TI-RADS 結論', () => { start('thy'); ules('thy', 'isthmus', { composition: TR4.composition, echogenicity: 'hypoechoic' }); has(rep('thy'), 'Composition: solid'); not(rep('thy'), /TR\d/); });
+  T('甲狀腺：spongiform 直接算 0 分，其他特徵不能選', () => {
+    start('thy'); ules('thy', 'isthmus', { echogenicity: 'hypoechoic', composition: 'spongiform' }); has(rep('thy'), 'TI-RADS score 0 (TR1');
+    eq(page('thy').querySelector('[data-ak="l-echogenicity"]').disabled, true);
   });
   T('甲狀腺：鈣化可以複選並相加', () => {
-    start('thy'); $('t-hasnod').click(); nod(0, ['Solid', 'Hyper', 'Wider', 'Smooth', 'Macrocalc', 'Punctate']);
+    start('thy'); ules('thy', 'isthmus', { composition: TR4.composition, echogenicity: 'hyperechoic or isoechoic', shape: 'wider than tall', margin: 'smooth', foci: ['macrocalcifications', 'punctate echogenic foci (microcalcifications)'] });
     has(rep('thy'), 'TI-RADS score 7 (TR5'); has(rep('thy'), /macrocalcifications.*punctate/);
   });
-  T('甲狀腺：鈣化選 None 會取消其他鈣化，反過來也是', () => {
-    start('thy'); $('t-hasnod').click(); nod(0, ['Solid', 'Hyper', 'Wider', 'Smooth', 'Macrocalc', 'None']);
-    has(rep('thy'), 'TI-RADS score 3 (TR3'); nod(0, ['Rim']); has(rep('thy'), 'TI-RADS score 5 (TR4'); not(rep('thy'), 'comet-tail');
+  T('甲狀腺：鈣化選「無」會取消其他鈣化，反過來也是', () => {
+    start('thy'); ules('thy', 'isthmus', { composition: TR4.composition, echogenicity: 'hyperechoic or isoechoic', shape: 'wider than tall', margin: 'smooth', foci: ['macrocalcifications', 'none or comet-tail artifacts'] });
+    has(rep('thy'), 'TI-RADS score 3 (TR3'); tf('l-foci', 'rim calcifications'); has(rep('thy'), 'TI-RADS score 5 (TR4'); not(rep('thy'), 'comet-tail');
   });
-  T('甲狀腺：再點一次可以取消選項', () => {
-    start('thy'); $('t-hasnod').click(); nod(0, ['Taller']); nod(0, ['Taller']); not(rep('thy'), 'taller than wide');
-  });
-  T('甲狀腺：尺寸寫 12 mm 時換算成 1.2 cm', () => { eq(tiMaxCm('12 mm'), 1.2); eq(tiMaxCm('12x8mm'), 1.2); eq(tiMaxCm('1.2 x 0.8'), 1.2); eq(tiMaxCm('1.2 x 0.8 cm'), 1.2); });
-  T('甲狀腺：尺寸大於 10 且沒寫單位時，不下 FNA 建議', () => {
-    start('thy'); $('t-hasnod').click(); nod(0, ['Solid', 'Hypo ', 'Wider', 'Smooth', 'None']); nodSize(0, '12 x 8');
-    eq(reco('thy'), '', 'RECOMMENDATION ');
-  });
-  T('甲狀腺：尺寸只填數字時補上 cm，已寫單位就照原文', () => {
-    start('thy'); $('t-hasnod').click(); nodSize(0, '1.6 x 1.1'); has(rep('thy'), 'size 1.6 x 1.1 cm'); nodSize(0, '12 mm'); has(rep('thy'), 'size 12 mm;'); not(rep('thy'), 'mm cm');
-  });
-  T('甲狀腺：尺寸打字時就更新報告', () => { start('thy'); $('t-hasnod').click(); nodSize(0, '2.7'); has(rep('thy'), 'size 2.7'); });
-  T('甲狀腺：刪除結節後報告立刻更新', () => {
-    start('thy'); $('t-hasnod').click(); tAddNod(); has(rep('thy'), 'Nodule 2'); tRemNod(1); not(rep('thy'), 'Nodule 2');
-  });
-  T('甲狀腺：備註有引號或角括號時不破壞面板', () => {
-    start('thy'); $('t-hasnod').click(); nodSize(0, '1.2 "a" <b>'); nod(0, ['Solid']);
-    eq(nodPanel(0).querySelector('input[type=text]').value, '1.2 "a" <b>');
-  });
-  T('甲狀腺：結節備註換行後的文字要保留', () => {
-    start('thy'); $('t-hasnod').click(); const a = nodPanel(0).querySelector('textarea'); type(a, 'near capsule\nLymph nodes: none');
-    has(rep('thy'), 'near capsule'); has(rep('thy'), 'Lymph nodes: none'); has(rep('thy'), /THYROID NODULES: Nodule 1[^\n]*Lymph nodes: none/);
-  });
+  T('甲狀腺：再點一次可以取消選項', () => { start('thy'); ules('thy', 'isthmus', { shape: ['taller than wide', 'taller than wide'] }); not(rep('thy'), 'taller than wide'); });
+  T('甲狀腺：尺寸打 mm 換算成 cm，打字時就更新報告', () => { start('thy'); ules('thy', 'isthmus', { la: '12 mm', lb: '8mm' }); has(rep('thy'), 'size 1.2 x 0.8 cm'); });
+  T('甲狀腺：尺寸大於 10 且沒寫單位時，不下建議並請確認單位', () => { start('thy'); ules('thy', 'isthmus', Object.assign({ la: '12' }, TR4)); tf('reco', 'ti'); not(reco('thy'), 'FNA'); has(uask('thy'), '單位'); });
+  T('甲狀腺：刪除結節後報告立刻更新', () => { start('thy'); useg('thy', 'isthmus'); useg('thy', 'mid left lobe'); has(rep('thy'), 'Nodule 2'); page('thy').querySelector('[data-adel="1"]').click(); not(rep('thy'), 'Nodule 2'); });
+  T('甲狀腺：備註有引號或角括號時不破壞畫面', () => { start('thy'); ules('thy', 'isthmus', { lnote: '"a" <b>' }); tf('l-shape', 'wider than tall'); eq($('thy-lnote').value, '"a" <b>'); eq($('thy-list').querySelectorAll('span b').length, 0); has(rep('thy'), '"a" <b>'); });
+  T('甲狀腺：囊腫不算結節，也不要求 TI-RADS', () => { start('thy'); ules('thy', 'mid left lobe', { kind: 'cyst', la: '0.4' }); has(rep('thy'), 'one 0.4cm cystic lesion at mid left lobe'); has(imp('thy'), 'Thyroid cystic lesion'); has(imp('thy'), 'No thyroid nodule identified'); eq(uask('thy'), '適應症'); });
+  T('甲狀腺：切除術後不可寫腺體正常', () => { start('thy'); tf('gland', 'post'); not(rep('thy'), /normal in size|normal echogenicity/); has(rep('thy'), 'post-thyroidectomy'); });
+  T('甲狀腺：可疑淋巴結沒選建議時提醒，不自動寫切片', () => { start('thy'); tf('lymph', 'susp'); eq(reco('thy'), ''); has(uask('thy'), '淋巴結'); });
+  T('甲狀腺：固定月數與逐顆 TI-RADS 建議只留一個', () => { start('thy'); tf('reco', 'm6'); tf('reco', 'ti'); eq(!!thyS.reco.m6, false); tf('reco', 'm12'); eq(!!thyS.reco.ti, false); });
+  T('甲狀腺：下一位病人後全部清空', () => { start('thy'); const b = rep('thy'); ules('thy', 'isthmus', Object.assign({ la: '2', lnote: 'x' }, TR4)); tf('lymph', 'calc'); tf('reco', 'fna'); type('tot-gland', 'y'); thyClear(); eq(rep('thy'), b); eq(thyS.les.length, 0); eq($('thy-la').value + $('thy-lnote').value + $('tot-gland').value, ''); });
   T('甲狀腺：自由輸入換行後的文字要保留', () => {
     start('thy'); type('tot-gland', 'first line\nsecond line'); has(rep('thy'), 'first line; second line');
   });
@@ -437,11 +415,15 @@ function probe() {
   });
   T('草稿：手動改過的追蹤間隔要一起存', () => {
     if (!DRAFT_OBJ.includes('cfsS') || !COMBO_VARS.cfs.includes('cfsS')) throw new Error('cfsS 沒有存');
-    if (!DRAFT_PRIM.includes('imtAuto') || !COMBO_VARS.car.includes('imtAuto')) throw new Error('imtAuto 沒有存');
+    [['thyS', 'thy'], ['carS', 'car']].forEach(x => { if (!DRAFT_OBJ.includes(x[0]) || !COMBO_VARS[x[1]].includes(x[0])) throw new Error(x[0] + ' 沒有存'); });
   });
-  T('舊的常用組合：結節鈣化存成單一字串也能算分', () => {
-    start('thy'); tAddNod(); Object.assign(tNods[0].sc, { composition: 'solid or almost completely solid', echogenicity: 'hypoechoic', shape: tiF.shape.opts[0].v, margin: tiF.margin.opts[0].v, foci: tiF.foci.opts[0].v });
-    eq(tiCat(tiScore(tNods[0].sc)).l, 'TR4'); thyAutoPreview(); has(rep('thy'), 'TR4');
+  T('舊的常用組合：甲狀腺結節的部位、尺寸、計分與建議都轉得過來', () => {
+    start('thy'); comboApply('thy', { n: '舊', d: [], v: { tS: { gland: {}, lymph: {} }, thyRecoSel: [], thyCystItems: [], tNods: [{ loc: 'right lobe mid', size: '16 x 11 mm', notes: 'near capsule', sc: { composition: 'solid or almost completely solid', echogenicity: 'hypoechoic', shape: 'wider than tall', margin: 'smooth', foci: 'none or comet-tail artifacts' } }] } });
+    has(rep('thy'), 'mid right lobe, size 1.6 x 1.1 cm'); has(rep('thy'), 'TR4'); has(rep('thy'), 'near capsule'); has(reco('thy'), 'FNA recommended');
+  });
+  T('舊的常用組合：頸動脈斑塊轉得過來，兩側的拆成左右各一顆', () => {
+    start('car'); comboApply('car', { n: '舊', d: [], v: { cS: { imt: {}, plaque: { 'calcified plaque': true }, flow: { 'right ICA severe stenosis (≥70%)': true }, vert: {} }, carRecoSel: [], cHasPlaq: true, cPlaques: [{ side: 'Bilateral', loc: 'Bifurcation', size: '2.1 mm', echo: 'Calcified', surface: 'Smooth', sten: '<50%' }] } });
+    eq(carS.les.map(l => l.loc + ' ' + l.a).join('|'), 'right carotid bifurcation 2.1|left carotid bifurcation 2.1'); has(rep('car'), 'calcified plaque'); has(imp('car'), 'Right ICA severe stenosis');
   });
 
   // ── 門診病歷 ──
@@ -470,9 +452,13 @@ function probe() {
     eq(rep('abd'), s); eq($('abd-id').value, '12345'); eq(abdS.les.length, 1); eq(!!bar(), false, '提示列 ');
   });
   T('換病人：甲狀腺結節與計分也能復原', () => {
-    wipe(); start('thy'); $('t-hasnod').click(); nodSize(0, '1.2'); nod(0, ['Solid', 'Hypo']); const s = rep('thy');
+    wipe(); start('thy'); ules('thy', 'mid right lobe', Object.assign({ la: '1.2' }, TR4)); const s = rep('thy');
     next('thy'); has(rep('thy'), 'No thyroid nodule'); bar().querySelector('.ub-undo').click();
-    eq(rep('thy'), s); eq(tNods.length, 1); nod(0, ['Smooth']); has(rep('thy'), 'Margin: ');
+    eq(rep('thy'), s); eq(thyS.les.length, 1); tf('l-margin', 'lobulated or irregular'); has(rep('thy'), 'TI-RADS score 6');
+  });
+  T('換病人：頸動脈斑塊、IMT 與流速也能復原', () => {
+    wipe(); start('car'); type('imt-lcca', '1.1'); ules('car', 'left ICA', PL); type('car-lpsv', '90'); const s = rep('car');
+    next('car'); not(rep('car'), 'Plaque 1'); bar().querySelector('.ub-undo').click(); eq(rep('car'), s); eq($('imt-lcca').value + $('car-lpsv').value, '1.190');
   });
   T('換病人：開始輸入下一位後，復原鈕收掉', () => {
     wipe(); start('abd'); type('aot-liver', 'One 2cm calcified lesion'); next('abd'); eq(!!bar(), true, '提示列 ');
@@ -524,40 +510,6 @@ function probe() {
     next('thy'); bar().querySelector('.ub-undo').click();
     eq(draftPending === d, true, '草稿 '); eq($('restore-bar').classList.contains('on'), true, '詢問列 '); draftDiscard();
   });
-  T('結節面板：五個分類名稱完整、逐列顯示分數、備註看得到標籤', () => {
-    wipe(); start('thy'); $('t-hasnod').click(); nod(0, ['Solid']);
-    const rows = [...nodPanel(0).querySelectorAll('.ti-row')];
-    eq(rows.map(r => r.querySelector('.fl').textContent).join('|'), Object.values(tiF).map(f => f.label).join('|'));
-    eq(rows.map(r => r.querySelector('.ti-pt').textContent.trim()).join('|'), '2 分|—|—|—|—');
-    rows.forEach(r => { const l = r.querySelector('.fl'); eq(l.scrollWidth <= l.clientWidth, true, l.textContent + ' 被切掉 '); });
-    eq(nodPanel(0).querySelectorAll('.sc-box').length, 1, '總分格 ');
-    eq(nodPanel(0).querySelector('.ot-field label').offsetHeight > 10, true, '備註標籤 ');
-  });
-  // 量浮出後實際看到的尺寸；2026-12-30 以前量到的是浮出前的單欄寬度，和畫面不符
-  T('結節面板：浮出後高度不超過 500px，1366×768 放得下', () => {
-    wipe(); start('thy'); $('t-hasnod').click(); popSync($('t-nod-ws')); const h = $('t-nod-ws').offsetHeight; thyClear(); popSync($('t-nod-ws')); eq(h > 100 && h <= 500, true, '高度 ' + h + ' ');
-  });
-  T('結節面板：舊組合套用後改用目前版本的面板', () => {
-    wipe(); start('thy'); $('t-hasnod').click(); nod(0, ['Solid']);
-    const v = {}; COMBO_VARS.thy.forEach(n => { v[n] = JSON.parse(JSON.stringify(draftGet(n))); });
-    const p = $('page-thy'), path = []; for (let el = $('t-npanels'); el !== p; el = el.parentNode) path.unshift(comboKids(el.parentNode).indexOf(el));
-    thyClear(); const s = comboSig($('t-npanels'));
-    comboApply('thy', { n: '舊組合', d: [{ p: path, s: s, h: '<div class="nodule-panel active" id="tnp-0">舊版面板</div>' }], v: v });
-    not($('t-npanels').textContent, '舊版面板'); eq($('t-npanels').querySelectorAll('.ti-row').length, 5);
-  });
-  T('結節面板：TOTAL 小字深淺色對比都要 4.5 以上，選項分數不可變淡', () => {
-    const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
-    const root = document.documentElement, was = root.getAttribute('data-theme');
-    wipe(); start('thy'); $('t-hasnod').click();
-    const low = ['light', 'dark'].filter(th => {
-      root.setAttribute('data-theme', th);
-      const box = document.querySelector('#t-npanels .sc-box.hl'), p = lum(getComputedStyle(box.querySelector('.sl')).color), q = lum(getComputedStyle(box).backgroundColor);
-      return (Math.max(p, q) + .05) / (Math.min(p, q) + .05) < 4.5;
-    });
-    if (was) root.setAttribute('data-theme', was); else root.removeAttribute('data-theme');
-    eq(low.join('、'), '');
-    eq([...document.querySelectorAll('.ti-row .ftag span')].filter(x => getComputedStyle(x).opacity !== '1').length, 0, '選項分數變淡的個數 ');
-  });
   T('換病人：復原列固定在下緣時，提示訊息不可蓋住它', () => {
     wipe(); showTool('cert'); page('cert').querySelector('#csec-dx .cert-phrase').click(); next('cert');
     const b = document.querySelector('.undo-bar'); eq(getComputedStyle(b).position, 'fixed');
@@ -574,22 +526,14 @@ function probe() {
     wipe(); start('egd'); type('egd-rtxt', 'A __ cm ulcer'); page('egd').querySelector('.rep-warn button').click();
     eq($('egd-rtxt').selectionStart, 2); eq($('egd-rtxt').selectionEnd, 4);
   });
-  T('提醒：結節沒選完、沒位置、沒尺寸都列出來，補完就消失', () => {
-    wipe(); start('thy'); $('t-hasnod').click(); has(shown('thy'), /Nodule 1/); has(shown('thy'), '位置'); has(shown('thy'), '尺寸'); has(shown('thy'), 'Composition');
-    pick($('tn-loc-0'), 'right lobe mid'); nodSize(0, '1.2'); nod(0, ['Solid', 'Hypo']); tRestZero(0); eq(shown('thy'), '');
+  T('提醒：結節沒選完、沒尺寸都列出來，補完就消失', () => {
+    wipe(); start('thy'); tf('ind', 'health examination'); useg('thy', 'mid right lobe'); ['結節 1', '大小', '組成', '回音', '形狀', '邊緣', '鈣化'].forEach(x => has(shown('thy'), x));
+    type('thy-la', '0.6'); tf('l-composition', TR4.composition); tf('l-echogenicity', 'hypoechoic'); tf('l-zero', 'zero'); eq(shown('thy'), '');
   });
   T('提醒：兩顆結節各自列出，補完第一顆只剩第二顆', () => {
-    wipe(); start('thy'); $('t-hasnod').click(); tAddNod(); has(shown('thy'), 'Nodule 1'); has(shown('thy'), 'Nodule 2');
-    pick($('tn-loc-0'), 'right lobe mid'); nodSize(0, '1.2'); nod(0, ['Solid', 'Hypo']); tRestZero(0); not(shown('thy'), 'Nodule 1'); has(shown('thy'), 'Nodule 2');
+    wipe(); start('thy'); ules('thy', 'mid right lobe', Object.assign({ la: '0.6' }, TR4)); useg('thy', 'isthmus'); not(shown('thy'), '結節 1'); has(shown('thy'), '結節 2');
   });
-  T('提醒：結節尺寸寫 12（沒單位）要請確認', () => {
-    wipe(); start('thy'); $('t-hasnod').click(); pick($('tn-loc-0'), 'right lobe mid'); nod(0, ['Solid', 'Hypo']); tRestZero(0); nodSize(0, '12'); has(shown('thy'), '單位');
-    nodSize(0, '12mm'); eq(shown('thy'), '');
-  });
-  T('提醒：斑塊沒選狹窄程度', () => {
-    wipe(); start('car'); $('c-hasplaq').click(); if (!cPlaques.length) addPlaqueRow(); has(shown('car'), '狹窄');
-    const s = $('plaq-body').querySelectorAll('select'); pick(s[s.length - 1], '<50%'); not(shown('car'), '狹窄');
-  });
+  T('提醒：斑塊沒選狹窄程度', () => { wipe(); start('car'); useg('car', 'left ICA'); has(shown('car'), '狹窄'); kf('l-sten', '<50%'); not(shown('car'), '狹窄'); });
   T('提醒：體溫打成 385 要請確認', () => { wipe(); start('opd'); type('opd-temp', '385'); has(shown('opd'), '體溫'); type('opd-temp', '38.5'); eq(shown('opd'), ''); });
   T('提醒：診斷書日期沒填', () => { wipe(); showTool('cert'); type('cert-mo', ''); $('cert-mo').dispatchEvent(new Event('change', { bubbles: true })); has(shown('cert'), '日期'); certClear(); eq(shown('cert'), ''); });
   T('提醒：複製後又改過，再複製一次就消失', () => {
@@ -616,13 +560,13 @@ function probe() {
     eq(fakeCopy(() => key(false)), $('cert-dx-text').value); eq(fakeCopy(() => key(true)), $('cert-order-text').value);
   });
   T('鍵盤：選結節選項後，焦點留在同一個選項', () => {
-    wipe(); start('thy'); $('t-hasnod').click(); const e = nodTag(0, 'Hypo'); e.setAttribute('tabindex', '0'); e.focus();
-    e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-    eq(document.activeElement, nodTag(0, 'Hypo'), '焦點 '); has(document.activeElement.className, 'sel-');
+    wipe(); start('thy'); useg('thy', 'isthmus'); const q = () => page('thy').querySelector('[data-ak="l-echogenicity"][data-av="hypoechoic"]'); q().focus(); q().click();
+    eq(document.activeElement, q(), '焦點 '); eq(q().getAttribute('aria-pressed'), 'true');
   });
-  T('鍵盤：結節分頁可以用鍵盤切換', () => {
-    wipe(); start('thy'); $('t-hasnod').click(); tAddNod(); const b = $('t-ntabs').children[0]; b.setAttribute('tabindex', '0'); b.focus();
-    b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); eq(tActiveN, 0); eq(document.activeElement, $('t-ntabs').children[0], '焦點 ');
+  T('左側的圖由右側翻轉，路徑不可出錯或超出畫面', () => {
+    THY_SEG.concat(CAR_SEG).forEach(x => { if (/NaN|undefined/.test(x[3])) throw new Error(x[2] + ' ' + x[3]); });
+    showTool('car'); const box = l => page('car').querySelector('[data-aseg="' + l + '"] path').getBBox();
+    ['ICA', 'proximal ICA', 'ECA', 'carotid bifurcation', 'CCA'].forEach(v => { const r = box('right ' + v), l = box('left ' + v); eq(Math.round(l.x + l.width), Math.round(350 - r.x), v + ' 左右對稱 '); eq(Math.round(l.width), Math.round(r.width), v + ' 寬 '); });
   });
   T('建議段：剛開啟與清空後的狀態標籤一致', () => { wipe(); RECO_ST.forEach((id, i) => eq($(id).className + '|' + $(id).textContent, recoInit[i], id + ' ')); });
   T('過夜：沒內容的工具日期自動換成今天，有內容的不動', () => {
@@ -645,7 +589,7 @@ function probe() {
         start(t); comboApply(t, OLD.combos[t][0]);
         const now = [...page(t).querySelectorAll('textarea.rep-content')].map(x => x.value).join('\n@@\n');
         // 大腸鏡退鏡時間的預設值 2026-12-30 由 8 改 9 分鐘；舊組合沒記時間，跟著用新預設
-        const want = t === 'abd' ? OLD_ABD(OLD.text[t]) : t === 'cfs' ? OLD.text[t].replace('withdrawal time 8 min', 'withdrawal time 9 min') : OLD.text[t];
+        const want = t === 'abd' ? OLD_ABD(OLD.text[t]) : t === 'cfs' ? OLD.text[t].replace('withdrawal time 8 min', 'withdrawal time 9 min') : t === 'thy' ? OLD_THY : t === 'car' ? OLD_CAR : OLD.text[t];
         eq(day(now), day(want), t + ' ');
       });
     } finally { rdToast = o; }
@@ -717,10 +661,10 @@ function clash() {
     return out;
   };
   const hub = fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8'), index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const files = [...new Set([...hub.matchAll(/BASE \+ '([\w/-]+\.js)'/g), ...index.matchAll(/<script src="([\w/-]+\.js)"/g)].map(m => m[1]))].filter(f => !/^drlin\/(app|cfs|egd|abd)\.js$/.test(f));
-  const own = ['app', 'cfs', 'egd', 'abd'].map(n => names('drlin/' + n + '.js')), mine = new Set(own.flatMap(x => [...x]));
+  const files = [...new Set([...hub.matchAll(/BASE \+ '([\w/-]+\.js)'/g), ...index.matchAll(/<script src="([\w/-]+\.js)"/g)].map(m => m[1]))].filter(f => !/^drlin\/(app|cfs|egd|abd|us|thy|car)\.js$/.test(f));
+  const own = ['app', 'cfs', 'egd', 'abd', 'us', 'thy', 'car'].map(n => names('drlin/' + n + '.js')), mine = new Set(own.flatMap(x => [...x]));
   const twice = own.flatMap((x, i) => [...x].filter(n => own.some((y, j) => j > i && y.has(n))));
-  if (own.some(x => x.size < 20) || twice.length) return ['drlin 的 app.js、cfs.js、egd.js、abd.js 抓不到名稱，或互相重複：' + twice.join('、')];
+  if (own.some(x => !x.size) || twice.length) return ['drlin 的程式抓不到名稱，或互相重複：' + twice.join('、')];
   if (files.length < 15 || mine.size < 200) return ['抓不到程式清單（' + files.length + ' 個檔、' + mine.size + ' 個名稱）'];
   return files.flatMap(f => [...names(f)].filter(n => mine.has(n)).map(n => f + ' 的 ' + n));
 }
