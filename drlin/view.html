@@ -214,6 +214,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .sec-sub{font-size:12.5px;color:var(--text-muted);margin-left:6px;font-weight:400}
 /* 狀態字（NORMAL、ABNORMAL、FILLED…）長短不一，固定寬度，標題才不會被擠到換行讓整欄跳動 */
 .sec-status{font-family:var(--mono);font-size:12px;padding:3px 0;border-radius:20px;letter-spacing:.04em;color:var(--text-faint);
+  line-height:1.3;min-height:calc(1.3em + 6px);box-sizing:border-box;
   width:7.4em;flex-shrink:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sec-status.normal{background:var(--ok-light);color:var(--ok)}
 .sec-status.abnormal{background:var(--danger-light);color:var(--danger)}
@@ -317,10 +318,16 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .rep-actions .btn-copy{margin-left:0}
 .rep-edited{display:none;align-items:center;gap:10px;padding:8px 14px;background:var(--gold-light);
   color:var(--gold-strong);font-size:12.5px;border-bottom:1px solid var(--gold-line)}
-.rep-edited button{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:6px;cursor:pointer;
+.rep-edited button{margin-left:auto;white-space:nowrap;font-size:12px;padding:4px 10px;border-radius:6px;cursor:pointer;
   border:1px solid var(--gold);background:var(--field);color:var(--gold-strong)}
 .rep-edited button:hover{background:var(--gold);color:var(--on-accent)}
 .report-out.edited .rep-edited,.report-out.stale .rep-edited{display:flex}
+/* 提醒固定放在報告下方的 .rep-foot：高度一開始就留好，提醒出現或消失都不推動報告文字；太長就在裡面捲 */
+.rep-foot{flex:none;height:calc(29px * 2);overflow-y:auto;scrollbar-width:thin;border-top:1px solid var(--border)}
+#page-cert .rep-foot{height:29px}
+.rep-foot>.rep-edited,.rep-foot>.rep-warn{min-height:29px;padding:2px 12px;border:none}
+.rep-foot>.rep-warn button{padding:0}
+.rep-foot>.rep-edited button{padding:2px 10px}
 .rep-warn,.undo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 14px;background:var(--gold-light);
   color:var(--gold-strong);font-size:13px;line-height:1.5;border-top:1px solid var(--gold-line)}
 .rep-warn button{font:inherit;color:inherit;text-align:left;background:none;border:none;padding:2px 0;cursor:pointer;
@@ -333,7 +340,8 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
   background:var(--field);color:var(--gold-strong);white-space:nowrap}
 .undo-bar button:hover{border-color:var(--gold-strong)}
 @media (min-width:1280px){
-  .main-content>.report-out>.undo-bar{position:static;transform:none;width:auto;border-width:1px 0 0;border-radius:0;box-shadow:none}
+  /* 蓋在報告欄底部（這時報告是空白的），不佔高度 */
+  .main-content>.report-out>.undo-bar{position:absolute;left:0;right:0;bottom:0;min-height:59px;transform:none;width:auto;border-width:1px 0 0;border-radius:0;box-shadow:none;z-index:2}
 }
 .rep-content{display:block;width:100%;padding:16px 18px;font-family:var(--mono);font-size:13px;
   line-height:1.85;color:var(--text);white-space:pre-wrap;min-height:50vh;
@@ -424,9 +432,10 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 
 
 /* ── 未完成報告還原提示 ─────────────────────── */
-.restore-bar{display:none;position:absolute;top:var(--nav-h);left:0;right:0;z-index:190;
+/* 浮在畫面左下方，出現與消失都不推動版面；右邊留給報告欄 */
+.restore-bar{display:none;position:fixed;bottom:44px;left:16px;width:min(760px,calc(100vw - 32px));z-index:190;box-shadow:var(--pop-shadow);border-radius:10px;
   align-items:center;gap:12px;padding:9px 18px;background:var(--gold-light);
-  border-bottom:1px solid var(--gold-line);font-size:13.5px;color:var(--gold-strong)}
+  border:1px solid var(--gold-line);font-size:13.5px;color:var(--gold-strong)}
 .restore-bar.on{display:flex}
 .restore-bar .rb-msg{flex:1;line-height:1.5}
 .restore-bar button{font-size:13px;padding:6px 14px;border-radius:7px;
@@ -492,12 +501,14 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
     flex-direction:row;align-items:center;gap:18px;padding:0 clamp(16px,2vw,36px);
     border-right:none;border-bottom:1px solid var(--border);background:var(--nav-bg);
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-  .sb-head{padding:0;display:flex;align-items:baseline;gap:10px;white-space:nowrap;flex-shrink:0}
+  /* 標題固定寬度，換報告時段落按鈕的起點才不會左右跳；寬度不夠時不放標題，頂端分頁已經標出是哪一個報告 */
+  .sb-head{padding:0;display:flex;align-items:baseline;gap:10px;white-space:nowrap;flex:none;width:calc(308px * var(--fs))}
   .sb-label{display:none}
   .sb-title{font-size:calc(17px * var(--fs))}
   .sb-title span{display:inline;margin:0 0 0 8px;font-size:calc(13px * var(--fs))}
-  .nav-list{display:flex;align-items:center;gap:4px;padding:0;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}
-  .nav-item{margin:0;white-space:nowrap;padding:calc(6px * var(--fs)) 11px;border-radius:20px;gap:7px}
+  .nav-list{display:flex;align-items:center;gap:4px;padding:0;height:100%;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+  /* 特大字級時按鈕字最多放大 1.04 倍，段落多的報告才不會有按鈕被擠到看不見 */
+  .nav-item{height:34px;flex:none;margin:0;white-space:nowrap;font-size:calc(13.5px * min(var(--fs),1.04));padding:6px clamp(5px,.55vw,11px);border-radius:20px;gap:7px}
   .nav-item .ndot{margin-left:2px}
   .sb-foot{display:flex;gap:8px;padding:0;border-top:none;background:none;flex-shrink:0}
   .btn-gen,.btn-clr,.btn-combo{width:auto;margin:0;padding:calc(8px * var(--fs)) 16px;white-space:nowrap}
@@ -508,9 +519,8 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 @media (min-width:1280px){
   .main-content>.report-out{top:calc(var(--nav-h) + var(--tb-h) + 20px);height:calc(var(--view-h) - var(--nav-h) - var(--tb-h) - 40px)}
 }
-@media (min-width:821px) and (max-width:1399px){
-  .sb-title span,.nav-item>span:first-child{display:none}
-}
+@media (min-width:821px) and (max-width:1699px){ .sb-head{display:none} }
+@media (min-width:821px) and (max-width:1699px){ .nav-item>span:first-child{display:none} }
 @media (max-width:1100px){ .tc-secs{display:none} }
 
 /* ── 一頁版面（1280px 以上）──────────────────────────────
@@ -524,21 +534,24 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
   #r-body{overflow:hidden}
   #page-cover.visible{height:var(--view-h);overflow-y:auto}
   .page.visible .main-content:has(>.report-out){display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,24%);
-    grid-template-rows:auto minmax(0,1fr);column-gap:16px;row-gap:8px;align-items:stretch;
+    grid-template-rows:minmax(0,1fr) auto;column-gap:16px;row-gap:8px;align-items:stretch;
     height:calc(var(--view-h) - var(--nav-h) - var(--tb-h));padding:8px clamp(12px,1.2vw,24px);box-sizing:border-box;overflow:hidden}
   .main-content>.pt-bar{grid-column:1;grid-row:1;display:flex;align-items:end;gap:10px;margin:0;padding:6px 12px}
   .main-content>.pt-bar .pt-field{flex:1 1 0;min-width:0}
   .main-content>.pt-bar .pt-field label{margin-bottom:2px}
   .main-content>.pt-bar .pt-field input{height:30px}
   .main-content>.pt-bar .pt-bar-check label br{display:none}
-  /* 有報告欄的頁面：病人欄位放到報告欄上方（兩欄），片語區從頂端一路到底，多出一列高度 */
-  .main-content:has(>.report-out)>.pt-bar{grid-column:2;grid-row:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;align-items:end}
+  /* 有報告欄的頁面：病人欄位放在報告欄下方（兩欄），片語區從頂端一路到底。
+     門診病歷沒有病人欄位，放下方時報告標題與複製按鈕在每個報告都是同一個位置 */
+  .main-content:has(>.report-out)>.pt-bar{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;align-items:end}
   .main-content:has(>.report-out)>.pt-bar .pt-bar-check{grid-column:1 / -1;height:26px;padding:0}
-  .main-content:has(>.pt-bar)>.sec-flow{grid-row:1 / span 2}
-  .main-content:has(>.pt-bar)>.report-out{grid-row:2}
+  .main-content:has(>.report-out)>.sec-flow{grid-row:1 / span 2}
+  .main-content:has(>.pt-bar)>.report-out{grid-row:1 !important}
+  /* 門診病歷只有「複製」，右邊留出「列印」的寬度，複製按鈕的位置才和其他報告相同 */
+  #opd-sec-out .rep-actions::after{content:"列印";visibility:hidden;font-size:13px;padding:6px 14px;border:1px solid transparent;white-space:nowrap}
+  #page-cert .main-content{padding:8px clamp(12px,1.2vw,24px)}
   .main-content>.sec-flow{grid-column:1;grid-row:2;min-height:0;overflow-y:auto;scrollbar-width:thin}
-  .sec-cols{column-gap:12px;height:100%}
-  .sec-cols.scroll{height:auto}
+  .sec-cols{column-gap:12px}
   .sec-cols>.ind-bar,.sec-cols>.section,.sec-col>.ind-bar,.sec-col>.section{margin:0 0 10px !important}
   .sec-cols.planned{display:grid;grid-template-columns:var(--col-w,repeat(4,minmax(0,1fr)));column-gap:12px;align-items:start;columns:auto !important}
   .sec-cols>.ind-bar{padding:8px 12px}
@@ -578,7 +591,10 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
   .sec-cols.cmp>.section,.sec-cols.cmp>.ind-bar,.sec-cols.cmp>.sec-col>.section,.sec-cols.cmp>.sec-col>.ind-bar{margin-bottom:8px !important}
   .sec-cols.cmp .ot-field{margin-top:4px}
   .sec-cols.cmp>.ind-bar,.sec-cols.cmp>.sec-col>.ind-bar{padding:6px 10px}
-  .main-content>.report-out{grid-column:2;grid-row:1 / span 2;position:static;height:auto;min-height:0}
+  .main-content>.report-out{grid-column:2;grid-row:1 / span 2;position:relative;top:auto;height:auto;min-height:0}
+}
+/* 所有寬度都浮出，選細項時下面的片語不會被推走 */
+@media screen{
   /* 細項面板：浮在觸發片語旁，收起時保留內容 */
   .pop-panel{position:fixed !important;z-index:400;width:min(460px,calc(100vw - 32px)) !important;margin:0 !important;
     max-height:calc(100dvh - 24px);overflow:auto;box-shadow:var(--pop-shadow)}
@@ -589,7 +605,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
     background:var(--surface);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
   .ftag.pop-has{box-shadow:inset 0 -3px 0 var(--teal)}
 }
-@media (max-width:1279px){ .pop-done{display:none} }
 
 /* ── 平板與手機 ─────────────────────────────── */
 @media (max-width:1100px){
@@ -609,12 +624,16 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
   .tool-layout{display:block}
   .sidebar{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border);
     display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:12px}
-  .sb-head{padding:0;flex:1 1 100%}
-  .nav-list{display:flex;flex-wrap:wrap;gap:4px;padding:0;flex:1 1 100%}
-  .nav-item{padding:6px 10px;margin:0;background:var(--surface2)}
-  .sb-foot{display:flex;gap:8px;padding:0;border-top:none;flex:1 1 100%}
+  .sb-head{padding:0;flex:1 1 100%;height:calc(64px * var(--fs));overflow:hidden}
+  /* 段落按鈕固定一排、左右滑動：各報告的段落數不同，換行會讓下面的內容上下跳 */
+  .nav-list{display:flex;gap:4px;padding:0;flex:1 1 100%;min-width:0;overflow-x:auto;scrollbar-width:none}
+  .nav-item{flex:none;height:calc(36px * var(--fs));white-space:nowrap;padding:6px 10px;margin:0;background:var(--surface2)}
+  .sb-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:calc(44px * var(--fs));gap:8px;padding:0;border-top:none;flex:1 1 100%}
+  .sb-foot .btn-gen{padding-left:6px;padding-right:6px}
+  .sb-foot .btn-gen>span:first-child{display:none}
+  .btn-gen{grid-column:1} .btn-combo{grid-column:2} .btn-clr{grid-column:3;grid-row:1}
   .sb-keys{display:none}
-  .btn-gen,.btn-clr,.btn-combo{margin-bottom:0}
+  .btn-gen,.btn-clr,.btn-combo{margin-bottom:0;padding:0 4px;white-space:nowrap}
   .two-col{grid-template-columns:1fr}
   .imt-grid{grid-template-columns:repeat(2,1fr)}
 }
@@ -632,7 +651,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 @media print{
   /* 紙張大小與邊界（@page）在 shadow root 裡沒有作用，由工作台的 printPane() 放在主頁面；紙張留白由 .report-out 負責 */
   :host,#r-body{height:auto;overflow:visible}
-  .topnav,.fs-switch,.sidebar,.restore-bar,.ind-bar,.pt-bar,.toast,.rep-edited,.rep-actions,
+  .topnav,.fs-switch,.sidebar,.restore-bar,.ind-bar,.pt-bar,.toast,.rep-edited,.rep-foot,.rep-actions,
   .btn-gen,.btn-clr,.btn-combo,.combo-pop,.btn-copy,.sec-chev,.rep-warn,.undo-bar,.toast{display:none !important}
   :host,#r-body{background:#fff;font-size:12px;margin:0}
   .report-out,.main-content>.report-out,.rep-content{background:#fff !important;color:#000 !important}

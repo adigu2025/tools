@@ -170,6 +170,15 @@ async function mountIcd(){
 }
 /* Dr. Lin 區（drlin/）：七個報告工具，2026-12-30 由 report repo 併入。RD、RB 是它的全域變數；深色色票寫在 view.html 裡 */
 let RD = null, RB = null;
+// 報告用的字型一開工作台就載好；等用到才下載，點片語後字寬字高會再變一次，畫面就跳了
+(function(){
+  const link = document.querySelector('link[href*="fonts.googleapis.com/css2"]');
+  if(!link || !document.fonts) return;
+  const go = ()=> ['400 14px "IBM Plex Sans"', '500 14px "IBM Plex Sans"', '600 14px "IBM Plex Sans"', '400 13px "IBM Plex Mono"', '500 13px "IBM Plex Mono"']
+    .forEach(f=> document.fonts.load(f, 'A').catch(()=>{}));
+  if(link.media === 'all' && link.sheet) go();
+  else link.addEventListener('load', ()=> setTimeout(go, 0));
+})();
 async function mountDrlin(){
   const host = document.getElementById('drlin-host');
   try{

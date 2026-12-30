@@ -294,8 +294,9 @@ function probe() {
     eq(nodPanel(0).querySelectorAll('.sc-box').length, 1, '總分格 ');
     eq(nodPanel(0).querySelector('.ot-field label').offsetHeight > 10, true, '備註標籤 ');
   });
-  T('結節面板：高度不超過 430px，1366×768 放得下', () => {
-    wipe(); start('thy'); $('t-hasnod').click(); const h = $('t-nod-ws').offsetHeight; eq(h > 100 && h <= 430, true, '高度 ' + h + ' ');
+  // 量浮出後實際看到的尺寸；2026-12-30 以前量到的是浮出前的單欄寬度，和畫面不符
+  T('結節面板：浮出後高度不超過 500px，1366×768 放得下', () => {
+    wipe(); start('thy'); $('t-hasnod').click(); popSync($('t-nod-ws')); const h = $('t-nod-ws').offsetHeight; thyClear(); popSync($('t-nod-ws')); eq(h > 100 && h <= 500, true, '高度 ' + h + ' ');
   });
   T('結節面板：舊組合套用後改用目前版本的面板', () => {
     wipe(); start('thy'); $('t-hasnod').click(); nod(0, ['Solid']);

@@ -120,6 +120,12 @@ async function run(){
     var bar=document.querySelector('.hub-bar'),br=bar.getBoundingClientRect().right;
     [].slice.call(bar.querySelectorAll('.hub-actions > *')).filter(vis).forEach(function(b){if(b.getBoundingClientRect().right>br+1)res.push('切到「'+VIEWS[i]+'」：「'+label(b)+'」超出頂端列');});
   }
+  // 製作報告點進一種報告時會出現「‹ 製作報告」，左邊的摘要標籤不可以被推開；換分頁時也一樣（2026-12-30）
+  var ch=[cc,cw].filter(vis),c0;
+  setView('quote');await tick(300);c0=snap(ch);
+  for(var vj=0;vj<VIEWS.length;vj++){setView(VIEWS[vj]);await tick(300);var mj=moved(ch,c0,null);if(mj.length)res.push('切到「'+VIEWS[vj]+'」：摘要標籤移位 '+mj.join('、'));}
+  setView('weight');setRep('weight');await tick(300);var mk=moved(ch,c0,null);if(mk.length)res.push('打開減重報告：摘要標籤移位 '+mk.join('、'));
+  setRep('home');
   window.updateChips=fill;updateChips();
   // 衛教分頁（有「並排計算」，頂端列最擠）時 BMI 標籤的數字不可以被截成「BMI 2…」
   if(bres&&bval){

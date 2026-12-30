@@ -43,7 +43,7 @@ function showPage(id){
   var changed=currentTool!==id;
   currentTool=id;
   RB.scrollTop=0;
-  if(typeof fitColumns==='function') requestAnimationFrame(fitColumns);
+  if(typeof fitColumns==='function') fitColumns();   // 同一個畫面就排好，不可以先出現單欄再重排
   if(changed && !navFromHistory){ try{ history.pushState({tool:id},''); }catch(e){} }
 }
 var navFromHistory=false;
@@ -4104,7 +4104,6 @@ function draftClear(){
 function draftHideBar(){
   var bar=RD.getElementById('restore-bar');
   if(bar) bar.classList.remove('on');
-  RB.style.paddingTop='';
 }
 function draftDiscard(){
   draftPending=null;
@@ -4132,7 +4131,6 @@ function draftOffer(){
     +'，'+when+' 存檔。請先確認是同一位病人，再按「繼續編輯」。';
   var bar=RD.getElementById('restore-bar');
   if(bar) bar.classList.add('on');
-  RB.style.paddingTop='40px';
 }
 function draftRestore(){
   if(!draftPending) return;
@@ -4153,6 +4151,7 @@ function draftRestore(){
 
     stampKeyboard(RD);
     layoutSections();
+    repFootAll();
     buildCoverShortcuts();
     comboButtons();
     repInitPreviews();
@@ -4567,6 +4566,17 @@ function repIssues(t){
   });
   return out;
 }
+// 報告下方固定高度的提醒區；草稿還原會換掉整頁 HTML，所以用到時才確認有沒有
+function repFoot(box){
+  var f=box.querySelector('.rep-foot');
+  if(!f){
+    f=document.createElement('div'); f.className='rep-foot';
+    box.querySelector('.rep-content').insertAdjacentElement('afterend',f);
+  }
+  var e=box.querySelector('.rep-edited'); if(e&&e.parentNode!==f) f.insertBefore(e,f.firstChild);
+  return f;
+}
+function repFootAll(){ RD.querySelectorAll('.page .report-out').forEach(function(b){ if(b.querySelector('.rep-content')) repFoot(b); }); }
 function repWarn(t){
   if(!OUT_IDS||!OUT_IDS[t]) return;
   var all=repIssues(t);
@@ -4576,7 +4586,7 @@ function repWarn(t){
     if(!list.length){ if(el) el.remove(); return; }
     if(!el){
       el=document.createElement('div'); el.className='rep-warn'; el.setAttribute('role','status');
-      ta.insertAdjacentElement('afterend',el);
+      repFoot(box).appendChild(el);
     }
     var html=list.map(function(x){
       return x.find?'<button type="button" data-find="'+escHtml(x.find)+'">'+escHtml(x.msg)+'</button>':'<span>'+escHtml(x.msg)+'</span>';
@@ -4647,7 +4657,6 @@ function undoRestore(){
   if(asked){
     draftPending=asked;
     RD.getElementById('restore-bar').classList.add('on');
-    RB.style.paddingTop='40px';
   }
   draftTouch();
   rdToast('已復原');
@@ -4890,6 +4899,8 @@ RD.addEventListener('scroll',foldReplace,true);
 /* 一頁版面：段落不拆開、照順序分成 3 至 5 欄，挑最高那欄最矮的分法；
    一般間距塞不下就改緊湊間距（.cmp，只縮留白，字級不變）再算一次；還是塞不下才片語區上下捲動。
    有欄位計畫的頁面（胃鏡）欄數固定，只判斷要不要緊湊間距。 */
+// 同一種視窗大小與字級只算一次，之後沿用：點片語、清空、套用組合後欄位都不搬家
+var fitMemo={};
 var FIT_MQ=window.matchMedia('(min-width:1280px)');
 function fitSplit(h,k){
   // h 依序切成 k 段，回傳 [最高段, 各段起點]；段落最多 10 個左右，直接窮舉
@@ -4904,11 +4915,18 @@ function fitColumns(){
   var cols=RD.querySelector('.page.visible .sec-cols');
   if(!cols) return;
   var planned=cols.classList.contains('planned'), flow=cols.parentNode, secs=[].slice.call(cols.children);
+  var key=[currentTool,window.innerWidth,window.innerHeight,getComputedStyle(RD.host).getPropertyValue('--fs')].join('|'), memo=fitMemo[key];
   cols.classList.remove('scroll','cmp');
   if(!planned) secs.forEach(function(s){ s.style.breakBefore=''; });
   if(!FIT_MQ.matches){ if(!planned) cols.style.columnCount=''; return; }
+  if(memo){
+    cols.classList.toggle('cmp',memo.cmp);
+    if(!planned) fitApply(cols,secs,memo.pick);
+    return;
+  }
   if(planned){
     if(flow.scrollHeight>flow.clientHeight+2) cols.classList.add('cmp');
+    fitMemo[key]={cmp:cols.classList.contains('cmp')};
     return;
   }
   // 每欄至少約 210px（隨字級放大），太窄時片語與標題擠成好幾行，寧可少一欄
@@ -4928,10 +4946,15 @@ function fitColumns(){
     }
     if(cand.h<=avail+2||c===1) pick=cand;
   }
+  fitMemo[key]={cmp:cols.classList.contains('cmp'),pick:pick};
+  fitApply(cols,secs,pick);
+}
+function fitApply(cols,secs,pick){
   cols.style.columnCount=pick.k;
   secs.forEach(function(s,i){ s.style.breakBefore=(i>0&&pick.starts.indexOf(i)>-1)?'column':''; });
-  if(pick.h>avail+2) cols.classList.add('scroll');
 }
+// 字型載入後字寬會變，重新量一次
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ fitMemo={}; fitColumns(); });
 /* 細項面板浮出：面板打開（JS 把 display 改成 block）時，移到觸發片語旁邊。
    點面板外面、按「完成」或 Esc 只是收起，選的內容保留；再點觸發片語就叫回來。
    面板顯示中再點觸發片語，維持原本「關閉並清除」的行為。 */
@@ -4958,7 +4981,7 @@ function popPlace(p){
   p.style.left=x+'px'; p.style.top=y+'px';
 }
 function popSync(p){
-  var t=popTrig(p), on=FIT_MQ.matches && popOpen(p);
+  var t=popTrig(p), on=popOpen(p);
   p.classList.toggle('pop-panel',on);
   if(!on){ p.classList.remove('pop-min'); if(t) t.classList.remove('pop-has'); return; }
   if(!p.querySelector(':scope>.pop-done')){
@@ -4995,6 +5018,11 @@ function popInit(){
     if(e.key!=='Escape' || e.defaultPrevented || !rdActive()) return;
     var o=RD.querySelector('.pop-panel:not(.pop-min)');
     if(o){ popMin(o); e.preventDefault(); }
+  },true);
+  // 頁面捲動時面板跟著觸發片語走
+  RD.addEventListener('scroll',function(e){
+    if(e.target.closest&&e.target.closest('.pop-panel')) return;
+    RD.querySelectorAll('.pop-panel:not(.pop-min)').forEach(popPlace);
   },true);
   window.addEventListener('resize',function(){ allPanels().forEach(popSync); fitColumns(); });
   if(FIT_MQ.addEventListener) FIT_MQ.addEventListener('change',function(){ allPanels().forEach(popSync); fitColumns(); });
@@ -5034,6 +5062,7 @@ function openSection(tool,i){
 function rdInit(){
   rdInitTools();
   layoutSections();
+  repFootAll();
   popInit();
   buildCoverShortcuts();
   initFontScale();
