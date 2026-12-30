@@ -33,6 +33,16 @@ const {JOBS, findBrowser, startServer, openBrowser, parseFit} = require('../kit/
         const row = typeof all === 'string' ? all.split('\\n').find(l=> l.startsWith(name + '：')) : all.find(x=> x[0] === name);
         return [name, row];
       }))`);
+      // 新版 A5 頁尾上方的提示框與資料來源（.strip）不在欄裡，要單獨塞：和欄一起塞時，欄已經超出，漏量 .strip 也看不出來
+      const strips = JSON.parse(await B.evaluate(`JSON.stringify([...document.querySelectorAll('.page')].filter(p=> p.querySelector('.strip .alert, .strip .src')).map(p=>{
+        const d = document.createElement('div'); d.style.height = '2000px';
+        const s = p.querySelector('.strip'); s.style.height = s.getBoundingClientRect().height + 'px';
+        s.querySelector('.alert, .src').appendChild(d);
+        const name = p.dataset.out, row = fitReport().split('\\n').find(l=> l.startsWith(name + '：'));
+        d.remove(); s.style.height = '';
+        return [name, row];
+      }))`)).filter(([, row])=> (parseFit(row)[0] || [])[1] >= job.min);
+      if(strips.length){ bad++; console.log(`✗ ${name}：.strip 故意超出，fitReport 仍放行：` + strips.map(([n])=> n).join('、')); }
       const leaks = JSON.parse(res).map(([n, row])=> [n, (parseFit(typeof row === 'string' ? row : [row])[0] || [])[1]]).filter(([, r])=> r >= job.min);
       if(leaks.length){ bad++; console.log(`✗ ${name}：故意超出 2000px，fitReport 仍放行（門檻 ${job.min}）：` + leaks.map(([n, r])=> n + ' ' + r).join('、')); }
       else console.log(`✓ ${name}：${before.length} 頁逐頁故意超出都會報錯` + (tight.length ? '' : `；原樣都在 ${job.min} 以上`));
