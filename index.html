@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 標題字型不擋畫面：先用系統字型顯示，下載好再換上，Google 字型連線慢時不會整頁白畫面 -->
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
 /* 深色模式：頂端月亮按鈕切換，記在這台電腦（hub-theme）；沒選過就跟著系統設定。開頁前先套上，不會先閃一下淺色 */
 (function(){
@@ -24,7 +24,8 @@
   [['quote/view.html','fetch'],['quote/hub.css','fetch'],['quote/data.js','script'],['quote/app.js','script'],
    ['calc/view.html','fetch'],['weight/view.html','fetch'],['checkup/view.html','fetch'],['calc/hub.css','fetch'],['quote/dark.css','fetch'],['calc/dark.css','fetch'],['weight/dark.css','fetch'],['checkup/dark.css','fetch'],
    ['lab/lab.js','script'],['kit/report-kit.js','script'],['kit/keep-words.js','script'],['weight/app.js','script'],['weight/report.js','script'],
-   ['checkup/app.js','script'],['checkup/report.js','script'],['calc/rules.js','script'],['calc/assess.js','script'],['calc/ocr-parse.js','script'],['calc/card-image.js','script'],['calc/app.js','script']].forEach(function(p){
+   ['checkup/app.js','script'],['checkup/report.js','script'],['calc/rules.js','script'],['calc/assess.js','script'],['calc/ocr-parse.js','script'],['calc/card-image.js','script'],['calc/app.js','script'],
+   ['drlin/view.html','fetch'],['drlin/app.js','script']].forEach(function(p){
     var l = document.createElement('link');
     l.rel = 'preload'; l.href = base + p[0]; l.as = p[1];
     if(p[1] === 'fetch') l.crossOrigin = 'anonymous';
@@ -57,6 +58,7 @@ body[data-view="weight"]{--acc:#E2C477; --acc-fg:#4A4038; --acc-2:#4A4038; --acc
 body[data-view="meds"]{--acc:#6E5F80; --acc-fg:#fff; --acc-2:#A897BC; --acc-soft:#ECE8F1; --acc-text:#4E4260;}   /* 用藥查詢：莫蘭迪紫 */
 body[data-view="icd"]{--acc:#3E7A80; --acc-fg:#fff; --acc-2:#8DB9BD; --acc-soft:#E2EEEF; --acc-text:#28565B;}    /* ICD-10：藍綠 */
 body[data-view="trauma"]{--acc:#9C6240; --acc-fg:#fff; --acc-2:#D3A98C; --acc-soft:#F4E7DD; --acc-text:#74431F;}    /* 外傷：陶土 */
+body[data-view="drlin"]{--acc:#38625A; --acc-fg:#fff; --acc-2:#8DB8AC; --acc-soft:#E6F0EC; --acc-text:#2C5049;}    /* Dr. Lin：墨綠 */
 /* ── 深色模式：只換色票，版面不動。學院色在深底上改用較亮的同色調；紙本衛教、表單、QR code 維持白底 ── */
 :root[data-theme="dark"]{
   color-scheme:dark;
@@ -73,6 +75,7 @@ body[data-view="trauma"]{--acc:#9C6240; --acc-fg:#fff; --acc-2:#D3A98C; --acc-so
 :root[data-theme="dark"] body[data-view="meds"]{--acc:#A897BC; --acc-fg:#19161D; --acc-2:#A897BC; --acc-soft:#322B3A; --acc-text:#D2C6E0;}
 :root[data-theme="dark"] body[data-view="icd"]{--acc:#7FB6BB; --acc-fg:#12191A; --acc-2:#7FB6BB; --acc-soft:#22363A; --acc-text:#B5D9DC;}
 :root[data-theme="dark"] body[data-view="trauma"]{--acc:#D6A282; --acc-fg:#1C1410; --acc-2:#D6A282; --acc-soft:#3B2B21; --acc-text:#EBC8AF;}
+:root[data-theme="dark"] body[data-view="drlin"]{--acc:#8DB8AC; --acc-fg:#14201C; --acc-2:#8DB8AC; --acc-soft:#25362F; --acc-text:#B9D9CF;}
 *{box-sizing:border-box;}
 html,body{margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:var(--sans);
   font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;}
@@ -155,8 +158,8 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
   .hub-cover{grid-template-columns:1fr;}
 }
 /* 1240 寬以下（到 860 換兩列之前）英文字標放不下，拿掉字標，左邊仍有 QR code。
-   原本是 1010，加了第七個分頁後，平板橫放（1180 寬）的衛教分頁「全部清除」超出右邊 44px（2026-12-27） */
-@media (max-width:1240px) and (min-width:861px){
+   原本是 1010，加了第七個分頁後，平板橫放（1180 寬）的衛教分頁「全部清除」超出右邊 44px（2026-12-27）；加了 Dr. Lin 按鈕後由 1240 改 1364（2026-12-30） */
+@media (max-width:1364px) and (min-width:861px){
   .hub-brand{display:none;}
 }
 @media (max-width:1100px){
@@ -176,6 +179,21 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
 :root[data-theme="dark"] .chip .save.ok{background:#23352A; color:#A9D3B4;}
 :root[data-theme="dark"] .hub-cover{--wm-op:.045;}
 .hub-actions{display:flex; gap:10px;}
+/* Dr. Lin：和左邊七個分頁分得開的外框英文字標，不管在哪個分頁都是墨綠；在這一區時填滿 */
+.drlin-btn, .cv-drlin{--dl:#38625A; --dl-fg:#fff; --dl-soft:#E6F0EC; --dl-text:#2C5049;}
+:root[data-theme="dark"] .drlin-btn, :root[data-theme="dark"] .cv-drlin{--dl:#8DB8AC; --dl-fg:#14201C; --dl-soft:#25362F; --dl-text:#B9D9CF;}
+.drlin-btn{border:1px solid var(--dl); background:none; color:var(--dl-text); border-radius:10px; padding:0 15px; min-height:40px; flex:none;
+  font:600 20px/1 "Cormorant Garamond","Times New Roman",serif; letter-spacing:.04em; white-space:nowrap;}
+.drlin-btn:hover{background:var(--dl-soft);}
+.drlin-btn[aria-pressed="true"]{background:var(--dl); color:var(--dl-fg);}
+body:has(#hub-cover:not([hidden])) .drlin-btn[aria-pressed="true"]{background:none; color:var(--dl-text);}
+body:has(#hub-cover:not([hidden])) .drlin-btn[aria-pressed="true"]:hover{background:var(--dl-soft);}
+.cv-drlin{display:grid; grid-template-columns:auto 1fr; gap:2px 16px; align-items:center; width:100%; text-align:left; cursor:pointer;
+  border:1px solid var(--dl); border-radius:12px; background:var(--surface); color:var(--dl-text); padding:14px 18px;}
+.cv-drlin b{font:600 30px/1 "Cormorant Garamond","Times New Roman",serif; white-space:nowrap;}
+.cv-drlin span{font-size:15.5px; color:var(--ink-2);}
+.cv-drlin:hover{background:var(--dl-soft);}
+.cv-drlin:focus-visible{outline:2px solid var(--dl); outline-offset:2px;}
 .btn{border:1px solid var(--line-strong); background:var(--surface); border-radius:10px; padding:9px 16px;
   font-size:15px; white-space:nowrap; color:var(--ink);}
 .btn:hover{background:var(--sunken);}
@@ -223,6 +241,17 @@ body.q-max .hub-main{height:100dvh;}
 /* ICD-10：icd/view.html 裝進 #icd-host 的 shadow root，捲動在裡面處理 */
 #icd-host{display:block; height:100%; background:var(--bg);}
 #icd-host.loading{opacity:0;}
+/* Dr. Lin：drlin/view.html 裝進 #drlin-host 的 shadow root，捲動在裡面處理。--view-h 是這一區的高度，裡面的版面用它取代 100vh */
+#drlin-host{display:block; height:100%; background:var(--bg); --view-h:calc(100dvh - var(--bar-h) - var(--foot-h));}
+#drlin-host.loading{opacity:0;}
+@media print{
+  body.print-drlin .hub-bar, body.print-drlin .hub-foot, body.print-drlin .toast, body.print-drlin .pane:not(#pane-drlin){display:none !important;}
+  html:has(body.print-drlin), body.print-drlin{height:auto; background:#fff;}
+  body.print-drlin .hub-main, body.print-drlin #pane-drlin, body.print-drlin #drlin-host{background:#fff !important; box-shadow:none !important;}
+  body.print-drlin .hub-main{display:block; height:auto;}
+  body.print-drlin #pane-drlin{visibility:visible; opacity:1; height:auto;}
+  body.print-drlin #drlin-host{height:auto;}
+}
 /* 外傷：嵌入另一位醫師的網頁，填滿分頁、在裡面捲動；連不上時改顯示說明 */
 #pane-trauma iframe{display:block; width:100%; height:100%; border:0; background:var(--bg);}
 #pane-trauma.off iframe{display:none;}
@@ -280,6 +309,7 @@ body.q-max .hub-main{height:100dvh;}
 .hub-main[data-view="meds"]   #pane-meds,
 .hub-main[data-view="icd"]    #pane-icd,
 .hub-main[data-view="trauma"] #pane-trauma,
+.hub-main[data-view="drlin"]  #pane-drlin,
 .hub-main[data-view="edu"]    #pane-edu{visibility:visible; opacity:1; pointer-events:auto;}
 @media (min-width:1100px){
   .hub-main[data-view="edu"][data-split="1"]{grid-template-columns:1fr 460px; grid-template-areas:"main side";}
@@ -501,13 +531,17 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
 .tbtn.danger:hover{background:var(--clay-dark);}
 
 /* 標籤前的「臨床計算」「減重報告」小字在 1600 寬以下拿掉（點標籤仍會開到對應分頁） */
-@media (max-width:1600px){ .chip .k, .chip .x{display:none;} }
-/* 1500 寬以下分頁不寫 Alt+數字，頂端列留給 BMI 標籤（1440 寬時標籤只剩「BMI 2…」，2026-11-24） */
-@media (max-width:1500px){ .hub-tab kbd{display:none;} .hub-tab{padding:9px 15px;} }
-/* 1440 寬以下分頁與英文字標再收窄：加了第五個分頁「用藥查詢」後，1366 寬時 BMI 標籤被擠掉（2026-12-03）。字標寬度仍固定，字型載入前後不跳動 */
-@media (max-width:1440px){ .hub-tab{padding:9px 11px;} .hub-brand .wm-en{letter-spacing:.1em; width:14.6em;} .hub-brand .wm-sub{display:none;} }
+/* 頂端列多了 Dr. Lin 按鈕（約 100px），以下各段的起點一起往上移，衛教分頁多一顆「並排計算」時 BMI 標籤仍要看得完整（2026-12-30） */
+@media (max-width:2080px){ .chip .k, .chip .x, .hub-brand .wm-sub{display:none;} }
+/* 1860 寬以下分頁不寫 Alt+數字，頂端列留給 BMI 標籤（1440 寬時標籤只剩「BMI 2…」，2026-11-24） */
+@media (max-width:1860px){ .hub-tab kbd{display:none;} .hub-tab{padding:9px 15px;} }
+/* 1580 寬以下分頁與英文字標再收窄：加了第五個分頁「用藥查詢」後，1366 寬時 BMI 標籤被擠掉（2026-12-03）。字標寬度仍固定，字型載入前後不跳動 */
+@media (max-width:1580px){ .hub-tab{padding:9px 11px;} .hub-brand .wm-en{letter-spacing:.1em; width:14.6em;} }
 /* 加了第七個分頁「外傷」後，1366 寬時 BMI 標籤又被擠掉，再收窄一點（2026-12-27） */
-@media (max-width:1400px){ .hub-tab{padding:9px 8px;} }
+@media (max-width:1500px){ .hub-tab{padding:9px 7px;} .hub-bar{gap:12px; padding:0 14px;} .hub-actions{gap:8px;} .drlin-btn{padding:0 11px;} }
+@media (max-width:1400px){ .hub-brand .wm-en{letter-spacing:.05em; width:13.5em;} }
+@media (max-width:1000px) and (min-width:861px){ .hub-tab{padding:9px 5px;} .hub-actions{gap:6px;} }
+@media (max-width:955px) and (min-width:861px){ .hub-chips{visibility:hidden;} }
 @media (max-width:1320px){
   /* 分類欄只放分類名稱，200 px 放得下最長的分類名稱；項目清單浮在右側，分類欄越窄預覽區越寬（2026-11-24） */
   #pane-edu{grid-template-columns:200px 1fr; gap:14px; padding:14px;}
@@ -515,8 +549,6 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   .edu-tools h1{font-size:21px;}
   .grp > *{padding:7px 10px;}
   .zoom-val{min-width:84px;}
-  /* 「tools」小字原本 1100 寬以下才拿掉，1280 寬時 BMI 標籤會被擠成「BMI 2…」（2026-11-24） */
-  .hub-brand .wm-sub{display:none;}
 }
 /* ── 窄螢幕 ── */
 @media (max-width:860px){
@@ -526,6 +558,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   .hub-tab{flex:1;}
   .hub-chips{order:5; flex-basis:100%; justify-content:flex-start;}
   .hub-main{height:calc(100dvh - 190px);}
+  #drlin-host{--view-h:calc(100dvh - 190px);}
   #pane-edu{grid-template-columns:1fr; grid-template-rows:auto 1fr; padding:10px; gap:10px;}
   #pane-edu > .edu-stage{grid-column:1; grid-row:2;}
   .edu-rail{display:flex; flex-direction:column; overflow-x:auto; padding:6px;}
@@ -572,6 +605,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   <div class="hub-actions">
     <button class="btn" id="btn-rep-back" hidden>‹ 製作報告</button>
     <button class="btn" id="btn-split" aria-pressed="false" hidden title="衛教旁邊同時顯示臨床計算">並排計算</button>
+    <button class="drlin-btn" id="btn-drlin" type="button" aria-pressed="false" title="Alt＋8">Dr. Lin</button>
     <button class="theme-btn" id="btn-theme" type="button" title="切換深色／淺色" aria-label="切換深色模式"><svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
     <button class="btn clear" id="btn-clear" title="換下一位病人時使用">全部清除</button>
   </div>
@@ -582,6 +616,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   <section class="hub-cover" id="hub-cover" hidden aria-label="工作台目錄">
     <div class="cv-mast">
       <div class="cv-name"><span class="logo" aria-hidden="true"></span><h1>木子澄安診所</h1></div>
+      <button type="button" class="cv-drlin" data-to="drlin" title="Alt＋8"><b>Dr. Lin</b><span>檢查報告、門診病歷、診斷書</span></button>
       <dl class="cv-keys">
         <dt><kbd>1</kbd> 至 <kbd>7</kbd></dt><dd>在目錄上直接開啟</dd>
         <dt><kbd>Alt</kbd>＋<kbd>1</kbd> 至 <kbd>7</kbd></dt><dd>隨時切換分頁</dd>
@@ -603,6 +638,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   <section class="pane" id="pane-calc"><div id="calc-host" class="loading"></div></section>
   <section class="pane" id="pane-meds"><div id="meds-host" class="loading"></div></section>
   <section class="pane" id="pane-icd"><div id="icd-host" class="loading"></div></section>
+  <section class="pane" id="pane-drlin"><div id="drlin-host" class="loading"></div></section>
   <!-- 外傷：另一位醫師維護的工具，只嵌入、不複製程式。第一次打開才載入（hub.js 的 openTrauma） -->
   <section class="pane" id="pane-trauma">
     <iframe id="trauma-frame" title="外傷診斷碼與健保處置工具" data-src="https://drleetalktalk.github.io/tw-trauma-icd10-nhi/" allow="clipboard-write"></iframe>
@@ -695,9 +731,9 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
 <div class="modal" id="clear-modal" role="dialog" aria-modal="true" aria-labelledby="cm-title" hidden>
   <div class="modal-card">
     <h2 id="cm-title">清除這位病人的資料？</h2>
-    <p>「報價系統」「臨床計算」「減重報告」「健檢報告」畫面上的輸入與結果會全部清空，報價清單與稱謂也會清掉。</p>
+    <p>「報價系統」「臨床計算」「減重報告」「健檢報告」「Dr. Lin」畫面上的輸入與結果會全部清空，報價清單與稱謂也會清掉。</p>
     <p class="warn" id="cm-pages" hidden>健檢報告上傳的報告圖片還沒匯出備份，清除後要重新上傳。</p>
-    <p class="sub">減重報告與健檢報告已按「儲存紀錄」的病人紀錄、已匯出的備份檔都不受影響。</p>
+    <p class="sub">Dr. Lin 的常用組合、減重報告與健檢報告已按「儲存紀錄」的病人紀錄、已匯出的備份檔都不受影響。</p>
     <div class="modal-acts">
       <button class="tbtn" id="cm-cancel">取消</button>
       <button class="tbtn danger" id="cm-ok">全部清除</button>
@@ -756,13 +792,14 @@ mountWeight();
 mountCheckup();
 mountMeds();
 mountIcd();
+mountDrlin();
 renderRail();
 // 舊版把分頁記在 localStorage（每次開都回到上次的分頁），現在改記在這個分頁，舊的刪掉
 try{ localStorage.removeItem('hub-view'); localStorage.removeItem('hub-rep'); }catch(err){}
 const lastRep = recallTab('hub-rep') || startRep();
 main.dataset.rep = ['home','weight','checkup'].includes(lastRep) ? lastRep : 'home';
 const lastView = recallTab('hub-view');
-setView(['quote','calc','weight','edu','meds','icd','trauma'].includes(lastView) ? lastView : 'quote');
+setView(['quote','calc','weight','edu','meds','icd','trauma','drlin'].includes(lastView) ? lastView : 'quote');
 if(!lastView) openCover();
 // 「全部清除」會重新載入整頁，載入後再顯示完成訊息
 try{ if(sessionStorage.getItem('hub-cleared')){ sessionStorage.removeItem('hub-cleared'); toast('已全部清除，可以開始下一位。'); } }catch(err){}

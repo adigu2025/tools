@@ -3,7 +3,7 @@
    這裡宣告的 BASE 等常數，後面的 edu/edu.js、forms/view.js 與 index.html 結尾的程式都會用到。 */
 /* 報價、減重報告與臨床計算都直接放在工作台裡，不再用 iframe：
    各自的畫面檔（quote/view.html、weight/view.html、calc/view.html）由 mount.js 裝進 #quote-host、#weight-host、#calc-host 的 shadow root，
-   樣式與 id 關在裡面，和工作台互不影響。程式以 QD／QB（報價）、WD／WB（減重）、CD／CB（臨床計算）、MD／MB（用藥查詢）、ID／IB（ICD-10）操作自己的畫面與捲動區。
+   樣式與 id 關在裡面，和工作台互不影響。程式以 QD／QB（報價）、WD／WB（減重）、CD／CB（臨床計算）、MD／MB（用藥查詢）、ID／IB（ICD-10）、RD／RB（Dr. Lin）操作自己的畫面與捲動區。
    舊網址 tools/weight/、tools/quote/、tools/calc/、clinic-planner、muzi-calc 都轉到這裡（tools/calc/ 的病人版 2026-12-09 拿掉）。
    以 file:// 開啟時改讀線上版，只剩分頁切換與保留結果。 */
 const IS_FILE = location.protocol === 'file:';
@@ -13,13 +13,15 @@ const CLEAR_KEYS = {
   quote:  [['local','muzicheng_planner_state_v1']],
   calc:   [['session','muzi-calc-state']],
   weight: [['local','obesity_draft_v1']],
-  checkup: [['local','checkup_draft_v1']]
+  checkup: [['local','checkup_draft_v1']],
+  // Dr. Lin 只清填到一半的草稿，常用組合（ytlin-report-combos-v1）與字級保留
+  drlin:  [['local','ytlin-clinical-draft-v1']]
 };
 
 const main = document.getElementById('hub-main');
 /* 深色模式：主題記在 <html data-theme>（index.html 開頭已依 hub-theme 或系統設定套上）。
    四個工具在 shadow root 裡，外面的選擇器進不去，所以同時把 data-theme 放在各工具的外框，工具樣式用 :host([data-theme="dark"]) 換色票 */
-const THEME_HOSTS = ['quote-host', 'calc-host', 'weight-host', 'checkup-host', 'meds-host', 'icd-host'];
+const THEME_HOSTS = ['quote-host', 'calc-host', 'weight-host', 'checkup-host', 'meds-host', 'icd-host', 'drlin-host'];
 function applyTheme(t){
   document.documentElement.dataset.theme = t;
   THEME_HOSTS.forEach(id=>{ const el = document.getElementById(id); if(el) el.dataset.theme = t; });
@@ -166,6 +168,19 @@ async function mountIcd(){
   host.classList.remove('loading');
   if(main.dataset.view === 'icd' && window.ICD_FOCUS && cover.hidden) ICD_FOCUS();
 }
+/* Dr. Lin 區（drlin/）：七個報告工具，2026-12-30 由 report repo 併入。RD、RB 是它的全域變數；深色色票寫在 view.html 裡 */
+let RD = null, RB = null;
+async function mountDrlin(){
+  const host = document.getElementById('drlin-host');
+  try{
+    await mountView(host, BASE + 'drlin/view.html', {
+      onRoot: root=>{ RD = root; RB = root.getElementById('r-body'); },
+      scripts: [BASE + 'drlin/app.js']
+    });
+  }catch(err){ mountFailed(host, 'Dr. Lin', err); return; }
+  host.classList.remove('loading');
+  if(main.dataset.view === 'drlin' && cover.hidden) RB.focus({preventScroll:true});
+}
 function mountFailed(host, name, err){
   console.error(err);
   host.classList.remove('loading');
@@ -173,26 +188,32 @@ function mountFailed(host, name, err){
 }
 // 臨床計算「已完成的評估」的列印：只印臨床計算這一區（見樣式 body.print-calc）
 // 和 QUOTE_PRINT 一樣在主頁面放一份 @page（邊界 0），shadow root 裡的 @page 不一定有作用
-window.CALC_PRINT = ()=>{
+window.CALC_PRINT = ()=> printPane('print-calc');
+// Dr. Lin 的報告列印（樣式 body.print-drlin），寫法相同
+window.DRLIN_PRINT = ()=> printPane('print-drlin');
+function printPane(cls){
   const page = document.createElement('style');
   page.textContent = '@page{size:A4;margin:0;}';
   document.head.appendChild(page);
-  document.body.classList.add('print-calc');
-  const done = ()=>{ document.body.classList.remove('print-calc'); page.remove(); window.removeEventListener('afterprint', done); };
+  document.body.classList.add(cls);
+  const done = ()=>{ document.body.classList.remove(cls); page.remove(); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   window.print();
   setTimeout(done, 1000);
-};
+}
 /* ── 分頁切換 ── */
 // 分頁還沒打開時先把圖片網址放在 data-src，不佔開頁的頻寬；setView 打開分頁時才換成 src
 function imgSrcAttr(view, src){ return (main.dataset.view === view ? 'src' : 'data-src') + `="${src}"`; }
+let beforeDrlin = 'quote';   // 進 Dr. Lin 之前的分頁，再按一次 Alt＋8 回到這裡
 function setView(v){
   cover.hidden = true;
+  if(v === 'drlin' && main.dataset.view !== 'drlin') beforeDrlin = main.dataset.view;
   // 最大化只用在衛教與表單，切到其他分頁時先結束，否則上方分頁列會一直隱藏
   if(document.body.classList.contains('edu-max') && v !== 'edu') toggleMax();
   if(document.body.classList.contains('q-max') && v !== 'quote' && window.Q_EXIT_MAX) Q_EXIT_MAX();
   main.dataset.view = v;
   document.querySelectorAll('.hub-tab').forEach(b=> b.setAttribute('aria-selected', String(b.dataset.view === v)));
+  document.getElementById('btn-drlin').setAttribute('aria-pressed', String(v === 'drlin'));
   document.getElementById('btn-split').hidden = (v !== 'edu');
   document.body.dataset.view = v;
   // 衛教與表單的圖片在分頁第一次打開時才下載
@@ -213,6 +234,7 @@ function setView(v){
   if(v === 'meds' && window.MEDS_SEARCH) MEDS_SEARCH();
   if(v === 'icd' && window.ICD_FOCUS) ICD_FOCUS();
   if(v === 'trauma') openTrauma();
+  if(v === 'drlin' && RB) RB.focus({preventScroll:true});
 }
 /* 外傷：嵌入另一位醫師的網頁。第一次打開才載入，載入後切走再回來不重載，勾好的傷口才會留著。
    別人的網域讀不到載入結果（連不上時 iframe 只會留白），所以另外送一個請求確認連不連得上。 */
@@ -237,6 +259,7 @@ const FOOT_HINT = {
   weight: 'Esc 回到報告種類',
   checkup: 'Esc 回到報告種類',
   trauma: '由另一位醫師維護，代碼與點數請自行核對　點過工具內容後快捷鍵不作用，請點上方分頁切換',
+  drlin:  'Alt＋1 至 7 切換報告　Ctrl＋Enter 複製　/ 快速前往　Esc 回上一層　Alt＋8 回到原分頁',
   icd:    '/ 搜尋　↑ ↓ 選擇　點一下複製代碼　Esc 回上一層',
   meds:   '/ 搜尋　↑ ↓ 選擇　Enter 複製院內藥碼　點藥碼或健保碼複製　外觀照取自食藥署開放資料',
   edu:    '/ 搜尋　← → 換張　＋ － 縮放　0 整頁　W 寬度（衛教）　F 最大化　放大後可按住拖曳　按「列印」直接跳出列印對話框'
@@ -259,18 +282,19 @@ function startRep(){
   return rep;
 }
 document.querySelectorAll('.hub-tab').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)));
+document.getElementById('btn-drlin').addEventListener('click', ()=> setView('drlin'));
 
 /* ── Esc 封面（目錄）：任何分頁按 Esc（工具自己沒用到這次 Esc 時）叫出，點目錄、按 1 至 7 或再按 Esc 回去。
    新分頁或重開瀏覽器時先顯示封面，此時按 Esc 進報價；同一分頁重新整理則回到原分頁。 */
 function openCover(){
   cover.hidden = false;
-  const row = cover.querySelector('.cv-row[data-to="' + main.dataset.view + '"]') || cover.querySelector('.cv-row');
+  const row = cover.querySelector('[data-to="' + main.dataset.view + '"]') || cover.querySelector('.cv-row');
   row.focus({preventScroll:true});
-  document.getElementById('foot-hint').textContent = '1 至 7 開啟　↑ ↓ 選擇　Enter 開啟　/ 快速前往　Esc 回到原分頁';
+  document.getElementById('foot-hint').textContent = '1 至 7 開啟　Alt＋8 開啟 Dr. Lin　↑ ↓ 選擇　Enter 開啟　/ 快速前往　Esc 回到原分頁';
 }
 // 回到原本的分頁（setView 會收起封面，並把焦點放回該工具）
 function closeCover(){ setView(main.dataset.view); }
-// 常用項目捷徑：q＝報價分類、c＝臨床計算項目、e＝衛教分類、r＝報告種類、m＝用藥查詢類別或外觀反查、i＝ICD-10 的部位或分類
+// 常用項目捷徑：q＝報價分類、c＝臨床計算項目、e＝衛教分類、r＝報告種類、d＝Dr. Lin 的報告、m＝用藥查詢類別或外觀反查、i＝ICD-10 的部位或分類
 const COVER_ACT = {
   q(id){ setView('quote'); const c = QD && QD.querySelector('.cat-card[data-cat="' + id + '"]'); if(c) c.click(); },
   c(id){ setView('calc'); const t = CD && CD.getElementById('tab-' + id); if(t) t.click(); },
@@ -282,12 +306,13 @@ const COVER_ACT = {
   },
   r(r){ setView('weight'); setRep(r); },
   m(k){ setView('meds'); if(window.MEDS_GO) MEDS_GO(k); },
-  i(k){ setView('icd'); if(window.ICD_GO) ICD_GO(k); }
+  i(k){ setView('icd'); if(window.ICD_GO) ICD_GO(k); },
+  d(t){ setView('drlin'); if(RD && RB) showTool(t); }
 };
 cover.addEventListener('click', e=>{
   const sec = e.target.closest('.cv-sec');
   if(sec){ const [k, id] = sec.dataset.act.split(':'); COVER_ACT[k](id); return; }
-  const row = e.target.closest('.cv-row');
+  const row = e.target.closest('.cv-row, .cv-drlin');
   if(row) setView(row.dataset.to);
 });
 // 封面開著時的按鍵：1 至 7 直接開、上下鍵換列、Enter／空白鍵開啟焦點所在的列、Esc 回去
@@ -304,10 +329,11 @@ function onCoverKey(e){
     rows[n].focus();
     return true;
   }
+  if((k === 'Enter' || k === ' ') && document.activeElement.classList.contains('cv-drlin')){ e.preventDefault(); setView('drlin'); return true; }
   if((k === 'Enter' || k === ' ') && i >= 0){ e.preventDefault(); setView(rows[i].dataset.to); return true; }
   return false;
 }
-/* ── 快速前往：在臨床計算、製作報告與 Esc 目錄按 /（報價與衛教的 / 仍是各自的搜尋）。
+/* ── 快速前往：在臨床計算、製作報告、Dr. Lin 與 Esc 目錄按 /（報價與衛教的 / 仍是各自的搜尋）。
    清單每次打開時從畫面現有的項目產生：臨床計算的每個項目、目錄上的報價與衛教分類、兩種報告、四個分頁，
    新增計算項目不必回來改這裡。打字即時篩選，↑ ↓ 選、Enter 開、Esc 關。 */
 const jumpModal = document.getElementById('jump-modal');
@@ -328,6 +354,8 @@ function jumpBuild(){
     if(k === 'c') return;   // 臨床計算上面已經逐項列過
     items.push({name: b.textContent.trim(), en: '', group: groupOf[k], act: ()=> COVER_ACT[k](id)});
   });
+  if(RD) RD.querySelectorAll('.tt[data-tool]').forEach(t=> items.push({name: t.firstChild.textContent.trim(), en: '', group: 'Dr. Lin', act: ()=> COVER_ACT.d(t.dataset.tool)}));
+  items.push({name: 'Dr. Lin', en: '報告', group: 'Alt＋8', act: ()=> setView('drlin')});
   Object.keys(tabName).forEach(v=> items.push({name: tabName[v], en: '分頁', group: 'Alt＋' + (Object.keys(tabName).indexOf(v) + 1), act: ()=> setView(v)}));
   return items;
 }
@@ -422,8 +450,16 @@ function typingInField(e){
   const t = e.composedPath()[0];
   return !!(t && t.closest && (t.closest('input,textarea,select') || t.isContentEditable));
 }
+/* Dr. Lin 區自己的快捷鍵：在這一區裡，Alt＋1 至 7 切換七個報告、Ctrl＋Enter 複製、Ctrl＋P 印報告。
+   封面或視窗開著時不作用，Alt＋1 至 7 照舊是切換分頁 */
+function drlinOpen(){ return main.dataset.view === 'drlin' && !!RB && cover.hidden && clearModal.hidden && revModal.hidden && jumpModal.hidden; }
 function onHubKey(e){
+  if(drlinOpen() && window.DRLIN_KEY){
+    if(DRLIN_KEY(e)) return true;
+    if((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p'){ e.preventDefault(); DRLIN_PRINT(); return true; }
+  }
   if(e.altKey && !e.ctrlKey && !e.metaKey){
+    if(e.key === '8'){ e.preventDefault(); setView(main.dataset.view === 'drlin' && cover.hidden ? beforeDrlin : 'drlin'); return true; }
     const v = {'1':'quote','2':'calc','3':'meds','4':'edu','5':'weight','6':'icd','7':'trauma'}[e.key];
     if(v){ e.preventDefault(); setView(v); return true; }
   }
@@ -442,10 +478,12 @@ document.addEventListener('keydown', e=>{
   if(!jumpModal.hidden){ onJumpKey(e); return; }
   if(e.key === 'Escape' && !qrOverlay.hidden){ qrOverlay.hidden = true; return; }
   // 快速前往：臨床計算、製作報告與目錄上的 /（報價與衛教的 / 留給各自的搜尋）
-  if(e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e) && (!cover.hidden || main.dataset.view === 'calc' || main.dataset.view === 'weight')){ e.preventDefault(); openJump(); return; }
+  if(e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e) && (!cover.hidden || main.dataset.view === 'calc' || main.dataset.view === 'weight' || main.dataset.view === 'drlin')){ e.preventDefault(); openJump(); return; }
   if(!cover.hidden){ onCoverKey(e); return; }
   // ICD-10：點過的按鈕會隨畫面重畫消失，焦點掉到頁面上，Esc 到不了 ICD-10，這裡轉送過去；已在首頁才往下叫出封面
   if(main.dataset.view === 'icd' && e.key === 'Escape' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && window.ICD_BACK && ICD_BACK()){ e.preventDefault(); return; }
+  // Dr. Lin：Esc 先離開輸入欄、再回報告首頁；已在首頁才往下叫出封面
+  if(drlinOpen() && e.key === 'Escape' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && window.DRLIN_BACK && DRLIN_BACK()){ e.preventDefault(); return; }
   // Esc 叫出封面：工具自己用掉的 Esc（關預覽、回上一層、清搜尋，都會 preventDefault）、輸入欄位裡的 Esc、最大化中的 Esc 不算
   if(e.key === 'Escape' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e)
      && !document.body.classList.contains('edu-max') && !document.body.classList.contains('q-max')){
@@ -759,6 +797,7 @@ document.getElementById('cm-ok').addEventListener('click', ()=>{
   // 先停掉減重的自動暫存計時器並標記為未修改，才不會在重新載入前又寫回草稿、或跳出「離開網頁」提醒。
   if(weightReady){ try{ clearTimeout(draftTimer); isDirty = false; }catch(err){} }
   try{ clearTimeout(ckSaveTimer); }catch(err){}
+  try{ draftPaused = true; clearTimeout(rdDraftTimer); }catch(err){}   // Dr. Lin 的草稿
   window.HUB_RELOADING = true;
   Object.values(CLEAR_KEYS).flat().forEach(([kind, k])=>{
     try{ (kind === 'session' ? sessionStorage : localStorage).removeItem(k); }catch(err){}

@@ -51,12 +51,12 @@ function moved(list,a,skip){
   });
   return out;
 }
-function head(){return [].slice.call(document.querySelectorAll('.qr-btn, .hub-brand, .hub-tab')).filter(vis);}
+function head(){return [].slice.call(document.querySelectorAll('.qr-btn, .hub-brand, .hub-tab, .drlin-btn')).filter(vis);}
 function calcNav(){return [].slice.call(CD.querySelectorAll('.group-btn, .tabs .tab')).filter(vis);}
 function zoom(){var c=CD.querySelector('.card');return c?String(c.style.zoom||getComputedStyle(c).zoom):'?';}
 async function ready(){
   for(var i=0;i<200;i++){
-    if(calcReady&&!document.querySelector('#quote-host.loading, #calc-host.loading, #weight-host.loading'))return true;
+    if(calcReady&&!document.querySelector('#quote-host.loading, #calc-host.loading, #weight-host.loading, #drlin-host.loading'))return true;
     await tick(100);
   }
   return false;
@@ -103,7 +103,7 @@ async function run(){
     bres.style.display=bd;bval.textContent=bv;updateChips();
   }
   // 1. 頂端分頁。兩個摘要標籤都放最長的內容，頂端列最擠時分頁也不可以被壓縮或截字（2026-11-24 在 1440 寬截到「製作報告 Alt+4」）
-  var VIEWS=['quote','calc','edu','weight','icd','trauma'],cw=document.getElementById('chip-weight'),fill=window.updateChips;
+  var VIEWS=['quote','calc','edu','weight','icd','trauma','drlin'],cw=document.getElementById('chip-weight'),fill=window.updateChips;
   window.updateChips=function(){};
   [cc,cw].forEach(function(c){c.hidden=false;c.innerHTML='<span class="k">臨床計算</span>BMI <b>28.4</b>　輕度肥胖　王○○明　BMI <b>31.2</b><span class="save">未儲存</span>';});
   setView('quote');await tick(400);
@@ -156,7 +156,7 @@ async function run(){
   }
   if(z0===null)res.push('臨床計算沒有找到任何項目');
   // 4. 切換深色模式：每個分頁的頁首與工具畫面都不可以動（深色只換顏色）
-  var ROOTS={quote:function(){return QD;},calc:function(){return CD;},edu:function(){return document.getElementById('pane-edu');},weight:function(){return document.getElementById('pane-weight');},icd:function(){return ID;},trauma:function(){return document.getElementById('pane-trauma');}};
+  var ROOTS={drlin:function(){return RD;},quote:function(){return QD;},calc:function(){return CD;},edu:function(){return document.getElementById('pane-edu');},weight:function(){return document.getElementById('pane-weight');},icd:function(){return ID;},trauma:function(){return document.getElementById('pane-trauma');}};
   for(var vi=0;vi<VIEWS.length;vi++){
     setView(VIEWS[vi]);await tick(400);
     var rt=ROOTS[VIEWS[vi]]();
@@ -343,7 +343,7 @@ async function run(){
   var nf=document.createElement('iframe');nf.style.cssText='position:fixed;left:0;top:0;height:820px;border:0;visibility:hidden';
   nf.style.width='1180px';nf.src='index.html?narrow';document.body.appendChild(nf);
   await new Promise(function(ok){nf.onload=ok;});
-  var NW=[1300,1241,1180,1101,1024,900,865],nw=nf.contentWindow,nb=nw.document.querySelector('.hub-bar'),nn=0;
+  var NW=[1841,1700,1600,1501,1440,1300,1241,1180,1101,1024,900,865],nw=nf.contentWindow,nb=nw.document.querySelector('.hub-bar'),nn=0;
   // 斷網：完整碼載入失敗要看得到說明，不可以一直重試；使用者再操作一次才重試
   var ff=nw.fetch,fc=0;nw.fetch=function(u){if(String(u.url||u).indexOf('full.bin')>=0){fc++;return fc>20?new Promise(function(){}):Promise.reject(new Error('測試斷網'));}return ff.apply(nw,arguments);};
   nw.setView('icd');for(var fi=0;fi<100&&!nw.ICD_GO;fi++)await tick(100);
