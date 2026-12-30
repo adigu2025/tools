@@ -53,7 +53,6 @@ function rdHome(){ if(currentTool==='cover') openCover(); else showCover(); }
 function showTool(id){showPage(id)}
 function tSec(id){RD.getElementById(id).classList.toggle('open')}
 
-var abdRecoSel = [];
 var thyRecoSel = [];
 var carRecoSel = [];
 
@@ -64,27 +63,6 @@ function _recoTag(el, arr, stId, previewFn) {
   var st=RD.getElementById(stId);
   if(st){st.textContent=arr.length?'SET':'—';st.className='sec-status'+(arr.length?' normal':'');}
   previewFn();
-}
-// 腹超選正常：關閉同一個正常值底下的簡單病灶面板；膽囊正常另外關閉結石、瘜肉、膽囊炎面板
-function abdNormalReset(org,normalVal){
-  Object.keys(abdSimpleCfg).forEach(function(sid){
-    var sc=abdSimpleCfg[sid];
-    if(sc.normalVal!==normalVal)return;
-    abdPlusItems[sid]=[];
-    var p=gEl(sid+'-panel');if(p)p.style.display='none';
-    clrCls(gEl('ftag-'+sid.toLowerCase()+'-btn'));
-    var li=gEl(sid+'-list');if(li)li.innerHTML='';
-    delete aS[org]['__'+sid+'__'];
-  });
-  if(org==='gb'&&normalVal==='gallbladder normal'){
-    Object.keys(aS.gb).forEach(function(k){
-      if(/^__(GBSTONE|GBPOLY|GBCHOL)__/.test(k))delete aS.gb[k];
-    });
-    ['gbstone-panel','gbpoly-panel','gbchol-panel'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-    ['ftag-gbstone-btn','ftag-gbpoly-btn','ftag-gbchol-btn','gbchol-acute','gbchol-chronic'].forEach(function(id){clrCls(gEl(id));});
-    gbStoneItems=[];gbCholType=null;gbPolyItems=[];
-    ['gbstone-list','gbpoly-list'].forEach(function(id){var l=gEl(id);if(l)l.innerHTML='';});
-  }
 }
 /* ── 共用片語引擎 ─────────────────────────────────────────────
    腹超、甲狀腺、頸動脈、胃鏡、大腸鏡的片語按鈕共用三個函式：
@@ -125,15 +103,6 @@ function phArr(get,text,upd,prev,sec,more){ return Object.assign({
   done:function(g){ upd(g); prev(); }
 },more||{}); }
 var PH={
-  abd:phMap(function(){return aS;},function(g){aUpdSt(g);},function(){abdAutoPreview();},{
-    // 已勾膽囊切除：膽囊（不含膽管）的異常片語點不下去，閃紅框提示
-    guard:function(el,g){
-      if(g==='gb'&&gbIsPostChole()&&gbIsGbVal(el.dataset.val)){
-        flash(el); return false;
-      }
-      return true;
-    },
-    onNormal:abdNormalReset}),
   thy:phMap(function(){return tS;},function(g){tUpdSt(g);},function(){thyAutoPreview();},{
     // 甲狀腺選正常：關閉囊腫面板
     onNormal:function(g){
@@ -187,7 +156,6 @@ function tagMutex(el,g,normalVal){
   S.done(g);
 }
 
-function abdRecoTag(el){_recoTag(el,abdRecoSel,'ast-areco',abdAutoPreview);}
 function _recoTagEx(el,group,arr,pageId,previewFn){
   var wasOn=isSel(el);
   RD.querySelectorAll('#'+pageId+' .ftag[data-group="'+group+'"]').forEach(function(e){
@@ -196,7 +164,6 @@ function _recoTagEx(el,group,arr,pageId,previewFn){
   if(!wasOn){el.classList.add('sel-'+el.dataset.lvl);arr.push(el.dataset.val);}
   previewFn();
 }
-function abdRecoTagEx(el,group){_recoTagEx(el,group,abdRecoSel,'page-abd',abdAutoPreview);}
 function thyRecoTag(el){_recoTag(el,thyRecoSel,'tst-treco',thyAutoPreview);}
 function thyRecoTagEx(el,group){_recoTagEx(el,group,thyRecoSel,'page-thy',thyAutoPreview);}
 function carRecoTag(el){_recoTag(el,carRecoSel,'cst-creco2',carAutoPreview);}
@@ -217,170 +184,6 @@ function recoText(s){return String(s||'').split(/\r?\n/).map(ensureDot).filter(B
 function escHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 /* 當地日期 yyyy-mm-dd。toISOString() 是 UTC，台灣早上 8 點以前會變成前一天。 */
 function localToday(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-
-/* 腹超 IMPRESSION 用：各器官「片語＋自由輸入」裡，扣掉細項面板已經各自寫進結論的項目。
-   abdCollect() 每次都會重算；skip 是正常片語與另外處理的片語。 */
-var abdParts={};
-function abdOthers(org,skip){
-  var p=abdParts[org]||{tags:[],free:''};
-  return p.tags.concat(p.free?p.free.split(';'):[]).map(function(x){return x.trim();})
-    .filter(function(x){return x&&!skip.test(x);})
-    .map(function(x){return x.charAt(0).toUpperCase()+x.slice(1);});
-}
-
-function localAbdReport(n, d, doc, indication, findings) {
-  var sections = {liver:'',gb:'',pan:'',spl:'',kid:'',aoth:''};
-  var lines = findings.split('\n');
-  lines.forEach(function(line){
-    if(line.startsWith('Liver:')) sections.liver = line.replace('Liver:','').trim();
-    else if(line.startsWith('Gallbladder')) sections.gb = line.replace(/Gallbladder[^:]*:/,'').trim();
-    else if(line.startsWith('Pancreas:')) sections.pan = line.replace('Pancreas:','').trim();
-    else if(line.startsWith('Spleen:')) sections.spl = line.replace('Spleen:','').trim();
-    else if(line.startsWith('Kidneys:')) sections.kid = line.replace('Kidneys:','').trim();
-    else if(line.startsWith('Others:')) sections.aoth = line.replace('Others:','').trim();
-  });
-
-  // Build impression
-  var impItems = [];
-
-  // ── LIVER ──
-  if(sections.liver && !/^normal size; homogeneous echotexture; no focal lesion$/i.test(sections.liver.trim())) {
-    var liverParts = [];
-    if(/severe fatty liver/i.test(sections.liver))        liverParts.push('Severe fatty liver');
-    else if(/moderate fatty liver/i.test(sections.liver)) liverParts.push('Moderate fatty liver');
-    else if(/mild fatty liver/i.test(sections.liver))     liverParts.push('Mild fatty liver');
-    if(/cirrhotic change/i.test(sections.liver))          liverParts.push('Overt parenchymal liver disease, favor liver cirrhosis');
-    if(/heterogeneous echotexture compatible with parenchymal/i.test(sections.liver)) liverParts.push('Parenchymal liver disease');
-    if(/polycystic liver disease/i.test(sections.liver))  liverParts.push('Polycystic liver disease (PLD)');
-    // Simple lesions from panels
-    ['Lcyst','Lhem','Lcalc','Lpvt'].forEach(function(id){
-      var cnt=abdPlusItems[id]?abdPlusItems[id].length:0;
-      var scfg=abdSimpleCfg[id];
-      if(cnt>0&&scfg)liverParts.push(cnt>1?scfg.impPlur:scfg.impSing);
-    });
-    if(/portal vein thrombosis/i.test(sections.liver)&&!(abdPlusItems.Lpvt&&abdPlusItems.Lpvt.length))
-      liverParts.push('Portal vein thrombosis');
-    // Nodule (from plus items)
-    if(abdPlusItems.Lnod&&abdPlusItems.Lnod.length){
-      var nCount=abdPlusItems.Lnod.length;
-      liverParts.push('Liver '+(nCount>1?'nodules':'nodule'));
-    }
-    // Mass (from plus items)
-    if(abdPlusItems.Lmass&&abdPlusItems.Lmass.length){
-      var mCount=abdPlusItems.Lmass.length;
-      var mType=(abdPlusItems.Lmass[0].type||'tumor');
-      liverParts.push('Liver '+(mCount>1?mType+'s':mType)+' (suspicious for malignancy)');
-    }
-    if(/enlarged liver/i.test(sections.liver))   liverParts.push('Enlarged liver');
-    else if(/small liver/i.test(sections.liver)) liverParts.push('Small liver');
-    // 上面沒寫到的片語與自由輸入，一律補進結論
-    liverParts=liverParts.concat(abdOthers('liver',/^normal size$|^homogeneous echotexture$|^no focal lesion$|(severe|moderate|mild) fatty liver|cirrhotic change|heterogeneous echotexture compatible with parenchymal|polycystic liver disease|portal vein thrombosis|enlarged liver|small liver/i));
-    liverParts.forEach(function(p){ impItems.push(p); });
-  }
-
-  // ── GALLBLADDER / BILE DUCT ──
-  if(sections.gb) {
-    // GB stone/sludge — count types, push once each with plural
-    var stoneCount=gbStoneItems.filter(function(n){return n.type==='stone';}).length;
-    var sludgeCount=gbStoneItems.filter(function(n){return n.type==='sludge';}).length;
-    if(stoneCount>0) impItems.push('Cholelithiasis');
-    if(sludgeCount===1) impItems.push('Gallbladder sludge');
-    else if(sludgeCount>1) impItems.push('Gallbladder sludges');
-    // GB cholecystitis
-    if(gbCholType&&gbCholVals[gbCholType])impItems.push(gbCholVals[gbCholType].imp);
-    // GB polypoid lesions — polyp types aggregated, others individually
-    var polypTypeCount=gbPolyItems.filter(function(n){return n.type&&['p5','p59','p10'].includes(n.type);}).length;
-    var polypPushed=false;
-    gbPolyItems.forEach(function(n){
-      if(!n.type)return;
-      if(['p5','p59','p10'].includes(n.type)){
-        if(!polypPushed){
-          impItems.push(polypTypeCount>1?'Gallbladder polyps':gbPolyOpts.find(function(o){return o.id===n.type;}).imp);
-          polypPushed=true;
-        }
-      } else if(n.type==='adm'){
-        impItems.push('Gallbladder adenomyomatosis');
-      } else if(n.type==='sm'){
-        impItems.push('Suspicious gallbladder mass');
-      }
-    });
-    // Other GB findings (excluding panel-managed items and One... findings)
-    abdOthers('gb',/^gallbladder normal$|^CBD within normal limits$|^gallbladder wall thickening \(>3 mm\), wall edema|^thickened and hypoechoic gallbladder wall/i).forEach(function(p){impItems.push(p);});
-  }
-
-  // ── PANCREAS ──
-  if(sections.pan) {
-    if(panitisType&&panitisVals[panitisType])impItems.push(panitisVals[panitisType].imp);
-    ['Pancyst','Panmass'].forEach(function(id){
-      var cnt=(abdPlusItems[id]||[]).length,scfg=abdSimpleCfg[id];
-      if(cnt>0&&scfg)impItems.push(cnt>1?scfg.impPlur:scfg.impSing);
-    });
-    abdOthers('pan',/^pancreas unremarkable$|^swollen, hypoechoic pancreas|^pancreatic calcification \(chronic/i).forEach(function(p){impItems.push(p);});
-  }
-
-  // ── SPLEEN ──
-  if(sections.spl) {
-    ['Splcyst','Splcalc'].forEach(function(id){
-      var cnt=(abdPlusItems[id]||[]).length,scfg=abdSimpleCfg[id];
-      if(cnt>0&&scfg)impItems.push(cnt>1?scfg.impPlur:scfg.impSing);
-    });
-    abdOthers('spl',/^spleen normal in size and echotexture$/i).forEach(function(p){impItems.push(p);});
-  }
-
-  // ── KIDNEYS ──
-  if(sections.kid) {
-    ['Rkcyst','Rkstone','Rkmass','Lkcyst','Lkstone','Lkmass'].forEach(function(id){
-      var cnt=(abdPlusItems[id]||[]).length,scfg=abdSimpleCfg[id];
-      if(cnt>0&&scfg)impItems.push(cnt>1?scfg.impPlur:scfg.impSing);
-    });
-    abdOthers('kid',/^left kidney unremarkable$|^right kidney unremarkable$/i).forEach(function(p){impItems.push(p);});
-  }
-
-  // ── OTHERS ──
-  if(sections.aoth) {
-    var aothParts = sections.aoth.split(';').map(function(p){return p.trim();})
-      .filter(function(p){ return p && !/^no ascites$|^aorta normal caliber$/i.test(p); });
-    aothParts.forEach(function(p){ impItems.push(p.charAt(0).toUpperCase()+p.slice(1)); });
-  }
-
-  var impression = impItems.length
-    ? impItems.map(function(f){var s=f.trim().replace(/[.!?]+$/,'');return s.charAt(0).toUpperCase()+s.slice(1);}).join('. ')+'.'
-    : 'No significant abnormality detected on this examination.';
-
-  var recoFreeAbd = (RD.getElementById('aot-areco')||{value:''}).value.trim();
-  var recoPartsAbd = abdRecoSel.slice();
-  if(recoFreeAbd) recoPartsAbd.push(recoFreeAbd);
-  var reco = recoPartsAbd.length
-    ? recoPartsAbd.map(function(s){return ensureDot(s);}).join(' ')
-    : '';
-
-  var headerParts = [];
-  if(n && n !== '—') headerParts.push('Patient: ' + n);
-  if(d && d !== '—') headerParts.push('Date: ' + d);
-  if(doc && doc !== '—') headerParts.push('Physician: ' + doc);
-  var header = headerParts.join('  ');
-
-  var lines = ['ABDOMINAL ULTRASOUND REPORT'];
-  if(header) lines.push(header);
-  if(indication) lines.push('Indication: ' + indication);
-  lines.push('');
-  lines.push('FINDINGS:');
-  lines.push('1. LIVER: ' + ensureDot(sections.liver || 'Normal size and echogenicity. No focal lesion identified.'));
-  lines.push('2. GALLBLADDER AND BILE DUCT: ' + ensureDot(sections.gb || 'Gallbladder normal. CBD within normal limits.'));
-  lines.push('3. PANCREAS: ' + ensureDot(sections.pan || 'Pancreas unremarkable.'));
-  lines.push('4. SPLEEN: ' + ensureDot(sections.spl || 'Spleen normal in size and echotexture.'));
-  lines.push('5. KIDNEYS: ' + ensureDot(sections.kid || 'Bilateral kidneys unremarkable.'));
-  lines.push('6. OTHER FINDINGS: ' + ensureDot(sections.aoth || 'No ascites. Aorta normal caliber.'));
-  lines.push('');
-  lines.push('IMPRESSION:');
-  lines.push(impression);
-  if(reco){
-    lines.push('');
-    lines.push('RECOMMENDATION:');
-    lines.push(reco);
-  }
-  return lines.join('\n');
-}
 
 function localThyReport(n, d, doc, indication, findings) {
   var gland = '', nodules = '', lymph = '';
@@ -555,709 +358,10 @@ function localCarReport(n, d, doc, indication, findings) {
 function rdInitTools(){
   const today=localToday();
   ['abd-d','thy-d','car-d','egd-d','cfs-d'].forEach(id=>{const el=RD.getElementById(id);if(el)el.value=today});
-  initAbd(); initThy(); initCar();
+  abdInit(); initThy(); initCar();
   certInitDate(); certRenderOrder();
   egdInit();
   cfsInit();
-}
-
-// ABDOMINAL
-const aS={liver:{},gb:{},pan:{},spl:{},kid:{},aoth:{}};
-const aDef={liver:['normal size','homogeneous echotexture','no focal lesion'],gb:['gallbladder normal','CBD within normal limits'],pan:['pancreas unremarkable'],spl:['spleen normal in size and echotexture'],kid:['left kidney unremarkable','right kidney unremarkable'],aoth:['no ascites','aorta normal caliber']};
-
-function initAbd(){
-  for(const[o,vs]of Object.entries(aDef)){vs.forEach(v=>{aS[o][v]='ok'});aUpdSt(o)}
-}
-// ---- ABD Liver Lesion panels ----
-var abdPlusItems={Lcyst:[],Lhem:[],Lnod:[],Lmass:[],Lcalc:[],Lpvt:[],Pancyst:[],Panmass:[],Splcyst:[],Splcalc:[],Rkcyst:[],Rkstone:[],Rkmass:[],Lkcyst:[],Lkstone:[],Lkmass:[]};
-
-// Select and deselect a "normal" val when abnormal is chosen
-function gbIsPostChole(){return !!aS.gb['post-cholecystectomy (gallbladder absent)'];}
-// Liver: selecting "Normal size" clears ALL liver abnormals (size group + echotexture + lesions)
-// Pancreas: selecting unremarkable clears all pan abnormals including panels
-function aTagPanNormal(el){
-  var isOn=isSel(el);
-  if(isOn){tag(el,'pan');return;}
-  // Clear all pan aS entries
-  Object.keys(aS.pan).forEach(function(v){
-    if(v==='pancreas unremarkable')return;
-    delete aS.pan[v];
-    RD.querySelectorAll('#page-abd .ftag[data-val="'+v+'"]').forEach(clrCls);
-  });
-  // Close pancreatitis panel
-  var pp=gEl('panitis-panel');if(pp)pp.style.display='none';
-  if(panitisType){panitisType=null;}
-  ['panitis-acute','panitis-chronic'].forEach(function(id){clrCls(gEl(id));});
-  clrCls(gEl('ftag-panitis-btn'));
-  // Close simple pan panels
-  ['Pancyst','Panmass'].forEach(function(id){
-    abdPlusItems[id]=[];delete aS.pan['__'+id+'__'];
-    var p=gEl(id+'-panel');if(p)p.style.display='none';
-    var li=gEl(id+'-list');if(li)li.innerHTML='';
-    clrCls(gEl('ftag-'+id.toLowerCase()+'-btn'));
-  });
-  tag(el,'pan');
-}
-
-function gbIsGbVal(val){return !(/^(CBD|mildly dilated CBD|dilated CBD|intrahepatic bile duct|choledocholithiasis)/i.test(val));}
-
-// Simple lesion button (Cyst, Hemangioma, Calcification, PV thrombosis)
-function aTagLesion(el,org,id){
-  tag(el,org);
-  aTagNoFL(null);
-  var isOn=isSel(el);
-  var ex=gEl(id+'-extra');
-  if(ex)ex.style.display=isOn?'block':'none';
-  if(!isOn){abdPlusItems[id]=[];var li=gEl(id+'-list');if(li)li.innerHTML='';}
-}
-function abdPlusAdd(id,baseLabel){
-  var item={base:baseLabel||'',note:''};
-  if(id==='Lnod')item={base:'',echo:'',note:''};
-  if(id==='Lmass')item={base:'',type:'tumor',note:''}; // default tumor pre-selected
-  abdPlusItems[id].push(item);
-  abdPlusRender(id);
-}
-function abdPlusRemove(id,i){
-  abdPlusItems[id].splice(i,1);
-  abdPlusRender(id);abdAutoPreview();
-}
-function abdPlusChange(id,i,field,val){
-  abdPlusItems[id][i][field]=val;abdAutoPreview();
-}
-function abdPlusSetEcho(id,i,echo,el){
-  var cur=abdPlusItems[id][i].echo;
-  abdPlusItems[id][i].echo=(cur===echo)?'':echo;
-  abdPlusRender(id);abdAutoPreview();
-}
-function abdPlusSetType(id,i,type,el){
-  abdPlusItems[id][i].type=type;
-  abdPlusRender(id);abdAutoPreview();
-}
-var _echoOpts=['hypo-echoic','iso-echoic','hyper-echoic','mixed-echoic'];
-function abdPlusRender(id){
-  var el=gEl(id+'-list');if(!el)return;
-  el.innerHTML=abdPlusItems[id].map(function(item,i){
-    var echoRow='';
-    if(id==='Lnod'){
-      var eBtns=_echoOpts.map(function(e){
-        return '<span class="ftag'+(item.echo===e?' sel-warn':'')+'" onclick="abdPlusSetEcho(\'Lnod\','+i+',\''+e+'\',this)">'+e+'</span>';
-      }).join('');
-      echoRow='<div class="chips6 mb6">'+eBtns+'</div>';
-    }
-    if(id==='Lmass'){
-      var tBtns=['tumor','mass'].map(function(t){
-        return '<span class="ftag'+(item.type===t?' sel-danger':'')+'" onclick="abdPlusSetType(\'Lmass\','+i+',\''+t+'\',this)">'+t.charAt(0).toUpperCase()+t.slice(1)+'</span>';
-      }).join('');
-      echoRow='<div class="chips6 mb6">'+tBtns+'</div>';
-    }
-    return '<div style="margin-bottom:8px;padding:5px 7px;background:var(--surface2);border:1px solid var(--border);border-radius:3px">'
-      +echoRow
-      +'<div class="row4">'
-      +'<input class="in-flex" type="text" value="'+(item.note||'').replace(/"/g,'&quot;')+'" oninput="abdPlusChange(\''+id+'\','+i+',\'note\',this.value)">'
-      +'<button class="mini-btn-xs" onclick="abdPlusRemove(\''+id+'\','+i+')">✕</button>'
-      +'</div></div>';
-  }).join('');
-}
-
-// Simple lesion config: id → {label, defaultNote, lv, impSing, impPlur}
-var abdSimpleCfg={
-  Lcyst:  {org:'liver',label:'simple cyst',       lv:'ok',    normalVal:null,                      impSing:'Hepatic cyst',          impPlur:'Hepatic cysts'},
-  Lhem:   {org:'liver',label:'hemangioma',        lv:'ok',    normalVal:null,                      impSing:'Hepatic hemangioma',     impPlur:'Hepatic hemangiomas'},
-  Lcalc:  {org:'liver',label:'calcification',     lv:'warn',  normalVal:null,                      impSing:'Hepatic calcification',  impPlur:'Hepatic calcifications'},
-  Lpvt:   {org:'liver',label:'hypoechogenic filling defect was noted in venous lumen with decreased blood flow on Doppler',lv:'danger',normalVal:null,                  impSing:'Portal vein thrombosis', impPlur:'Portal vein thrombosis'},
-  Pancyst:{org:'pan',  label:'pancreatic cystic lesion',lv:'warn',  normalVal:'pancreas unremarkable',     impSing:'Pancreatic cystic lesion', impPlur:'Pancreatic cystic lesions'},
-  Panmass:{org:'pan',  label:'pancreatic solid mass (malignancy cannot be excluded)',lv:'danger',normalVal:'pancreas unremarkable',impSing:'Pancreatic solid mass',impPlur:'Pancreatic solid masses'},
-  Splcyst:{org:'spl',  label:'splenic cyst',      lv:'ok',    normalVal:'spleen normal in size and echotexture',impSing:'Splenic cyst',  impPlur:'Splenic cysts'},
-  Splcalc:{org:'spl',  label:'splenic calcification',lv:'ok', normalVal:'spleen normal in size and echotexture',impSing:'Splenic calcification',impPlur:'Splenic calcifications'},
-  Rkcyst: {org:'kid',  label:'right renal cyst',  lv:'ok',    normalVal:'right kidney unremarkable',impSing:'Right renal cyst',       impPlur:'Right renal cysts'},
-  Rkstone:{org:'kid',  label:'right renal stone', lv:'warn',  normalVal:'right kidney unremarkable',impSing:'Right renal stone',      impPlur:'Right renal stones'},
-  Rkmass: {org:'kid',  label:'right renal mass',  lv:'danger',normalVal:'right kidney unremarkable',impSing:'Right renal mass',       impPlur:'Right renal masses'},
-  Lkcyst: {org:'kid',  label:'left renal cyst',   lv:'ok',    normalVal:'left kidney unremarkable', impSing:'Left renal cyst',        impPlur:'Left renal cysts'},
-  Lkstone:{org:'kid',  label:'left renal stone',  lv:'warn',  normalVal:'left kidney unremarkable', impSing:'Left renal stone',       impPlur:'Left renal stones'},
-  Lkmass: {org:'kid',  label:'left renal mass',   lv:'danger',normalVal:'left kidney unremarkable', impSing:'Left renal mass',        impPlur:'Left renal masses'},
-};
-/* 細項面板外框：HTML 只在按鈕旁放 <div data-panel="id"> 佔位，外框由設定表產生。
-   腹超單純病灶（abdSimpleCfg）是清單＋新增鈕。
-   lv 為 ok 的用 note-box，其他用 sub-panel 加顏色。 */
-function panelShell(id,lv,inner){
-  var ph=RD.querySelector('[data-panel="'+id+'"]');if(!ph)return;
-  ph.outerHTML='<div class="'+(lv==='ok'?'note-box':'sub-panel '+lv)+'" id="'+id+'-panel" style="display:none">'+inner+'</div>';
-}
-Object.keys(abdSimpleCfg).forEach(function(id){
-  panelShell(id,abdSimpleCfg[id].lv,'<div id="'+id+'-list"></div><button class="mini-btn" onclick="abdSimplePlusAdd(\''+id+'\')">+ Add lesion</button>');
-});
-function toggleAbdSimplePanel(id){
-  var cfg=abdSimpleCfg[id];
-  if(!cfg)return;
-  var org=cfg.org;
-  var btn=gEl('ftag-'+id.toLowerCase()+'-btn'),opening=panelFlip(id+'-panel');
-  if(opening===null)return;
-  if(opening){
-    if(org==='liver')aTagNoFL(null);
-    // Clear the normalVal (unremarkable) for this org
-    if(cfg.normalVal){
-      delete aS[org][cfg.normalVal];
-      RD.querySelectorAll('#page-abd .ftag[data-val="'+cfg.normalVal+'"]').forEach(clrCls);
-    }
-    if(!abdPlusItems[id])abdPlusItems[id]=[];
-    if(!abdPlusItems[id].length)abdSimplePlusAdd(id);
-    abdPlusRenderSimple(id);
-    setCls(btn,cfg.lv);
-    aS[org]['__'+id+'__']='ok';aUpdSt(org);abdAutoPreview();
-  } else {
-    abdPlusItems[id]=[];
-    var li=gEl(id+'-list');if(li)li.innerHTML='';
-    delete aS[org]['__'+id+'__'];
-    clrCls(btn);aUpdSt(org);abdAutoPreview();
-  }
-}
-function abdSimplePlusAdd(id){
-  abdPlusItems[id].push({note:''});
-  abdPlusRenderSimple(id);abdAutoPreview();
-}
-function abdSimplePlusRemove(id,i){
-  abdPlusItems[id].splice(i,1);
-  if(!abdPlusItems[id].length){
-    var scfg=abdSimpleCfg[id],org=scfg?scfg.org:'liver';
-    var p=gEl(id+'-panel');if(p)p.style.display='none';
-    delete aS[org]['__'+id+'__'];
-    clrCls(gEl('ftag-'+id.toLowerCase()+'-btn'));
-  }
-  abdPlusRenderSimple(id);abdAutoPreview();
-}
-function abdSimpleNoteChange(id,i,val){
-  abdPlusItems[id][i].note=val;abdAutoPreview();
-}
-function abdPlusRenderSimple(id){
-  var el=gEl(id+'-list');if(!el)return;
-  var cfg=abdSimpleCfg[id];
-  el.innerHTML=abdPlusItems[id].map(function(item,i){
-    return '<div class="row4 mb6">'
-      +'<input class="in-flex" type="text" value="'+(item.note||'').replace(/"/g,'&quot;')+'" oninput="abdSimpleNoteChange(\''+id+'\','+i+',this.value)">'
-      +(abdPlusItems[id].length>1?'<button class="mini-btn-xs" onclick="abdSimplePlusRemove(\''+id+'\','+i+')">✕</button>':'')
-      +'</div>';
-  }).join('');
-}
-// ---- end simple lesion panels ----
-
-// Nodule panel
-function toggleAbdNodulePanel(){
-  var btn=gEl('ftag-lnod-btn'),opening=panelFlip('Lnod-panel');
-  if(opening===null)return;
-  if(opening){
-    aTagNoFL(null);
-    if(!abdPlusItems.Lnod.length) abdPlusAdd('Lnod'); // auto-add first lesion
-    abdPlusRender('Lnod');
-    setCls(btn,'warn');
-  } else {
-    delete aS.liver['__Lnod__'];
-    clrCls(btn);
-    abdPlusItems.Lnod=[];var li=gEl('Lnod-list');if(li)li.innerHTML='';
-    aUpdSt('liver');abdAutoPreview();
-  }
-}
-// Mass panel
-function toggleAbdMassPanel(){
-  var btn=gEl('ftag-lmass-btn'),opening=panelFlip('Lmass-panel');
-  if(opening===null)return;
-  if(opening){
-    aTagNoFL(null);
-    if(!abdPlusItems.Lmass.length)abdPlusAdd('Lmass');
-    abdPlusRender('Lmass');
-    setCls(btn,'danger');
-  } else {
-    ['lmass-tumor','lmass-mass'].forEach(function(id){clrCls(gEl(id));});
-    delete aS.liver['__Lmass__'];
-    clrCls(btn);
-    abdPlusItems.Lmass=[];var li=gEl('Lmass-list');if(li)li.innerHTML='';
-    aUpdSt('liver');abdAutoPreview();
-  }
-}
-
-function aTagNoFL(el){
-  if(el){
-    var isOn=isSel(el);
-    if(isOn){tag(el,'liver');return;} // already selected → deselect
-    // Clear all lesion selections then select NFL
-    ['hepatic cyst','hepatic hemangioma','hepatic calcification','portal vein thrombosis'].forEach(function(v){
-      delete aS.liver[v];
-      RD.querySelectorAll('#page-abd .ftag[data-val="'+v+'"]').forEach(clrCls);
-    });
-    delete aS.liver['__Lnod__'];delete aS.liver['__Lmass__'];
-    ['lnod-hypo','lnod-iso','lnod-hyper','lnod-mixed','lmass-tumor','lmass-mass'].forEach(function(id){clrCls(gEl(id));});
-    ['Lnod-panel','Lmass-panel'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-    clrCls(gEl('ftag-lnod-btn'));clrCls(gEl('ftag-lmass-btn'));
-    // Close simple panels
-    ['Lcyst','Lhem','Lcalc','Lpvt'].forEach(function(id){
-      delete aS.liver['__'+id+'__'];
-      abdPlusItems[id]=[];
-      var p=gEl(id+'-panel');if(p)p.style.display='none';
-      var li=gEl(id+'-list');if(li)li.innerHTML='';
-      clrCls(gEl('ftag-'+id.toLowerCase()+'-btn'));
-    });
-    aUpdSt('liver');
-    tag(el,'liver');
-  } else {
-    var nflBtn=gEl('ftag-nfl-btn');
-    if(nflBtn){clrCls(nflBtn);delete aS.liver['no focal lesion'];}
-  }
-}
-// ---- end ABD Liver Lesion panels ----
-
-// ---- GB Stone/Sludge Panel ----
-var gbStoneItems=[];
-var gbStoneOpts=[
-  {id:'stone', lv:'warn',  label:'Stone',
-   def:'0.5cm gallbladder stone with posterior acoustic shadowing',
-   imp:'Cholelithiasis'},
-  {id:'sludge',lv:'warn',  label:'Sludge',
-   def:'gallbladder sludge',
-   imp:'Gallbladder sludge'},
-];
-function toggleGbStonePanel(){
-  if(gbIsPostChole()){
-    flash(gEl('ftag-gbstone-btn'));
-    return;
-  }
-  var btn=gEl('ftag-gbstone-btn'),opening=panelFlip('gbstone-panel');
-  if(opening===null)return;
-  if(opening){
-    unselect('abd','gb','gallbladder normal');
-    if(!gbStoneItems.length)gbStoneAdd();
-    gbStoneRender();setCls(btn,'warn');
-  } else {
-    gbStoneItems=[];
-    Object.keys(aS.gb).forEach(function(k){if(k.indexOf('__GBSTONE__')===0)delete aS.gb[k];});
-    clrCls(btn);gEl('gbstone-list').innerHTML='';
-    aUpdSt('gb');abdAutoPreview();
-  }
-}
-function gbStoneAdd(){gbStoneItems.push({type:'stone',note:''});gbStoneRender();}
-function gbStoneRemove(i){gbStoneItems.splice(i,1);if(!gbStoneItems.length)gbStoneItems=[{type:'stone',note:''}];gbStoneRender();gbStoneUpdate();}
-function gbStoneSetType(i,typeId){gbStoneItems[i].type=typeId;gbStoneRender();gbStoneUpdate();}
-function gbStoneNoteChange(i,val){gbStoneItems[i].note=val;gbStoneUpdate();}
-function gbStoneRender(){
-  var el=gEl('gbstone-list');if(!el)return;
-  el.innerHTML=gbStoneItems.map(function(item,i){
-    var typeBtns=gbStoneOpts.map(function(o){
-      return '<span class="mb4 ftag'+(item.type===o.id?' sel-'+o.lv:'')+'" onclick="gbStoneSetType('+i+',\''+o.id+'\')">'+o.label+'</span>';
-    }).join('');
-    var selOpt=gbStoneOpts.find(function(o){return o.id===item.type;})||gbStoneOpts[0];
-    return '<div class="card-sm">'
-      +'<div class="chips5 mb6">'+typeBtns+'</div>'
-      +'<div class="row4">'
-      +'<input class="in-flex" type="text" value="'+(item.note||'').replace(/"/g,'&quot;')+'" oninput="gbStoneNoteChange('+i+',this.value)">'
-      +(gbStoneItems.length>1?'<button class="mini-btn-xs" onclick="gbStoneRemove('+i+')">✕</button>':'')
-      +'</div></div>';
-  }).join('');
-}
-function gbStoneUpdate(){
-  Object.keys(aS.gb).forEach(function(k){if(k.indexOf('__GBSTONE__')===0)delete aS.gb[k];});
-  if(!gbStoneItems.length){clrCls(gEl('ftag-gbstone-btn'));aUpdSt('gb');abdAutoPreview();return;}
-  gbStoneItems.forEach(function(n,i){
-    var opt=gbStoneOpts.find(function(o){return o.id===n.type;})||gbStoneOpts[0];
-    var baseLabel=n.type==='stone'?'gallbladder stone':'gallbladder sludge';
-    var finding=n.note?(baseLabel+' '+n.note.trim()):opt.def;
-    aS.gb['__GBSTONE__'+i+'__'+finding]=opt.lv;
-  });
-  setCls(gEl('ftag-gbstone-btn'),'warn');
-  aUpdSt('gb');abdAutoPreview();
-}
-
-// ---- GB Cholecystitis Panel ----
-var gbCholType=null;
-var gbCholVals={
-  acute:{
-    val:'gallbladder wall thickening (>3 mm), wall edema, pericholecystic fluid, and gallstones, combined with a positive sonographic Murphy sign.',
-    imp:'Acute cholecystitis',lv:'danger'
-  },
-  chronic:{
-    val:'thickened and hypoechoic gallbladder wall, and a contracted gallbladder.',
-    imp:'Gallbladder wall thickening favor chronic cholecystitis',lv:'warn'
-  }
-};
-function toggleGbCholPanel(){
-  if(gbIsPostChole()){
-    flash(gEl('ftag-gbchol-btn'));
-    return;
-  }
-  var btn=gEl('ftag-gbchol-btn'),opening=panelFlip('gbchol-panel');
-  if(opening===null)return;
-  if(opening){
-    unselect('abd','gb','gallbladder normal');
-    setCls(btn,'warn');
-  } else {
-    if(gbCholType){delete aS.gb[gbCholVals[gbCholType].val];gbCholType=null;}
-    ['gbchol-acute','gbchol-chronic'].forEach(function(id){clrCls(gEl(id));});
-    clrCls(btn);aUpdSt('gb');abdAutoPreview();
-  }
-}
-function selectGbChol(type){
-  ['gbchol-acute','gbchol-chronic'].forEach(function(id){clrCls(gEl(id));});
-  if(gbCholType&&gbCholType!==type)delete aS.gb[gbCholVals[gbCholType].val];
-  if(gbCholType===type){
-    delete aS.gb[gbCholVals[type].val];gbCholType=null;
-    clrCls(gEl('ftag-gbchol-btn'));aUpdSt('gb');abdAutoPreview();return;
-  }
-  gbCholType=type;
-  var info=gbCholVals[type];
-  aS.gb[info.val]=info.lv;
-  setCls(gEl('gbchol-'+type),info.lv);
-  setCls(gEl('ftag-gbchol-btn'),info.lv);
-  aUpdSt('gb');abdAutoPreview();
-}
-// ---- end GB panels ----
-
-// Post-cholecystectomy: fully exclusive with all other GB items
-function aTagPostChole(el){
-  var isOn=isSel(el);
-  if(isOn){tag(el,'gb');return;}
-  // Clear GB-only selections (preserve CBD vals)
-  Object.keys(aS.gb).forEach(function(k){if(gbIsGbVal(k))delete aS.gb[k];});
-  RD.querySelectorAll('#asec-gb .ftag').forEach(function(t){
-    if(gbIsGbVal(t.dataset.val||''))clrCls(t);
-  });
-  ['gbstone-panel','gbpoly-panel','gbchol-panel'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  ['ftag-gbstone-btn','ftag-gbpoly-btn','ftag-gbchol-btn','gbchol-acute','gbchol-chronic'].forEach(function(id){clrCls(gEl(id));});
-  gbStoneItems=[];gbCholType=null;gbPolyItems=[];
-  ['gbstone-list','gbpoly-list'].forEach(function(id){var l=gEl(id);if(l)l.innerHTML='';});
-  aS.gb[el.dataset.val]='ok';
-  el.classList.add('sel-ok');
-  aUpdSt('gb');abdAutoPreview();
-}
-
-// ---- Pancreatitis Panel ----
-var panitisType=null;
-var panitisVals={
-  acute:{
-    val:'swollen, hypoechoic pancreas with little amount peripancreatic fluid.',
-    imp:'Acute pancreatitis',lv:'danger'
-  },
-  chronic:{
-    val:'pancreatic calcification (chronic pancreatitis pattern).',
-    imp:'Chronic pancreatitis',lv:'warn'
-  }
-};
-function togglePanitisPanel(){
-  var btn=gEl('ftag-panitis-btn'),opening=panelFlip('panitis-panel');
-  if(opening===null)return;
-  if(opening){
-    unselect('abd','pan','pancreas unremarkable');
-    setCls(btn,'warn');
-  } else {
-    if(panitisType){delete aS.pan[panitisVals[panitisType].val];panitisType=null;}
-    ['panitis-acute','panitis-chronic'].forEach(function(id){clrCls(gEl(id));});
-    clrCls(btn);aUpdSt('pan');abdAutoPreview();
-  }
-}
-function selectPanitis(type){
-  ['panitis-acute','panitis-chronic'].forEach(function(id){clrCls(gEl(id));});
-  if(panitisType&&panitisType!==type)delete aS.pan[panitisVals[panitisType].val];
-  if(panitisType===type){
-    delete aS.pan[panitisVals[type].val];panitisType=null;
-    clrCls(gEl('ftag-panitis-btn'));aUpdSt('pan');abdAutoPreview();return;
-  }
-  panitisType=type;
-  var info=panitisVals[type];
-  aS.pan[info.val]=info.lv;
-  setCls(gEl('panitis-'+type),info.lv);
-  setCls(gEl('ftag-panitis-btn'),info.lv);
-  aUpdSt('pan');abdAutoPreview();
-}
-// ---- end Pancreatitis Panel ----
-
-// ---- GB Polypoid Lesion Panel ----
-var gbPolyItems=[];
-var gbPolyOpts=[
-  {id:'p5',  lv:'ok',    label:'Polyp <5mm',
-   def:'gallbladder polyp less than 5mm',
-   imp:'Gallbladder polyp (<5mm)'},
-  {id:'p59', lv:'warn',  label:'Polyp 5–9mm',
-   def:'gallbladder polyp 5–9mm (surveillance recommended)',
-   imp:'Gallbladder polyp (5–9mm, surveillance recommended)'},
-  {id:'p10', lv:'danger',label:'Polyp ≥10mm',
-   def:'gallbladder polyp ≥10mm (surgical consultation recommended)',
-   imp:'Gallbladder polyp (≥10mm, surgical consultation recommended)'},
-  {id:'adm', lv:'warn',  label:'Adenomyomatosis',
-   def:'focal gallbladder wall thickening with comet tail sign, compatible with gallbladder adenomyomatosis',
-   imp:'Gallbladder adenomyomatosis'},
-  {id:'sm',  lv:'danger',label:'Suspicious mass',
-   def:'suspicious gallbladder mass',
-   imp:'Suspicious gallbladder mass'},
-];
-function toggleGbPolyPanel(){
-  if(gbIsPostChole()){
-    flash(gEl('ftag-gbpoly-btn'));
-    return;
-  }
-  var btn=gEl('ftag-gbpoly-btn'),opening=panelFlip('gbpoly-panel');
-  if(opening===null)return;
-  if(opening){
-    // Remove GB normal (mutex)
-    unselect('abd','gb','gallbladder normal');
-    if(!gbPolyItems.length)gbPolyAdd();
-    gbPolyRender();setCls(btn,'warn');
-  } else {
-    gbPolyItems=[];
-    Object.keys(aS.gb).forEach(function(k){if(k.indexOf('__GBPOLY__')===0)delete aS.gb[k];});
-    clrCls(btn);gEl('gbpoly-list').innerHTML='';
-    aUpdSt('gb');abdAutoPreview();
-  }
-}
-function gbPolyAdd(){
-  gbPolyItems.push({type:'',note:''});
-  gbPolyRender();
-}
-function gbPolyRemove(i){
-  gbPolyItems.splice(i,1);
-  if(!gbPolyItems.length)gbPolyItems=[{type:'',note:''}];
-  gbPolyRender();gbPolyUpdate();
-}
-function gbPolySetType(i,typeId){
-  gbPolyItems[i].type=(gbPolyItems[i].type===typeId)?'':typeId;
-  gbPolyRender();gbPolyUpdate();
-}
-function gbPolyNoteChange(i,val){gbPolyItems[i].note=val;gbPolyUpdate();}
-function gbPolyRender(){
-  var el=gEl('gbpoly-list');if(!el)return;
-  el.innerHTML=gbPolyItems.map(function(item,i){
-    var typeBtns=gbPolyOpts.map(function(o){
-      return '<span class="mb4 ftag'+(item.type===o.id?' sel-'+o.lv:'')+'" onclick="gbPolySetType('+i+',\''+o.id+'\')">'+o.label+'</span>';
-    }).join('');
-    return '<div class="card-sm">'
-      +'<div class="chips5 mb6">'+typeBtns+'</div>'
-      +'<div class="row4">'
-      +'<input class="in-flex" type="text" value="'+(item.note||'').replace(/"/g,'&quot;')+'" oninput="gbPolyNoteChange('+i+',this.value)">'
-      +(gbPolyItems.length>1?'<button class="mini-btn-xs" onclick="gbPolyRemove('+i+')">✕</button>':'')
-      +'</div></div>';
-  }).join('');
-}
-function gbPolyUpdate(){
-  Object.keys(aS.gb).forEach(function(k){if(k.indexOf('__GBPOLY__')===0)delete aS.gb[k];});
-  var hasAny=gbPolyItems.some(function(n){return n.type;});
-  if(!hasAny){clrCls(gEl('ftag-gbpoly-btn'));aUpdSt('gb');abdAutoPreview();return;}
-  gbPolyItems.forEach(function(n,i){
-    if(!n.type)return;
-    var opt=gbPolyOpts.find(function(o){return o.id===n.type;});
-    var finding=n.note?opt.def+' '+n.note.trim():opt.def;
-    aS.gb['__GBPOLY__'+i+'__One '+finding]=opt.lv;
-  });
-  setCls(gEl('ftag-gbpoly-btn'),'warn');
-  aUpdSt('gb');abdAutoPreview();
-}
-// ---- end GB Polypoid Panel ----
-
-// Select and deselect homogeneous echo (fatty/cirrhotic/PLD → remove homo)
-function aTagMutex(el,org,mutexVal){
-  tag(el,org);
-  // If newly selected, remove mutexVal
-  if(isSel(el)){
-    var homoEl=RD.getElementById('ftag-homo-btn');
-    if(homoEl&&isSel(homoEl)){
-      clrCls(homoEl);
-      delete aS[org][mutexVal];
-      aUpdSt(org);abdAutoPreview();
-    }
-  }
-}
-// Fatty liver panel
-var fattyGrade=null;
-var fattyVals={
-  mild:{val:'mild fatty liver (bright liver parenchyma with increased liver-kidney contrast)',lv:'warn'},
-  moderate:{val:'moderate fatty liver (bright liver parenchyma with increased liver-kidney contrast, far attenuation and obscured vessel)',lv:'warn'},
-  severe:{val:'severe fatty liver (bright liver parenchyma with increased liver-kidney contrast, far attenuation, obscured vessel, gallbladder and diaphragm)',lv:'danger'}
-};
-// ---- Liver echotexture mutual exclusion ----
-function _clearEchoAbnormals(){
-  // Clear fatty panel state + button
-  if(fattyGrade){delete aS.liver[fattyVals[fattyGrade].val];fattyGrade=null;}
-  var fp=gEl('fatty-panel');if(fp)fp.style.display='none';
-  ['ftag-fatty-btn','fatty-mild','fatty-moderate','fatty-severe'].forEach(function(id){clrCls(gEl(id));});
-  // Clear hetero/cirrhotic/PLD vals from aS and DOM
-  ['heterogeneous echotexture compatible with parenchymal liver disease',
-   'cirrhotic change with heterogeneous echotexture and irregular surface',
-   'polycystic liver disease (PLD)'].forEach(function(v){
-    delete aS.liver[v];
-    RD.querySelectorAll('#page-abd .ftag[data-val="'+v+'"]').forEach(clrCls);
-  });
-}
-function aTagEchoNormal(el){
-  var isOn=isSel(el);
-  if(isOn){// deselect homogeneous echo
-    clrCls(el);
-    delete aS.liver['homogeneous echotexture'];
-    aUpdSt('liver');abdAutoPreview();
-    return;
-  }
-  // Clear all echotexture abnormals, then select homo
-  _clearEchoAbnormals();
-  aS.liver['homogeneous echotexture']='ok';
-  el.classList.add('sel-ok');
-  aUpdSt('liver');abdAutoPreview();
-}
-function aTagEchoAbnormal(el){
-  var v=el.dataset.val,l=el.dataset.lvl;
-  var isOn=isSel(el);
-  // Always clear homogeneous echo
-  clrCls(gEl('ftag-homo-btn'));
-  delete aS.liver['homogeneous echotexture'];
-  if(isOn){// toggle off this abnormal
-    clrCls(el);
-    delete aS.liver[v];
-  } else {
-    el.classList.add('sel-'+l);
-    aS.liver[v]=l;
-  }
-  aUpdSt('liver');abdAutoPreview();
-}
-// ---- end echotexture ----
-
-function toggleFattyPanel(){
-  var btn=gEl('ftag-fatty-btn'),opening=panelFlip('fatty-panel');
-  if(opening===null)return;
-  if(opening){
-    // Clear homogeneous echo
-    clrCls(gEl('ftag-homo-btn'));
-    delete aS.liver['homogeneous echotexture'];
-    aUpdSt('liver');abdAutoPreview();
-  } else {
-    if(fattyGrade){delete aS.liver[fattyVals[fattyGrade].val];fattyGrade=null;}
-    clrCls(btn);
-    ['fatty-mild','fatty-moderate','fatty-severe'].forEach(function(id){var e=RD.getElementById(id);if(e)clrCls(e);});
-    aUpdSt('liver');abdAutoPreview();
-  }
-}
-function selectFatty(el){
-  var grade=el.dataset.fgrade;
-  ['fatty-mild','fatty-moderate','fatty-severe'].forEach(function(id){var e=RD.getElementById(id);if(e)clrCls(e);});
-  if(fattyGrade){delete aS.liver[fattyVals[fattyGrade].val];}
-  if(fattyGrade===grade){fattyGrade=null;['sel-ok','sel-warn','sel-danger'].forEach(c=>RD.getElementById('ftag-fatty-btn').classList.remove(c));aUpdSt('liver');abdAutoPreview();return;}
-  fattyGrade=grade;
-  var info=fattyVals[grade];
-  aS.liver[info.val]=info.lv;
-  el.classList.add('sel-'+info.lv);
-  var btn=RD.getElementById('ftag-fatty-btn');
-  clrCls(btn);
-  btn.classList.add('sel-'+info.lv);
-  // Remove homogeneous echo (already cleared on panel open, but ensure consistency)
-  gEl('ftag-homo-btn').classList.remove('sel-ok','sel-warn','sel-danger');
-  delete aS.liver['homogeneous echotexture'];
-  aUpdSt('liver');abdAutoPreview();
-}
-function abdAutoPreview(){
-  const oe=RD.getElementById('abd-rpt'),te=RD.getElementById('abd-rtxt');
-  if(!oe||!te)return;
-  oe.classList.add('vis');
-  const chk=RD.getElementById('abd-ptchk').checked;
-  const n=chk?RD.getElementById('abd-n').value.trim():'',d=chk?RD.getElementById('abd-d').value||'':'',doc=chk?RD.getElementById('abd-doc').value.trim():'';
-  te.value=localAbdReport(n,d,doc,getIndication('abd'),abdCollect());
-}
-function aUpdSt(o){
-  const vs=Object.values(aS[o]),st=RD.getElementById('ast-'+o),nd=RD.getElementById('and-'+o);
-  if(!st)return;
-  if(!vs.length){st.textContent='—';st.className='sec-status';nd.className='ndot';return}
-  let lv='ok';if(vs.includes('warn'))lv='warn';if(vs.includes('danger'))lv='danger';
-  st.textContent={ok:'NORMAL',warn:'NOTE',danger:'ABNORMAL'}[lv];
-  st.className='sec-status '+(lv==='ok'?'normal':lv==='warn'?'partial':'abnormal');
-  nd.className='ndot '+lv;
-}
-function abdScroll(id){RD.getElementById('asec-'+id)?.scrollIntoView({behavior:'smooth',block:'start'})}
-function abdClear(){
-  RD.querySelectorAll('#page-abd .ftag').forEach(t=>t.classList.remove('sel-ok','sel-warn','sel-danger'));
-  RD.querySelectorAll('#page-abd textarea').forEach(t=>t.value='');
-  RD.querySelectorAll('#ind-bar-abd .ind-tag').forEach(t=>t.classList.remove('sel'));
-  const f=RD.getElementById('ind-free-abd');if(f)f.value='';
-  for(const o in aS)aS[o]={};
-  for(const[o,vs]of Object.entries(aDef)){vs.forEach(v=>{aS[o][v]='ok';RD.querySelectorAll(`#page-abd .ftag[data-val="${v}"]`).forEach(el=>el.classList.add('sel-ok'))});}
-  for(const o in aS)aUpdSt(o);
-  fattyGrade=null;
-  var fp=RD.getElementById('fatty-panel');if(fp)fp.style.display='none';
-  gbPolyItems=[];
-  var gpp=gEl('gbpoly-panel');if(gpp)gpp.style.display='none';
-  clrCls(gEl('ftag-gbpoly-btn'));
-  var gplist=gEl('gbpoly-list');if(gplist)gplist.innerHTML='';
-  gbStoneItems=[];gbCholType=null;gbPolyItems=[];panitisType=null;
-  ['gbstone-panel','gbchol-panel','panitis-panel'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  ['ftag-gbstone-btn','ftag-gbchol-btn','gbchol-acute','gbchol-chronic','ftag-panitis-btn','panitis-acute','panitis-chronic'].forEach(function(id){clrCls(gEl(id));});
-  var gsl=gEl('gbstone-list');if(gsl)gsl.innerHTML='';
-  // Reset all simple panels + Lnod/Lmass
-  Object.keys(abdSimpleCfg).forEach(function(id){
-    if(abdPlusItems[id])abdPlusItems[id]=[];
-    var p=gEl(id+'-panel');if(p)p.style.display='none';
-    clrCls(gEl('ftag-'+id.toLowerCase()+'-btn'));
-    var li=gEl(id+'-list');if(li)li.innerHTML='';
-    var scfg=abdSimpleCfg[id];if(scfg&&aS[scfg.org])delete aS[scfg.org]['__'+id+'__'];
-  });
-  abdPlusItems.Lnod=[];abdPlusItems.Lmass=[];
-  ['Lnod-panel','Lmass-panel'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  ['ftag-lnod-btn','ftag-lmass-btn'].forEach(function(id){clrCls(gEl(id));});
-  ['Lnod','Lmass'].forEach(function(id){var li=gEl(id+'-list');if(li)li.innerHTML='';});
-  var nb=gEl('ftag-lnod-btn');if(nb)nb.dataset.resolvedVal='';
-  var mb=gEl('ftag-lmass-btn');if(mb)mb.dataset.resolvedVal='';
-  abdRecoSel=[];
-  var st=RD.getElementById('ast-areco');if(st){st.textContent='—';st.className='sec-status';}
-  RD.getElementById('abd-rpt').classList.remove('vis');
-  var rt=RD.getElementById('abd-rtxt');if(rt)rt.value='';
-  clearPatientBar('abd');
-  draftClear();
-}
-function abdCollect(){
-  const lb={liver:'Liver',gb:'Gallbladder & Bile Duct',pan:'Pancreas',spl:'Spleen',kid:'Kidneys',aoth:'Others'};
-  return Object.entries(lb).map(([o,l])=>{
-    let ts=Object.keys(aS[o]).filter(k=>!/^__\w+__/.test(k)).map(function(k){return k.replace(/^__\w+__\d+__/,'');});
-    const tagsOnly=ts.slice();
-    // Simple panel items for this org
-    Object.keys(abdSimpleCfg).forEach(function(sid){
-      var scfg=abdSimpleCfg[sid];
-      if(scfg.org!==o||!abdPlusItems[sid]||!abdPlusItems[sid].length)return;
-      abdPlusItems[sid].forEach(function(item){
-        ts.push('One '+scfg.label+(item.note?' '+item.note.trim():''));
-      });
-    });
-    if(o==='liver'){
-      // Add Lnod/Lmass (simple cfg items already added above)
-      ['Lnod','Lmass'].forEach(function(id){
-        (abdPlusItems[id]||[]).forEach(function(item){
-          var note=item.note?item.note.trim():'';
-          if(id==='Lnod'){var base=(item.echo?item.echo+' nodule':'nodule');ts.push('One '+base+(note?' '+note:''));}
-          else{var base=(item.type||'tumor')+' (suspicious for malignancy)';ts.push('One '+base+(note?' '+note:''));}
-        });
-      });
-    }
-    if(o==='gb'){
-      gbStoneItems.forEach(function(n){
-        var opt=gbStoneOpts.find(function(x){return x.id===n.type;})||gbStoneOpts[0];
-        var baseLabel=n.type==='stone'?'gallbladder stone':'gallbladder sludge';
-        ts.push('One '+(n.note?baseLabel+' '+n.note.trim():opt.def));
-      });
-      gbPolyItems.forEach(function(n){
-        if(!n.type)return;
-        var opt=gbPolyOpts.find(function(x){return x.id===n.type;});
-        if(!opt)return;
-        var finding=n.note?opt.def+' '+n.note.trim():opt.def;
-        // adenomyomatosis: no "One" prefix; others: prefix "One"
-        ts.push(n.type==='adm'?finding:'One '+finding);
-      });
-    }
-    const byside=a=>[...a.filter(v=>/^right/i.test(v)),...a.filter(v=>/^left/i.test(v)),...a.filter(v=>!/^right|^left/i.test(v))];
-    if(o==='kid') ts=byside(ts);
-    const ex=oneLine(RD.getElementById('aot-'+o)?.value);
-    abdParts[o]={tags:o==='kid'?byside(tagsOnly):tagsOnly,free:ex};
-    return `${l}: ${[...ts,...(ex?[ex]:[])].join('; ')||'unremarkable'}`;
-  }).join('\n');
-}
-function abdGenerate(){
-  const b=RD.getElementById('abd-gbtn'),bi=RD.getElementById('abd-bi'),bt=RD.getElementById('abd-bt');
-  const chk=RD.getElementById('abd-ptchk').checked;
-  const n=chk?RD.getElementById('abd-n').value.trim():'',d=chk?RD.getElementById('abd-d').value||'':'',doc=chk?RD.getElementById('abd-doc').value.trim():'';
-  const indication=getIndication('abd');
-  const oe=RD.getElementById('abd-rpt'),te=RD.getElementById('abd-rtxt');
-  oe.classList.add('vis');
-  const text = localAbdReport(n, d, doc, indication, abdCollect());
-  te.value=text;
-  repReveal(oe);
-  bi.textContent='✓';bt.textContent='已更新';
-  setTimeout(function(){bi.textContent='↻';bt.textContent='重新產生報告';},1200);
 }
 
 // THYROID (TI-RADS)
@@ -1801,7 +905,7 @@ function copyRpt(id) {
   if (!el) return;
   var text = (el.tagName === 'TEXTAREA') ? el.value : el.innerText || el.textContent;
   if (!text.trim()) { rdToast('報告沒有內容，沒有複製','warn'); return; }
-  if ((id==='cfs-rtxt' && cfsHold()) || (id==='egd-rtxt' && egdHold())) return;   // 還有必填沒填
+  if ((id==='cfs-rtxt' && cfsHold()) || (id==='egd-rtxt' && egdHold()) || (id==='abd-rtxt' && abdHold())) return;   // 還有必填沒填
   var btn = el.closest('.report-out') ? el.closest('.report-out').querySelector('.btn-copy') : null;
   var ok   = function() { if(btn){btn.textContent='✓ 已複製'; setTimeout(function(){btn.textContent='複製';},1500);} };
   var fail = function() { if(btn){btn.textContent='✗ 失敗'; setTimeout(function(){btn.textContent='複製';},1500);} };
@@ -2056,12 +1160,11 @@ var DRAFT_TTL=12*60*60*1000;   // 超過 12 小時的草稿直接捨棄
 var TOOL_NAMES={abd:'腹部超音波',thy:'甲狀腺超音波',car:'頸動脈超音波',
   egd:'上消化道內視鏡',cfs:'大腸鏡',opd:'門診病歷',cert:'診斷書',cover:'首頁'};
 
-/* 會變動的狀態變數。設定表（aDef、tiF…）不需要存，
+/* 會變動的狀態變數。設定表（tiF…）不需要存，
    它們含有函式，也無法 JSON 序列化。 */
-var DRAFT_OBJ=['abdRecoSel','thyRecoSel','carRecoSel','aS','abdPlusItems',
-  'gbStoneItems','gbPolyItems','tS','tNods','thyCystItems','cS','cPlaques',
-  'certDxSel','certOrderSel','opdSel','egdS','cfsS','outText'];
-var DRAFT_PRIM=['gbCholType','panitisType','fattyGrade','tActiveN','cHasPlaq',
+var DRAFT_OBJ=['thyRecoSel','carRecoSel','tS','tNods','thyCystItems','cS','cPlaques',
+  'certDxSel','certOrderSel','opdSel','abdS','egdS','cfsS','outText'];
+var DRAFT_PRIM=['tActiveN','cHasPlaq',
   'imtAuto','currentTool'];
 
 function draftGet(n){ try{ return eval(n); }catch(e){ return undefined; } }
@@ -2186,7 +1289,7 @@ function draftRestore(){
     layoutSections();
     repFootAll();
     buildCoverShortcuts();
-    comboButtons(); cfsGen=null; cfsBuild(); cfsDraw(); egdGen=null; egdBuild(); egdDraw();
+    comboButtons(); cfsGen=null; cfsBuild(); cfsDraw(); egdGen=null; egdBuild(); egdDraw(); abdGen=null; abdBuild(); abdDraw();
     repInitPreviews();
     draftPending=null;
     draftHideBar();
@@ -2209,7 +1312,7 @@ function draftRestore(){
    不會套到別的片語上。 */
 var COMBO_KEY='ytlin-report-combos-v1';
 var COMBO_VARS={
-  abd:['abdRecoSel','aS','abdPlusItems','gbStoneItems','gbPolyItems','gbCholType','panitisType','fattyGrade'],
+  abd:['abdS'],
   thy:['thyRecoSel','tS','tNods','thyCystItems','tActiveN'],
   car:['carRecoSel','cS','cPlaques','cHasPlaq','imtAuto'],
   egd:['egdS'],
@@ -2302,9 +1405,10 @@ function comboApply(t,c){
     if(typeof window[t+'Clear']==='function') window[t+'Clear']();
     RD.querySelectorAll('.fold:not(.open)').forEach(foldRefresh);
     keep.forEach(function(k){ if(k[0].type==='checkbox') k[0].checked=k[1]; else k[0].value=k[1]; });
-    // 2026-12-30 以前存的胃鏡、大腸鏡組合要轉換
+    // 2026-12-30 以前存的腹超、胃鏡、大腸鏡組合要轉換
     if(t==='cfs'&&!c.v.cfsS) cfsFromOld(c);
     else if(t==='egd'&&!c.v.egdS) egdFromOld(c);
+    else if(t==='abd'&&!c.v.abdS) abdFromOld(c);
     else c.d.forEach(function(d){
       var el=p;
       for(var i=0;el&&i<d.p.length;i++) el=comboKids(el)[d.p[i]];
@@ -2328,6 +1432,7 @@ function comboApply(t,c){
     if(t==='thy'&&tNods.length){ tRenderTabs(); tRenderPanels(); tNodStatus(); }   // 組合存的是當時的面板，依狀態重畫成目前版本
     if(t==='cfs') cfsDraw();
     if(t==='egd') egdDraw();
+    if(t==='abd') abdDraw();
     if(t==='cert'){ certRenderDx(); certRenderOrder(); }
     else if(COMBO_PREVIEW[t]&&typeof window[COMBO_PREVIEW[t]]==='function') window[COMBO_PREVIEW[t]]();
     fitColumns();
@@ -2571,8 +1676,9 @@ Object.keys(REP_OUT).forEach(function(p){ OUT_IDS[p]=[REP_OUT[p]]; });
 var outText={};
 function outVal(id){ var e=RD.getElementById(id); return e?e.value:''; }
 function outNow(t){ return OUT_IDS[t].map(outVal).join('\n'); }
-/* 點圖報告（胃鏡、大腸鏡）共用的提醒接點 */
+/* 點圖報告（腹超、胃鏡、大腸鏡）共用的提醒接點 */
 var SCOPE={
+  abd:{edited:function(){return abdEdited();},fresh:function(){return abdFresh();},blocked:function(){return abdBlocked;},missing:function(){return abdMissing();},stale:function(){return abdStale();},mark:function(){abdMark();},go:function(x){abdGo(x);}},
   egd:{edited:function(){return egdEdited();},fresh:function(){return egdFresh();},blocked:function(){return egdBlocked;},missing:function(){return egdMissing();},stale:function(){return egdStale();},mark:function(){egdMark();},go:function(x){egdGo(x);}},
   cfs:{edited:function(){return cfsEdited();},fresh:function(){return cfsFresh();},blocked:function(){return cfsBlocked;},missing:function(){return cfsMissing();},stale:function(){return cfsStale();},mark:function(){cfsMark();},go:function(x){cfsGo(x);}}
 };

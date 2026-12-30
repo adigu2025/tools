@@ -27,6 +27,8 @@ function probe() {
   const not = (s, x, m) => { if (x instanceof RegExp ? x.test(s) : s.includes(x)) throw new Error((m || '不應該有') + '「' + x + '」，實際：' + s.replace(/\n/g, '⏎').slice(0, 260)); };
   const eq = (a, b, m) => { if (a !== b) throw new Error((m || '') + '應為「' + b + '」，實際「' + a + '」'); };
   const T = (name, fn) => { try { fn(); res.push([1, name]); } catch (e) { res.push([0, name, e.message]); } };
+  // 腹超新版固定先寫肝臟大小、再寫回音；舊版是依點選順序
+  const OLD_ABD = s => s.replace('homogeneous echotexture; enlarged liver', 'enlarged liver; homogeneous echotexture');
   const TOOLS = ['abd', 'thy', 'car', 'egd', 'cfs', 'opd', 'cert'];
   // 換掉實際寫入剪貼簿的那一步，回傳被複製的文字；沒有複製就回傳 null
   const fakeCopy = fn => { const o = _doCopyBase; let got = null; _doCopyBase = (t, ok) => { got = t; ok(); }; try { fn(); } finally { _doCopyBase = o; } return got; };
@@ -160,6 +162,65 @@ function probe() {
   });
 
   // ── 腹超 ──
+  const af = (k, v) => { const e = page('abd').querySelector('[data-ak="' + k + '"][data-av="' + v + '"]'); if (!e) throw new Error('找不到選項 ' + k + '：' + v); e.click(); return e; };
+  const aseg = loc => { const e = page('abd').querySelector('[data-aseg="' + loc + '"]'); if (!e) throw new Error('腹部圖沒有 ' + loc); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+  const ales = (loc, o) => { aseg(loc); Object.keys(o).forEach(k => k === 'cm' || k === 'note' ? type('abd-l' + k, o[k]) : af('l-' + k, o[k])); };
+  const aask = () => repIssues('abd').map(x => x.msg).join('、');
+  T('腹超：一打開就是完整的正常報告，不提醒也能複製', () => {
+    start('abd'); eq(aask(), ''); eq(abdHold(), false);
+    ['1. LIVER: normal size; homogeneous echotexture; no focal lesion.', '2. GALLBLADDER AND BILE DUCT: gallbladder normal; CBD within normal limits.', '3. PANCREAS: pancreas unremarkable.', '5. KIDNEYS: right kidney unremarkable; left kidney unremarkable.', '6. OTHER FINDINGS: no ascites; aorta normal caliber.'].forEach(x => has(rep('abd'), x));
+  });
+  T('腹超：點圖新增病灶，寫出肝段與大小', () => {
+    start('abd'); ales('S6', { cm: '2' }); has(rep('abd'), 'normal size; homogeneous echotexture; One 2cm simple cyst at S6.'); not(rep('abd'), 'no focal lesion'); eq(imp('abd'), 'Hepatic cyst.');
+    ales('S8', { cm: '1' }); has(imp('abd'), 'Hepatic cysts.');
+  });
+  T('腹超：結節與腫塊的結論帶大小與部位，而且放在囊腫、脂肪肝前面', () => {
+    start('abd'); af('echo', 'f2'); ales('S2', { cm: '1' }); ales('S6', { kind: 'nod', echo: 'hypoechoic', cm: '1.5' }); ales('S8', { kind: 'mass', cm: '4' });
+    has(rep('abd'), 'One 1.5cm hypoechoic nodule at S6'); has(rep('abd'), 'One 4cm tumor (suspicious for malignancy) at S8');
+    eq(imp('abd'), 'Liver tumor, 4cm at S8 (suspicious for malignancy). Liver nodule, 1.5cm at S6. Moderate fatty liver. Hepatic cyst.');
+  });
+  T('腹超：多發病灶寫最大的大小，結論用複數', () => {
+    start('abd'); ales('S6', { cm: '2', multi: 'multi', pos: 'both lobes' }); has(rep('abd'), 'Multiple simple cysts in both lobes, up to 2cm'); eq(imp('abd'), 'Hepatic cysts.');
+  });
+  T('腹超：膽囊瘜肉依大小決定結論', () => {
+    [['0.4', 'Gallbladder polyp (0.4cm).'], ['0.5', 'Gallbladder polyp (0.5cm, surveillance recommended).'], ['0.9', 'Gallbladder polyp (0.9cm, surveillance recommended).'], ['1', 'Gallbladder polyp (1cm, surgical consultation recommended).']].forEach(x => {
+      start('abd'); ales('gb', { kind: 'polyp', cm: x[0] }); eq(imp('abd'), x[1]); has(rep('abd'), 'One ' + x[0] + 'cm gallbladder polyp;');
+    });
+    start('abd'); ales('gb', { kind: 'polyp', cm: '0.4' }); ales('gb', { kind: 'polyp', cm: '1.2' }); eq(imp('abd'), 'Gallbladder polyps (largest 1.2cm, surgical consultation recommended).');
+  });
+  T('腹超：結石沒填大小不可自己寫 0.5cm，先擋下複製', () => {
+    start('abd'); aseg('gb'); not(rep('abd'), /\dcm/); has(aask(), '大小'); eq(abdHold(), true); has(page('abd').querySelector('.rep-warn').textContent, '仍要複製');
+    eq(fakeCopy(() => copyRpt('abd-rtxt')), null); has(fakeCopy(() => abdGo('force')) || '', 'gallbladder stone'); type('abd-lcm', '0.8'); eq(abdHold(), false); has(rep('abd'), 'One 0.8cm gallbladder stone with posterior acoustic shadowing');
+  });
+  T('腹超：選異常就取消同段正常，取消後正常回來', () => {
+    start('abd'); af('cbd', 'dil'); not(rep('abd'), 'CBD within normal'); has(rep('abd'), 'gallbladder normal; dilated CBD'); af('cbd', 'dil'); has(rep('abd'), 'CBD within normal limits');
+    af('rk', 'hydro'); has(rep('abd'), 'right hydronephrosis; left kidney unremarkable'); af('rk', 'ok'); has(rep('abd'), 'right kidney unremarkable; left');
+    af('spl', 'acc'); has(rep('abd'), 'spleen normal in size and echotexture; accessory spleen');
+  });
+  T('腹超：膽囊切除後不能再加膽囊病灶，原本的也移除', () => {
+    start('abd'); ales('gb', { cm: '1' }); af('gb', 'chol'); not(rep('abd'), 'stone'); aseg('gb'); eq(abdS.les.length, 0); has(rep('abd'), 'post-cholecystectomy (gallbladder absent); CBD within normal limits');
+  });
+  T('腹超：整段的正常都取消，要提醒而不是自己寫正常', () => {
+    start('abd'); af('pan', 'ok'); not(rep('abd'), 'PANCREAS'); has(aask(), '胰臟'); eq(abdHold(), true); type('aot-pan', 'partly obscured'); eq(abdHold(), false);
+  });
+  T('腹超：建議不會自動寫，重要異常沒選建議只提醒', () => {
+    start('abd'); ales('S6', { kind: 'mass', cm: '3' }); eq(reco('abd'), ''); has(aask(), '建議'); eq(abdHold(), false); af('reco', 'refer'); not(aask(), '建議');
+    af('reco', 'm6'); af('reco', 'm3'); not(reco('abd'), '6 months'); has(reco('abd'), 'in 3 months');
+  });
+  T('腹超：不適用的欄位停用，換器官時清掉不適用的內容', () => {
+    start('abd'); aseg('rk'); eq(page('abd').querySelector('[data-ak="l-kind"][data-av="polyp"]').disabled, true); eq(page('abd').querySelector('[data-ak="l-echo"]').disabled, true);
+    aseg('S6'); af('l-kind', 'nod'); af('l-echo', 'hypoechoic'); af('l-kind', 'cyst'); not(rep('abd'), 'hypoechoic');
+  });
+  T('腹超：換病人全部清空', () => {
+    start('abd'); const clean = rep('abd'); ales('S6', { cm: '2', note: 'septated' }); af('pan', 'ok'); af('reco', 'refer'); type('aot-kid', 'x'); abdClear();
+    eq(rep('abd'), clean); eq(abdS.les.length, 0); eq(Object.keys(abdS.hide).length, 0); eq($('abd-lnote').value, '');
+  });
+  T('腹超：舊組合的細項面板轉成病灶，備註照原字', () => {
+    start('abd'); abdFromOld({ d: [], v: { aS: { liver: { 'normal size': 'ok', __Lnod__: 'warn' }, gb: { 'CBD within normal limits': 'ok' }, pan: {}, spl: {}, kid: { 'left kidney unremarkable': 'ok' }, aoth: {} }, fattyGrade: 'moderate', gbCholType: 'chronic',
+      abdPlusItems: { Lnod: [{ echo: 'hypoechoic', note: '1.2cm at S5' }], Rkcyst: [{ note: '' }] }, gbStoneItems: [{ type: 'sludge', note: '' }], gbPolyItems: [{ type: 'p59', note: '' }], abdRecoSel: ['Repeat abdominal ultrasound in 6 months for follow-up.'] } });
+    abdDraw(); abdAutoPreview(); const s = rep('abd');
+    ['moderate fatty liver', 'One hypoechoic nodule 1.2cm at S5', 'right renal cyst', 'gallbladder sludge', 'gallbladder polyp', 'contracted gallbladder', 'left kidney unremarkable', 'in 6 months'].forEach(x => has(s, x)); not(aask(), 'S5：大小');
+  });
   T('腹超：自由輸入換行後的文字要保留', () => {
     start('abd'); type('aot-liver', 'hepatic lesion A\nhepatic lesion B'); has(rep('abd'), 'hepatic lesion A; hepatic lesion B');
   });
@@ -167,14 +228,14 @@ function probe() {
     ['gb', 'pan', 'spl', 'kid', 'aoth'].forEach(o => { start('abd'); type('aot-' + o, 'xx alpha\nyy beta'); has(rep('abd'), 'xx alpha; yy beta', o + ' 段應該有'); });
   });
   T('腹超：脂肪肝加上自由輸入的異常，兩個都進 IMPRESSION', () => {
-    start('abd'); $('ftag-fatty-btn').click(); $('fatty-moderate').click(); type('aot-liver', 'biloma at S6');
+    start('abd'); af('echo', 'f2'); type('aot-liver', 'biloma at S6');
     has(imp('abd'), 'Moderate fatty liver'); has(imp('abd'), 'Biloma at S6');
   });
   T('腹超：自由輸入用 One 開頭也要進 IMPRESSION', () => {
     ['liver', 'gb', 'pan', 'spl', 'kid'].forEach(o => { start('abd'); type('aot-' + o, 'One 2cm calcified lesion'); has(imp('abd'), 'One 2cm calcified lesion', o + ' 段應該有'); });
   });
   T('腹超：面板病灶不可在 IMPRESSION 重複', () => {
-    start('abd'); $('ftag-lcyst-btn').click(); const s = imp('abd'); has(s, /cyst/i); not(s, /^One |\. One /);
+    start('abd'); aseg('S6'); const s = imp('abd'); has(s, /cyst/i); not(s, /^One |\. One /);
   });
   T('腹超：完全正常時維持原本結論', () => { start('abd'); has(imp('abd'), 'No significant abnormality'); });
 
@@ -403,10 +464,10 @@ function probe() {
   const next = t => { showTool(t); page(t).querySelector('.btn-clr').click(); };
   const wipe = () => { TOOLS.forEach(t => window[t + 'Clear']()); if (typeof undoDrop === 'function') undoDrop(); };
   T('換病人：清空後可以復原，文字、選取與病歷號都回來', () => {
-    wipe(); start('abd'); type('abd-id', '12345'); type('aot-liver', 'One 2cm calcified lesion'); $('ftag-lcyst-btn').click(); const s = rep('abd');
+    wipe(); start('abd'); type('abd-id', '12345'); type('aot-liver', 'One 2cm calcified lesion'); aseg('S6'); const s = rep('abd');
     next('abd'); not(rep('abd'), 'calcified lesion'); has(barText(), '腹部超音波');
     bar().querySelector('.ub-undo').click();
-    eq(rep('abd'), s); eq($('abd-id').value, '12345'); has($('ftag-lcyst-btn').className, 'sel-'); eq(!!bar(), false, '提示列 ');
+    eq(rep('abd'), s); eq($('abd-id').value, '12345'); eq(abdS.les.length, 1); eq(!!bar(), false, '提示列 ');
   });
   T('換病人：甲狀腺結節與計分也能復原', () => {
     wipe(); start('thy'); $('t-hasnod').click(); nodSize(0, '1.2'); nod(0, ['Solid', 'Hypo']); const s = rep('thy');
@@ -532,7 +593,7 @@ function probe() {
   T('提醒：體溫打成 385 要請確認', () => { wipe(); start('opd'); type('opd-temp', '385'); has(shown('opd'), '體溫'); type('opd-temp', '38.5'); eq(shown('opd'), ''); });
   T('提醒：診斷書日期沒填', () => { wipe(); showTool('cert'); type('cert-mo', ''); $('cert-mo').dispatchEvent(new Event('change', { bubbles: true })); has(shown('cert'), '日期'); certClear(); eq(shown('cert'), ''); });
   T('提醒：複製後又改過，再複製一次就消失', () => {
-    wipe(); start('abd'); type('aot-liver', 'One 2cm calcified lesion'); fakeCopy(() => copyRpt('abd-rtxt')); eq(shown('abd'), '');
+    wipe(); start('abd'); af('ind', 'health examination'); type('aot-liver', 'One 2cm calcified lesion'); fakeCopy(() => copyRpt('abd-rtxt')); eq(shown('abd'), '');
     type('aot-liver', 'One 3cm calcified lesion'); has(shown('abd'), '複製後'); fakeCopy(() => copyRpt('abd-rtxt')); eq(shown('abd'), '');
     type('aot-liver', 'x'); next('abd'); not(shown('abd'), '複製後');
   });
@@ -584,7 +645,7 @@ function probe() {
         start(t); comboApply(t, OLD.combos[t][0]);
         const now = [...page(t).querySelectorAll('textarea.rep-content')].map(x => x.value).join('\n@@\n');
         // 大腸鏡退鏡時間的預設值 2026-12-30 由 8 改 9 分鐘；舊組合沒記時間，跟著用新預設
-        const want = t === 'cfs' ? OLD.text[t].replace('withdrawal time 8 min', 'withdrawal time 9 min') : OLD.text[t];
+        const want = t === 'abd' ? OLD_ABD(OLD.text[t]) : t === 'cfs' ? OLD.text[t].replace('withdrawal time 8 min', 'withdrawal time 9 min') : OLD.text[t];
         eq(day(now), day(want), t + ' ');
       });
     } finally { rdToast = o; }
@@ -656,10 +717,10 @@ function clash() {
     return out;
   };
   const hub = fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8'), index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const files = [...new Set([...hub.matchAll(/BASE \+ '([\w/-]+\.js)'/g), ...index.matchAll(/<script src="([\w/-]+\.js)"/g)].map(m => m[1]))].filter(f => !/^drlin\/(app|cfs|egd)\.js$/.test(f));
-  const own = ['app', 'cfs', 'egd'].map(n => names('drlin/' + n + '.js')), mine = new Set(own.flatMap(x => [...x]));
+  const files = [...new Set([...hub.matchAll(/BASE \+ '([\w/-]+\.js)'/g), ...index.matchAll(/<script src="([\w/-]+\.js)"/g)].map(m => m[1]))].filter(f => !/^drlin\/(app|cfs|egd|abd)\.js$/.test(f));
+  const own = ['app', 'cfs', 'egd', 'abd'].map(n => names('drlin/' + n + '.js')), mine = new Set(own.flatMap(x => [...x]));
   const twice = own.flatMap((x, i) => [...x].filter(n => own.some((y, j) => j > i && y.has(n))));
-  if (own.some(x => x.size < 20) || twice.length) return ['drlin 的 app.js、cfs.js、egd.js 抓不到名稱，或互相重複：' + twice.join('、')];
+  if (own.some(x => x.size < 20) || twice.length) return ['drlin 的 app.js、cfs.js、egd.js、abd.js 抓不到名稱，或互相重複：' + twice.join('、')];
   if (files.length < 15 || mine.size < 200) return ['抓不到程式清單（' + files.length + ' 個檔、' + mine.size + ' 個名稱）'];
   return files.flatMap(f => [...names(f)].filter(n => mine.has(n)).map(n => f + ' 的 ' + n));
 }

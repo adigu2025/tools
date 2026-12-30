@@ -705,17 +705,20 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .cfs-note label{font-size:calc(12.5px * var(--fs));color:var(--text-muted)}
 .cfs-note input,.cfs-note textarea{width:100%;box-sizing:border-box;font:inherit;font-size:calc(13px * var(--fs));line-height:1.4;padding:4px 8px;color:var(--text);background:var(--field);border:1px solid var(--border);border-radius:7px;resize:none}
 .cfs-note.in{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;margin-top:4px}
+.abd-h{align-items:center}
+.abd-h .cfs-note.in{flex:1;min-width:0;max-width:calc(230px * var(--fs));margin-top:0;font-weight:400}
 .cfs-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .cfs-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .cfs-more{width:100%;margin-top:6px !important}
 .cfs-top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;height:max(204px,calc(190px * var(--fs)))}
-#cfs-map,#egd-map{min-height:0}
-#cfs-map svg,#egd-map svg{display:block;width:100%;height:100%}
+#cfs-map,#egd-map,#abd-map{min-height:0}
+#cfs-map svg,#egd-map svg,#abd-map svg{display:block;width:100%;height:100%}
 .cfs-seg{cursor:pointer;outline:none}
 .cfs-seg path{fill:none;stroke:var(--gut);stroke-width:52;stroke-linejoin:round}
 .cfs-seg:hover path,.cfs-seg:focus-visible path{stroke:var(--gut-hi)}
 .egd-seg path{fill:var(--gut);stroke:var(--surface);stroke-width:2}
 .egd-seg:hover path,.egd-seg:focus-visible path{fill:var(--gut-hi);stroke:var(--surface)}
+.egd-seg.off{opacity:.38;cursor:default}
 .cfs-names text{font-size:17px;font-weight:600;fill:var(--gut-t);text-anchor:middle;pointer-events:none}
 .cfs-names text.end{text-anchor:end}
 .cfs-pt{cursor:pointer}
@@ -724,13 +727,13 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .cfs-pt.on circle{fill:var(--teal-strong)}
 .cfs-pt.on text{fill:var(--on-accent)}
 .cfs-side{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
-#cfs-list,#egd-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--border);border-radius:7px;background:var(--field)}
+#cfs-list,#egd-list,#abd-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--border);border-radius:7px;background:var(--field)}
 .cfs-li{display:flex;border-bottom:1px solid var(--border)}
 .cfs-li button{font:inherit;font-size:calc(12.5px * var(--fs));line-height:1.35;color:var(--text);background:none;border:none;cursor:pointer;padding:5px 6px}
 .cfs-li button:first-child{flex:1;min-width:0;display:flex;gap:6px;text-align:left}
 .cfs-li.on{background:var(--teal-light)}
 .cfs-del{flex:none;color:var(--text-muted) !important}
-#cfs-ed.off .cfs-row,#egd-ed.off .cfs-row{opacity:.6}
+#cfs-ed.off .cfs-row,#egd-ed.off .cfs-row,#abd-ed.off .cfs-row{opacity:.6}
 .cfs-swap{display:grid}
 .cfs-swap>*{grid-area:1/1;min-width:0}
 .cfs-fo,.cfs-mg,#cfs-ed.ulcer .cfs-pn,#egd-ed.ulcer .cfs-pn,#egd-ed.mal .cfs-pn{visibility:hidden}
@@ -746,7 +749,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 @media (min-width:1440px){.cfs-pn .cfs-row+.cfs-row{grid-template-columns:auto minmax(0,1fr)}}
 @media (min-width:1280px) and (max-height:820px){.cfs-cols{--cfs-h:calc(22px * var(--fs));gap:6px}.cfs-col{gap:6px}.cfs-sec{padding:4px 10px}.cfs-chips{gap:3px 4px}.cfs-h{margin-bottom:1px}.cfs-note.in{margin-top:3px}.cfs-more{margin-top:4px !important}}
 @media (max-width:1279px){.cfs-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cfs-col:nth-child(3){grid-column:1 / -1;grid-row:1}}
-@media (max-width:760px){.cfs-cols{grid-template-columns:minmax(0,1fr)}.cfs-col:nth-child(3){grid-column:auto}.cfs-top{height:auto;grid-template-columns:minmax(0,1fr)}#cfs-map svg,#egd-map svg{height:auto}#cfs-list,#egd-list{height:calc(150px * var(--fs));flex:none}.cfs-notes{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.cfs-cols{grid-template-columns:minmax(0,1fr)}.cfs-col:nth-child(3){grid-column:auto}.cfs-top{height:auto;grid-template-columns:minmax(0,1fr)}#cfs-map svg,#egd-map svg,#abd-map svg{height:auto}#cfs-list,#egd-list,#abd-list{height:calc(150px * var(--fs));flex:none}.cfs-notes{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <nav class="topnav">
@@ -816,247 +819,90 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 
 <div class="page" id="page-abd">
 <div class="tool-layout">
-  <aside class="sidebar">
-    <div class="sb-head"><div class="sb-label">Tool 01</div><div class="sb-title">Abdominal US <span>腹部超音波報告</span></div></div>
-    <nav class="nav-list">
-      <div class="nav-item" onclick="abdScroll('liver')"><span>01</span> Liver <div class="ndot ok" id="and-liver"></div></div>
-      <div class="nav-item" onclick="abdScroll('gb')"><span>02</span> Gallbladder &amp; Bile Duct <div class="ndot ok" id="and-gb"></div></div>
-      <div class="nav-item" onclick="abdScroll('pan')"><span>03</span> Pancreas <div class="ndot ok" id="and-pan"></div></div>
-      <div class="nav-item" onclick="abdScroll('spl')"><span>04</span> Spleen <div class="ndot ok" id="and-spl"></div></div>
-      <div class="nav-item" onclick="abdScroll('kid')"><span>05</span> Kidneys <div class="ndot ok" id="and-kid"></div></div>
-      <div class="nav-item" onclick="abdScroll('aoth')"><span>06</span> Others <div class="ndot ok" id="and-aoth"></div></div>
-    </nav>
-    <div class="sb-foot">
-      <button class="btn-gen" id="abd-gbtn" onclick="abdGenerate()"><span id="abd-bi">↻</span><span id="abd-bt">重新產生報告</span></button>
-      <button class="btn-clr" onclick="abdClear()">✕ 下一位病人</button>
-      <div class="sb-keys"><kbd>Ctrl</kbd>＋<kbd>Enter</kbd> 複製報告<br><kbd>Alt</kbd>＋<kbd>1</kbd>～<kbd>7</kbd> 切換工具<br><kbd>Esc</kbd> 返回上一層</div>
-    </div>
-  </aside>
-  <main class="main-content">
-    <div class="pt-bar unchecked" id="abd-ptbar">
-      <div class="pt-field"><label for="abd-n">Patient Name</label><input type="text" id="abd-n"></div>
-      <div class="pt-field"><label for="abd-id">Chart No.</label><input type="text" id="abd-id"></div>
-      <div class="pt-field"><label for="abd-d">Exam Date</label><input type="date" id="abd-d"></div>
-      <div class="pt-field"><label for="abd-doc">Physician</label><input type="text" id="abd-doc" value="林彥廷"></div>
-      <div class="pt-bar-check"><input type="checkbox" id="abd-ptchk" onchange="ptBarToggle('abd')"><label for="abd-ptchk">帶入<br>報告</label></div>
-    </div>
-    <div class="ind-bar" id="ind-bar-abd">
-      <div class="fl">Indication（可複選）</div>
-      <div class="ind-tags">
-        <span class="ind-tag" data-val="health examination" onclick="indTag(this)">Health exam 健檢</span>
-        <span class="ind-tag" data-val="refractory epigastric pain" onclick="indTag(this)">Epigastric pain 上腹痛</span>
-        <span class="ind-tag" data-val="chronic hepatitis follow up" onclick="indTag(this)">Hepatitis F/U</span>
-        <span class="ind-tag" data-val="abnormal liver enzymes" onclick="indTag(this)">Abnormal LFT</span>
-        <span class="ind-tag" data-val="liver cirrhosis follow-up" onclick="indTag(this)">Cirrhosis F/U</span>
-        <span class="ind-tag" data-val="gallstone evaluation" onclick="indTag(this)">Gallstone eval</span>
-        <span class="ind-tag" data-val="jaundice workup" onclick="indTag(this)">Jaundice workup</span>
-        <span class="ind-tag" data-val="abdominal mass" onclick="indTag(this)">Abdominal mass</span>
-        <span class="ind-tag" data-val="tumor marker elevation" onclick="indTag(this)">Tumor marker ↑</span>
-      </div>
-      <input class="ind-free" type="text" id="ind-free-abd" oninput="abdAutoPreview()">
-    </div>
-    <!-- LIVER -->
-    <div class="section open" id="asec-liver">
-      <div class="sec-head" onclick="tSec('asec-liver')"><span class="sec-num">01</span><span class="sec-title">Liver <span class="sec-sub">肝臟</span></span><span class="sec-status normal" id="ast-liver">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="subsect"><div class="fl">Size &amp; Echotexture</div><div class="fg">
-          <span class="ftag sel-ok" data-val="normal size" data-lvl="ok" data-group="liver-size" onclick="tagEx(this,'liver','liver-size')">Normal size</span>
-          <span class="ftag" data-val="enlarged liver" data-lvl="warn" data-group="liver-size" onclick="tagEx(this,'liver','liver-size')">Enlarged</span>
-          <span class="ftag" data-val="small liver" data-lvl="warn" data-group="liver-size" onclick="tagEx(this,'liver','liver-size')">Small</span>
-          <span class="ftag sel-ok" id="ftag-homo-btn" data-val="homogeneous echotexture" data-lvl="ok" onclick="aTagEchoNormal(this)">Homogeneous echo</span>
-          <span class="ftag" data-val="heterogeneous echotexture compatible with parenchymal liver disease" data-lvl="warn" onclick="aTagEchoAbnormal(this)">Heterogeneous</span>
-          <span class="ftag" id="ftag-fatty-btn" data-val="" data-lvl="warn" onclick="toggleFattyPanel()">Fatty liver</span>
-          <div class="sub-panel warn" id="fatty-panel" style="display:none">
-            <div class="panel-title">Grade</div>
-            <div class="chips6">
-              <span class="ftag" id="fatty-mild" data-fgrade="mild" onclick="selectFatty(this)">Mild</span>
-              <span class="ftag" id="fatty-moderate" data-fgrade="moderate" onclick="selectFatty(this)">Moderate</span>
-              <span class="ftag" id="fatty-severe" data-fgrade="severe" onclick="selectFatty(this)">Severe</span>
-            </div>
-          </div>
-          <span class="ftag" data-val="cirrhotic change with heterogeneous echotexture and irregular surface" data-lvl="danger" onclick="aTagEchoAbnormal(this)">Cirrhotic change</span>
-          <span class="ftag" data-val="polycystic liver disease (PLD)" data-lvl="warn" onclick="aTagEchoAbnormal(this)">PLD</span>
-        </div></div>
-        <div class="subsect"><div class="fl">Lesions</div><div class="fg">
-          <span class="ftag sel-ok" id="ftag-nfl-btn" data-val="no focal lesion" data-lvl="ok" onclick="aTagNoFL(this)">No focal lesion</span>
-
-          <span class="ftag" id="ftag-lcyst-btn" data-val="" data-lvl="ok" onclick="toggleAbdSimplePanel('Lcyst')">Cyst</span>
-          <div data-panel="Lcyst"></div>
-
-          <span class="ftag" id="ftag-lhem-btn" data-val="" data-lvl="ok" onclick="toggleAbdSimplePanel('Lhem')">Hemangioma</span>
-          <div data-panel="Lhem"></div>
-
-          <span class="ftag" id="ftag-lnod-btn" data-val="" data-lvl="warn" onclick="toggleAbdNodulePanel()">Nodule</span>
-          <div class="sub-panel warn" id="Lnod-panel" style="display:none">
-            <div id="Lnod-list"></div>
-            <button class="mini-btn" onclick="abdPlusAdd('Lnod')">+ Add lesion</button>
-          </div>
-
-          <span class="ftag" id="ftag-lmass-btn" data-val="" data-lvl="danger" onclick="toggleAbdMassPanel()">Tumor / Mass</span>
-          <div class="sub-panel danger" id="Lmass-panel" style="display:none">
-            <div id="Lmass-list"></div>
-            <button class="mini-btn" onclick="abdPlusAdd('Lmass')">+ Add lesion</button>
-          </div>
-
-          <span class="ftag" id="ftag-lcalc-btn" data-val="" data-lvl="warn" onclick="toggleAbdSimplePanel('Lcalc')">Calcification</span>
-          <div data-panel="Lcalc"></div>
-
-          <span class="ftag" id="ftag-lpvt-btn" data-val="" data-lvl="danger" onclick="toggleAbdSimplePanel('Lpvt')">PV thrombosis</span>
-          <div data-panel="Lpvt"></div>
-
-        </div></div>
-        <div class="ot-field"><label for="aot-liver">Other findings</label><textarea id="aot-liver" oninput="abdAutoPreview()"></textarea></div>
-      </div>
-    </div>
-    <!-- GALLBLADDER -->
-    <div class="section open" id="asec-gb">
-      <div class="sec-head" onclick="tSec('asec-gb')"><span class="sec-num">02</span><span class="sec-title">Gallbladder &amp; Bile Duct <span class="sec-sub">膽囊與膽管</span></span><span class="sec-status normal" id="ast-gb">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="subsect"><div class="fl">Gallbladder</div><div class="fg">
-          <span class="ftag sel-ok" data-val="gallbladder normal" data-lvl="ok" onclick="tagNormal(this,'gb','gallbladder normal','^(gallbladder|post-cholecystectomy|contracted|features|thickened|chronic|acute|suspicious)')">Normal</span>
-          <span class="ftag" data-val="post-cholecystectomy (gallbladder absent)" data-lvl="ok" onclick="aTagPostChole(this)">Post-cholecystectomy</span>
-          <span class="ftag" data-val="contracted gallbladder" data-lvl="warn" onclick="tagMutex(this,'gb','gallbladder normal')">Contracted</span>
-
-          <span class="ftag" id="ftag-gbstone-btn" data-val="" data-lvl="warn" onclick="toggleGbStonePanel()">Stone</span>
-          <div class="sub-panel warn" id="gbstone-panel" style="display:none">
-            <div id="gbstone-list"></div>
-            <button class="mini-btn" onclick="gbStoneAdd()">+ Add lesion</button>
-          </div>
-
-          <span class="ftag" id="ftag-gbpoly-btn" data-val="" data-lvl="warn" onclick="toggleGbPolyPanel()">Polypoid lesion</span>
-          <div class="sub-panel warn" id="gbpoly-panel" style="display:none">
-            <div id="gbpoly-list"></div>
-            <button class="mini-btn" onclick="gbPolyAdd()">+ Add lesion</button>
-          </div>
-
-          <span class="ftag" id="ftag-gbchol-btn" data-val="" data-lvl="warn" onclick="toggleGbCholPanel()">Cholecystitis</span>
-          <div class="sub-panel warn" id="gbchol-panel" style="display:none">
-            <div class="panel-title">Select type:</div>
-            <div class="chips6">
-              <span class="ftag" id="gbchol-acute"   onclick="selectGbChol('acute')">Acute cholecystitis</span>
-              <span class="ftag" id="gbchol-chronic"  onclick="selectGbChol('chronic')">Chronic cholecystitis</span>
-            </div>
-          </div>
-        </div></div>
-        <div class="subsect"><div class="fl">Bile Duct (CBD)</div><div class="fg">
-          <span class="ftag sel-ok" data-val="CBD within normal limits" data-lvl="ok" onclick="tagNormal(this,'gb','CBD within normal limits','^(CBD|mildly dilated|dilated CBD|intrahepatic|choledocholith)')">CBD normal</span>
-          <span class="ftag" data-val="dilated CBD (obstructive etiology suspected)" data-lvl="danger" onclick="tagMutex(this,'gb','CBD within normal limits')">CBD dilated</span>
-          <span class="ftag" data-val="intrahepatic bile duct dilatation" data-lvl="danger" onclick="tagMutex(this,'gb','CBD within normal limits')">IHBD dilatation</span>
-          <span class="ftag" data-val="choledocholithiasis" data-lvl="danger" onclick="tagMutex(this,'gb','CBD within normal limits')">Choledocholithiasis</span>
-        </div></div>
-        <div class="ot-field"><label for="aot-gb">Other findings</label><textarea id="aot-gb" oninput="abdAutoPreview()"></textarea></div>
-      </div>
-    </div>
-    <!-- PANCREAS -->
-    <div class="section open" id="asec-pan">
-      <div class="sec-head" onclick="tSec('asec-pan')"><span class="sec-num">03</span><span class="sec-title">Pancreas <span class="sec-sub">胰臟</span></span><span class="sec-status normal" id="ast-pan">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag sel-ok" data-val="pancreas unremarkable" data-lvl="ok" onclick="aTagPanNormal(this)">Unremarkable</span>
-          <span class="ftag" data-val="pancreas not well visualized due to bowel gas" data-lvl="warn" onclick="tagMutex(this,'pan','pancreas unremarkable')">Not well visualized</span>
-          <span class="ftag" data-val="fatty infiltration of pancreas" data-lvl="warn" onclick="tagMutex(this,'pan','pancreas unremarkable')">Fatty infiltration</span>
-          <span class="ftag" data-val="main pancreatic duct dilatation (>3mm), nature?" data-lvl="danger" onclick="tagMutex(this,'pan','pancreas unremarkable')">MPD dilatation</span>
-          <span class="ftag" id="ftag-pancyst-btn" data-val="" data-lvl="warn" onclick="toggleAbdSimplePanel('Pancyst')">Cystic lesion</span>
-          <div data-panel="Pancyst"></div>
-          <span class="ftag" id="ftag-panmass-btn" data-val="" data-lvl="danger" onclick="toggleAbdSimplePanel('Panmass')">Solid mass</span>
-          <div data-panel="Panmass"></div>
-
-          <span class="ftag" id="ftag-panitis-btn" data-val="" data-lvl="warn" onclick="togglePanitisPanel()">Pancreatitis</span>
-          <div class="sub-panel warn" id="panitis-panel" style="display:none">
-            <div class="panel-title">Select type:</div>
-            <div class="chips6">
-              <span class="ftag" id="panitis-acute"   onclick="selectPanitis('acute')">Acute pancreatitis</span>
-              <span class="ftag" id="panitis-chronic" onclick="selectPanitis('chronic')">Chronic pancreatitis</span>
-            </div>
-          </div>
-        </div>
-        <div class="ot-field"><label for="aot-pan">Other findings</label><textarea id="aot-pan" oninput="abdAutoPreview()"></textarea></div>
-      </div>
-    </div>
-    <!-- SPLEEN -->
-    <div class="section open" id="asec-spl">
-      <div class="sec-head" onclick="tSec('asec-spl')"><span class="sec-num">04</span><span class="sec-title">Spleen <span class="sec-sub">脾臟</span></span><span class="sec-status normal" id="ast-spl">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag sel-ok" data-val="spleen normal in size and echotexture" data-lvl="ok" onclick="tagNormal(this,'spl','spleen normal in size and echotexture')">Normal</span>
-          <span class="ftag" data-val="splenomegaly" data-lvl="warn" onclick="tagMutex(this,'spl','spleen normal in size and echotexture')">Splenomegaly</span>
-          <span class="ftag" data-val="accessory spleen" data-lvl="ok" onclick="tagMutex(this,'spl','spleen normal in size and echotexture')">Accessory spleen</span>
-          <span class="ftag" id="ftag-splcyst-btn" data-val="" data-lvl="ok" onclick="toggleAbdSimplePanel('Splcyst')">Splenic cyst</span>
-          <div data-panel="Splcyst"></div>
-          <span class="ftag" id="ftag-splcalc-btn" data-val="" data-lvl="ok" onclick="toggleAbdSimplePanel('Splcalc')">Calcification</span>
-          <div data-panel="Splcalc"></div>
-          <span class="ftag" data-val="splenic infarction" data-lvl="danger" onclick="tagMutex(this,'spl','spleen normal in size and echotexture')">Infarction</span>
-        </div>
-        <div class="ot-field"><label for="aot-spl">Other findings</label><textarea id="aot-spl" oninput="abdAutoPreview()"></textarea></div>
-      </div>
-    </div>
-    <!-- KIDNEYS -->
-    <div class="section open" id="asec-kid">
-      <div class="sec-head" onclick="tSec('asec-kid')"><span class="sec-num">05</span><span class="sec-title">Kidneys <span class="sec-sub">腎臟</span></span><span class="sec-status normal" id="ast-kid">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="col-label">Right Kidney</div>
-        <div class="fg" style="margin-bottom:10px">
-          <span class="ftag sel-ok" data-val="right kidney unremarkable" data-lvl="ok" onclick="tagNormal(this,'kid','right kidney unremarkable','^right')">Unremarkable</span>
-          <span class="ftag" id="ftag-rkcyst-btn" data-val="" data-lvl="ok" onclick="toggleAbdSimplePanel('Rkcyst')">Renal cyst</span>
-          <div data-panel="Rkcyst"></div>
-          <span class="ftag" id="ftag-rkstone-btn" data-val="" data-lvl="warn" onclick="toggleAbdSimplePanel('Rkstone')">Renal stone</span>
-          <div data-panel="Rkstone"></div>
-          <span class="ftag" data-val="right hydronephrosis" data-lvl="warn" onclick="tagMutex(this,'kid','right kidney unremarkable')">Hydronephrosis</span>
-          <span class="ftag" id="ftag-rkmass-btn" data-val="" data-lvl="danger" onclick="toggleAbdSimplePanel('Rkmass')">Renal mass</span>
-          <div data-panel="Rkmass"></div>
-          <span class="ftag" data-val="right kidney small (chronic renal disease)" data-lvl="warn" onclick="tagMutex(this,'kid','right kidney unremarkable')">Small kidney</span>
-        </div>
-        <div class="col-label">Left Kidney</div>
-        <div class="fg">
-          <span class="ftag sel-ok" data-val="left kidney unremarkable" data-lvl="ok" onclick="tagNormal(this,'kid','left kidney unremarkable','^left')">Unremarkable</span>
-          <span class="ftag" id="ftag-lkcyst-btn" data-val="" data-lvl="ok" onclick="toggleAbdSimplePanel('Lkcyst')">Renal cyst</span>
-          <div data-panel="Lkcyst"></div>
-          <span class="ftag" id="ftag-lkstone-btn" data-val="" data-lvl="warn" onclick="toggleAbdSimplePanel('Lkstone')">Renal stone</span>
-          <div data-panel="Lkstone"></div>
-          <span class="ftag" data-val="left hydronephrosis" data-lvl="warn" onclick="tagMutex(this,'kid','left kidney unremarkable')">Hydronephrosis</span>
-          <span class="ftag" id="ftag-lkmass-btn" data-val="" data-lvl="danger" onclick="toggleAbdSimplePanel('Lkmass')">Renal mass</span>
-          <div data-panel="Lkmass"></div>
-          <span class="ftag" data-val="left kidney small (chronic renal disease)" data-lvl="warn" onclick="tagMutex(this,'kid','left kidney unremarkable')">Small kidney</span>
-        </div>
-        <div class="ot-field" style="margin-top:10px"><label for="aot-kid">Other findings</label><textarea id="aot-kid" oninput="abdAutoPreview()"></textarea></div>
-      </div>
-    </div>
-    <!-- OTHERS -->
-    <div class="section open" id="asec-aoth">
-      <div class="sec-head" onclick="tSec('asec-aoth')"><span class="sec-num">06</span><span class="sec-title">Others <span class="sec-sub">其他發現</span></span><span class="sec-status normal" id="ast-aoth">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag sel-ok" data-val="no ascites" data-lvl="ok" data-group="ascites" onclick="tagEx(this,'aoth','ascites')">No ascites</span>
-          <span class="ftag" data-val="small amount of ascites" data-lvl="warn" data-group="ascites" onclick="tagEx(this,'aoth','ascites')">Small ascites</span>
-          <span class="ftag" data-val="moderate to large ascites" data-lvl="danger" data-group="ascites" onclick="tagEx(this,'aoth','ascites')">Moderate/large ascites</span>
-          <span class="ftag sel-ok" data-val="aorta normal caliber" data-lvl="ok" onclick="tag(this,'aoth')">Aorta normal</span>
-          <span class="ftag" data-val="abdominal aortic aneurysm" data-lvl="danger" onclick="tag(this,'aoth')">AAA</span>
-          <span class="ftag" data-val="retroperitoneal lymphadenopathy" data-lvl="danger" onclick="tag(this,'aoth')">Lymphadenopathy</span>
-          <span class="ftag" data-val="limited study due to overlying bowel gas" data-lvl="warn" onclick="tag(this,'aoth')">Limited (gas)</span>
-          <span class="ftag" data-val="limited study due to body habitus" data-lvl="warn" onclick="tag(this,'aoth')">Limited (habitus)</span>
-        </div>
-        <div class="ot-field"><label for="aot-aoth">Other findings</label><textarea id="aot-aoth" oninput="abdAutoPreview()"></textarea></div>
-      </div>
-    </div>
-    <!-- RECOMMENDATION -->
-    <div class="section open" id="asec-areco">
-      <div class="sec-head" onclick="tSec('asec-areco')"><span class="sec-num">07</span><span class="sec-title">Recommendation <span class="sec-sub">建議</span></span><span class="sec-status" id="ast-areco">—</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag" data-val="Routine follow-up as clinically indicated." data-lvl="ok" data-group="abd-fu" onclick="abdRecoTagEx(this,'abd-fu')">Routine F/U</span>
-          <span class="ftag" data-val="Repeat abdominal ultrasound in 6 months for follow-up." data-lvl="ok" data-group="abd-fu" onclick="abdRecoTagEx(this,'abd-fu')">Repeat US 6 months</span>
-          <span class="ftag" data-val="Repeat abdominal ultrasound in 3 months for follow-up." data-lvl="warn" data-group="abd-fu" onclick="abdRecoTagEx(this,'abd-fu')">Repeat US 3 months</span>
-          <span class="ftag" data-val="Lifestyle modification recommended for fatty liver management (diet, exercise, weight control)." data-lvl="ok" onclick="abdRecoTag(this)">Fatty liver management</span>
-          <span class="ftag" data-val="Clinical correlation for metabolic dysfunction-associated steatotic liver disease (MASLD) and fibrosis risk assessment (e.g., FIB-4) are suggested." data-lvl="ok" onclick="abdRecoTag(this)">MASLD + FIB-4</span>
-          <span class="ftag" data-val="Regular hepatitis B/C surveillance with liver ultrasound and AFP every 6 months recommended." data-lvl="warn" onclick="abdRecoTag(this)">Hepatitis B/C surveillance</span>
-          <span class="ftag" data-val="Liver cirrhosis surveillance: repeat ultrasound and AFP in 6 months." data-lvl="warn" onclick="abdRecoTag(this)">Cirrhosis surveillance</span>
-          <span class="ftag" data-val="Transfer to hospital for further evaluation and management." data-lvl="danger" onclick="abdRecoTag(this)">Transfer to hospital</span>
-        </div>
-        <div class="ot-field"><label for="aot-areco">Free text</label><textarea id="aot-areco" oninput="abdAutoPreview()" rows="2"></textarea></div>
-      </div>
-    </div>
-    <div class="report-out" id="abd-rpt"><div class="rep-head"><span class="rep-title">ABDOMINAL ULTRASOUND REPORT</span><div class="rep-actions"><button class="btn-copy" onclick="copyRpt('abd-rtxt')" title="Ctrl＋Enter">複製</button><button class="btn-copy ghost" onclick="printRpt('abd-rtxt')">列印</button></div></div><div class="rep-edited"><span>報告已手動修改，點片語不會覆蓋你改的字。</span><button onclick="repRegen('abd')">改回片語版本</button></div><textarea class="rep-content" id="abd-rtxt" spellcheck="false"></textarea></div>
-  </main>
+<aside class="sidebar">
+<div class="sb-head"><div class="sb-label">Tool 01</div><div class="sb-title">Abdominal US <span>腹部超音波報告</span></div></div>
+<div class="nav-list">
+<div class="nav-item" onclick="abdScroll('liver')"><span>01</span> Liver <div class="ndot ok" id="and-liver"></div></div>
+<div class="nav-item" onclick="abdScroll('gb')"><span>02</span> Gallbladder &amp; Bile Duct <div class="ndot ok" id="and-gb"></div></div>
+<div class="nav-item" onclick="abdScroll('pan')"><span>03</span> Pancreas <div class="ndot ok" id="and-pan"></div></div>
+<div class="nav-item" onclick="abdScroll('spl')"><span>04</span> Spleen <div class="ndot ok" id="and-spl"></div></div>
+<div class="nav-item" onclick="abdScroll('kid')"><span>05</span> Kidneys <div class="ndot ok" id="and-kid"></div></div>
+<div class="nav-item" onclick="abdScroll('aoth')"><span>06</span> Others <div class="ndot ok" id="and-aoth"></div></div>
+<div class="nav-item" onclick="abdScroll('areco')"><span>07</span> Recommendation <div class="ndot ok" id="and-areco"></div></div>
+</div>
+<div class="sb-foot"><button class="btn-gen" id="abd-gbtn" onclick="abdGenerate()"><span id="abd-bi">↻</span><span id="abd-bt">重新產生報告</span></button><button class="btn-clr" onclick="abdClear()">✕ 下一位病人</button><div class="sb-keys"><kbd>Ctrl</kbd>＋<kbd>Enter</kbd> 複製報告<br><kbd>Alt</kbd>＋<kbd>1</kbd>～<kbd>7</kbd> 切換工具<br><kbd>Esc</kbd> 返回上一層</div></div>
+</aside>
+<main class="main-content">
+<div class="pt-bar unchecked" id="abd-ptbar">
+<div class="pt-field"><label for="abd-n">Patient Name</label><input type="text" id="abd-n"></div>
+<div class="pt-field"><label for="abd-id">Chart No.</label><input type="text" id="abd-id"></div>
+<div class="pt-field"><label for="abd-d">Exam Date</label><input type="date" id="abd-d"></div>
+<div class="pt-field"><label for="abd-doc">Physician</label><input type="text" id="abd-doc" value="林彥廷"></div>
+<div class="pt-bar-check"><input type="checkbox" id="abd-ptchk" onchange="ptBarToggle('abd')"><label for="abd-ptchk">帶入<br>報告</label></div>
+</div>
+<div class="sec-flow cfs-flow"><div class="cfs-cols">
+<div class="cfs-col">
+<div class="section open cfs-sec" id="asec-ind"><div class="cfs-h abd-h"><span>適應症</span><div class="cfs-note in"><label for="ind-free-abd">其他</label><textarea id="ind-free-abd" rows="1" oninput="abdAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-chips" data-ag="ind"></div>
+</div>
+</div>
+<div class="section open cfs-sec" id="asec-liver"><div class="cfs-h abd-h"><span>肝臟</span><div class="cfs-note in"><label for="aot-liver">其他</label><textarea id="aot-liver" rows="1" oninput="abdAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-row"><span class="cfs-lb">大小</span><div class="cfs-chips" data-ag="size"></div></div>
+<div class="cfs-row"><span class="cfs-lb">回音</span><div class="cfs-chips" data-ag="echo"></div></div>
+<div class="cfs-row"><span class="cfs-lb">病灶</span><div class="cfs-chips" data-ag="foc"></div></div>
+</div>
+</div>
+<div class="section open cfs-sec" id="asec-areco"><div class="cfs-h abd-h"><span>建議 <span class="cfs-st" id="ast-areco"></span></span><div class="cfs-note in"><label for="aot-areco">其他</label><textarea id="aot-areco" rows="1" oninput="abdAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-chips" data-ag="reco"></div>
+</div>
+</div>
+</div>
+<div class="cfs-col">
+<div class="section open cfs-sec" id="asec-gb"><div class="cfs-h abd-h"><span>膽囊與膽管</span><div class="cfs-note in"><label for="aot-gb">其他</label><textarea id="aot-gb" rows="1" oninput="abdAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-chips" data-ag="gb"></div>
+<div class="cfs-row"><span class="cfs-lb">膽管</span><div class="cfs-chips" data-ag="cbd"></div></div>
+</div>
+</div>
+<div class="section open cfs-sec" id="asec-pan"><div class="cfs-h abd-h"><span>胰臟</span><div class="cfs-note in"><label for="aot-pan">其他</label><textarea id="aot-pan" rows="1" oninput="abdAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-chips" data-ag="pan"></div>
+</div>
+</div>
+<div class="section open cfs-sec" id="asec-spl"><div class="cfs-h abd-h"><span>脾臟</span><div class="cfs-note in"><label for="aot-spl">其他</label><textarea id="aot-spl" rows="1" oninput="abdAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-chips" data-ag="spl"></div>
+</div>
+</div>
+<div class="section open cfs-sec" id="asec-kid"><div class="cfs-h abd-h"><span>腎臟</span><div class="cfs-note in"><label for="aot-kid">其他</label><textarea id="aot-kid" rows="1" oninput="abdAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-row"><span class="cfs-lb">右腎</span><div class="cfs-chips" data-ag="rk"></div></div>
+<div class="cfs-row"><span class="cfs-lb">左腎</span><div class="cfs-chips" data-ag="lk"></div></div>
+</div>
+</div>
+</div>
+<div class="cfs-col">
+<div class="section open cfs-sec"><div class="cfs-live cfs-top"><div id="abd-map"></div><div class="cfs-side"><div id="abd-list"></div></div></div></div>
+<div class="section open cfs-sec"><div class="cfs-live" id="abd-ed"><div class="cfs-h" id="abd-ed-t"></div>
+<div class="cfs-row"><span class="cfs-lb">種類</span><div class="cfs-chips" data-ag="l-kind"></div></div>
+<div class="cfs-row"><span class="cfs-lb">大小</span><div class="cfs-chips"><div class="cfs-chips in" data-ag="l-cm"></div><span class="cfs-num"><label for="abd-lcm">自填</label><input type="text" inputmode="decimal" autocomplete="off" id="abd-lcm"><span>cm</span></span></div></div>
+<div class="cfs-row"><span class="cfs-lb">數量</span><div class="cfs-chips" data-ag="l-multi"></div></div>
+<div class="cfs-row"><span class="cfs-lb">回音</span><div class="cfs-chips" data-ag="l-echo"></div></div>
+<div class="cfs-row"><span class="cfs-lb">位置</span><div class="cfs-chips" data-ag="l-pos"></div></div>
+<div class="cfs-note in"><label for="abd-lnote">備註</label><input type="text" autocomplete="off" id="abd-lnote"></div>
+</div></div>
+<div class="section open cfs-sec" id="asec-aoth"><div class="cfs-h abd-h"><span>其他發現</span><div class="cfs-note in"><label for="aot-aoth">其他</label><textarea id="aot-aoth" rows="1" oninput="abdAutoPreview()"></textarea></div></div>
+<div class="cfs-live">
+<div class="cfs-chips"><div class="cfs-chips in" data-ag="asc"></div><div class="cfs-chips in" data-ag="aor"></div><div class="cfs-chips in" data-ag="oth"></div></div>
+</div>
+</div>
+</div>
+</div></div>
+<div class="report-out vis" id="abd-rpt"><div class="rep-head"><span class="rep-title">ABDOMINAL ULTRASOUND REPORT</span><div class="rep-actions"><button class="btn-copy" onclick="copyRpt('abd-rtxt')" title="Ctrl＋Enter">複製</button><button class="btn-copy ghost" onclick="printRpt('abd-rtxt')">列印</button></div></div><div class="rep-edited"><span>報告已手動修改，點片語不會覆蓋你改的字。</span><button onclick="repRegen('abd')">改回片語版本</button></div><textarea class="rep-content" id="abd-rtxt" spellcheck="false"></textarea></div>
+</main>
 </div>
 </div>
 
