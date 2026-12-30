@@ -683,6 +683,68 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .row4{display:flex;align-items:center;gap:4px}
 .row6{display:flex;align-items:center;gap:6px}
 .fs12{font-size:12px}.lh2{line-height:2}.lh18{line-height:1.8}.fw5{font-weight:500}.mb3{margin-bottom:3px}.mb4{margin-bottom:4px}.mb5{margin-bottom:5px}.mb6{margin-bottom:6px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}.mt4{margin-top:4px}.mt5{margin-top:5px}.mt6{margin-top:6px}.mt8{margin-top:8px}.mx2{margin:0 2px}.mx3{margin:0 3px}.mx4{margin:0 4px}.w32{width:32px}.w36{width:36px}.w44{width:44px}.w100{width:100px}.w120{width:120px}.w140{width:140px}.ml8{margin-left:8px}.c-danger{color:var(--danger)}.c-muted{color:var(--text-muted)}
+/* ── 大腸鏡：點大腸圖（cfs.js） ── */
+:host{--gut:#E3D3C8;--gut-hi:#D3B8A8;--gut-t:#152831}
+:host([data-theme="dark"]){--gut:#4A3F39;--gut-hi:#66544A;--gut-t:#e8eeeb}
+.cfs-cols{--cfs-h:calc(25px * var(--fs));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);gap:8px;align-items:start}
+.cfs-col{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.cfs-sec{margin:0;padding:6px 10px;overflow:visible}
+.cfs-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:calc(13.5px * var(--fs));font-weight:600;color:var(--navy);line-height:1.4;min-height:calc(19px * var(--fs));margin-bottom:3px;white-space:nowrap}
+.cfs-st{font-weight:500;color:var(--text-muted)}
+.cfs-row{display:grid;grid-template-columns:calc(44px * var(--fs)) minmax(0,1fr);gap:6px;align-items:start;padding:1.5px 0;border-radius:6px}
+.cfs-row.w{grid-template-columns:calc(68px * var(--fs)) minmax(0,1fr)}
+.cfs-lb{font-size:calc(12.5px * var(--fs));color:var(--text-muted);line-height:var(--cfs-h);white-space:nowrap}
+.cfs-chips{display:flex;flex-wrap:wrap;gap:4px;border-radius:6px}
+.cfs-chips.in{display:contents}
+.cfs-sec .ftag{height:var(--cfs-h);padding:0 calc(6.5px * var(--fs));font:inherit;font-size:calc(13px * var(--fs));line-height:1;border-radius:7px;white-space:nowrap;color:var(--text);background:var(--field);margin:0}
+.cfs-sec .ftag.sel-ok{background:var(--teal-strong);border-color:var(--teal-strong);color:var(--on-accent);box-shadow:none}
+.cfs-sec .ftag:disabled{opacity:.38;cursor:default}
+.cfs-num{display:inline-flex;align-items:center;gap:4px;font-size:calc(12.5px * var(--fs));color:var(--text-muted);white-space:nowrap}
+.cfs-num input{width:calc(34px * var(--fs));height:var(--cfs-h);padding:0 4px;text-align:center;font:inherit;font-size:calc(13px * var(--fs));color:var(--text);background:var(--field);border:1px solid var(--border);border-radius:7px}
+.cfs-note{display:grid;gap:2px;margin-top:6px}
+.cfs-note label{font-size:calc(12.5px * var(--fs));color:var(--text-muted)}
+.cfs-note input,.cfs-note textarea{width:100%;box-sizing:border-box;font:inherit;font-size:calc(13px * var(--fs));line-height:1.4;padding:4px 8px;color:var(--text);background:var(--field);border:1px solid var(--border);border-radius:7px;resize:none}
+.cfs-note.in{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;margin-top:4px}
+.cfs-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cfs-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.cfs-more{width:100%;margin-top:6px !important}
+.cfs-top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;height:max(204px,calc(190px * var(--fs)))}
+#cfs-map{min-height:0}
+#cfs-map svg{display:block;width:100%;height:100%}
+.cfs-seg{cursor:pointer;outline:none}
+.cfs-seg path{fill:none;stroke:var(--gut);stroke-width:52;stroke-linejoin:round}
+.cfs-seg:hover path,.cfs-seg:focus-visible path{stroke:var(--gut-hi)}
+.cfs-names text{font-size:17px;font-weight:600;fill:var(--gut-t);text-anchor:middle;pointer-events:none}
+.cfs-names text.end{text-anchor:end}
+.cfs-pt{cursor:pointer}
+.cfs-pt circle{fill:var(--surface);stroke:var(--teal-strong);stroke-width:2}
+.cfs-pt text{font-size:17px;font-weight:700;text-anchor:middle;fill:var(--teal-strong)}
+.cfs-pt.on circle{fill:var(--teal-strong)}
+.cfs-pt.on text{fill:var(--on-accent)}
+.cfs-side{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
+#cfs-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--border);border-radius:7px;background:var(--field)}
+.cfs-li{display:flex;border-bottom:1px solid var(--border)}
+.cfs-li button{font:inherit;font-size:calc(12.5px * var(--fs));line-height:1.35;color:var(--text);background:none;border:none;cursor:pointer;padding:5px 6px}
+.cfs-li button:first-child{flex:1;min-width:0;display:flex;gap:6px;text-align:left}
+.cfs-li.on{background:var(--teal-light)}
+.cfs-del{flex:none;color:var(--text-muted) !important}
+#cfs-ed.off .cfs-row{opacity:.6}
+.cfs-swap{display:grid}
+.cfs-swap>*{grid-area:1/1;min-width:0}
+.cfs-fo,#cfs-ed.ulcer .cfs-pn{visibility:hidden}
+#cfs-ed.ulcer .cfs-fo{visibility:visible}
+.cfs-need{background:var(--gold-light);box-shadow:0 0 0 2px var(--gold-light);border-radius:5px}
+.cfs-need .cfs-lb,.cfs-need label,.cfs-need .cfs-num,.cfs-need.cfs-num{color:var(--text)}
+.cfs-num.cfs-need input{border-color:var(--gold-strong)}
+.cfs-li.cfs-need{box-shadow:inset 3px 0 0 var(--gold-strong);border-radius:0}
+.cfs-li.on.cfs-need{background:var(--teal-light)}
+.cfs-ask{outline:2px solid var(--gold-strong);outline-offset:1px;border-radius:5px;background:var(--gold-light);box-shadow:0 0 0 3px var(--gold-light)}
+.cfs-pn{display:flex;flex-wrap:wrap;align-content:flex-start;column-gap:8px}
+.cfs-pn .cfs-row{flex:none;max-width:100%}
+@media (min-width:1440px){.cfs-pn .cfs-row+.cfs-row{grid-template-columns:auto minmax(0,1fr)}}
+@media (min-width:1280px) and (max-height:820px){.cfs-cols{--cfs-h:calc(22px * var(--fs));gap:6px}.cfs-col{gap:6px}.cfs-sec{padding:4px 10px}.cfs-chips{gap:3px 4px}.cfs-h{margin-bottom:1px}.cfs-note.in{margin-top:3px}.cfs-more{margin-top:4px !important}}
+@media (max-width:1279px){.cfs-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cfs-col:nth-child(3){grid-column:1 / -1;grid-row:1}}
+@media (max-width:760px){.cfs-cols{grid-template-columns:minmax(0,1fr)}.cfs-col:nth-child(3){grid-column:auto}.cfs-top{height:auto;grid-template-columns:minmax(0,1fr)}#cfs-map svg{height:auto}#cfs-list{height:calc(150px * var(--fs));flex:none}.cfs-notes{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <nav class="topnav">
@@ -1811,265 +1873,104 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
       <div class="pt-bar-check"><input type="checkbox" id="cfs-ptchk" onchange="ptBarToggle('cfs')"><label for="cfs-ptchk">帶入<br>報告</label></div>
     </div>
 
-    <!-- INDICATION BAR (獨立 section，在報告標題下) -->
-    <div class="ind-bar" id="ind-bar-cfs">
-      <div class="fl">Indication（可複選）</div>
-      <div class="ind-tags">
-        <span class="ind-tag" data-val="health examination" onclick="indTag(this)">Health exam 健檢</span>
-        <span class="ind-tag" data-val="colorectal cancer screening" onclick="indTag(this)">Cancer screening</span>
-        <span class="ind-tag" data-val="polyp surveillance" onclick="indTag(this)">Polyp surveillance</span>
-        <span class="ind-tag" data-val="lower GI bleeding workup" onclick="indTag(this)">GI bleeding workup</span>
-        <span class="ind-tag" data-val="change in bowel habit evaluation" onclick="indTag(this)">Change in bowel habit</span>
-        <span class="ind-tag" data-val="positive fecal occult blood test (FOBT)" onclick="indTag(this)">Positive FOBT</span>
-        <span class="ind-tag" data-val="iron deficiency anemia workup" onclick="indTag(this)">IDA workup</span>
-        <span class="ind-tag" data-val="IBD follow-up" onclick="indTag(this)">IBD follow-up</span>
-        <span class="ind-tag" data-val="family history of colorectal cancer" onclick="indTag(this)">Family Hx CRC</span>
-      </div>
-      <input class="ind-free" type="text" id="ind-free-cfs" oninput="cfsAutoPreview()">
-    </div>
-
-    <!-- 00 PREPARATION -->
-    <div class="section open" id="csec-cprep">
-      <div class="sec-head" onclick="tSec('csec-cprep')"><span class="sec-num">00</span><span class="sec-title">Preparation <span class="sec-sub">前置作業</span></span><span class="sec-status normal" id="cst-cprep">OK</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-
-        <!-- 1. Pre-medication -->
-        <div class="subsect"><div class="fl">Pre-medication</div><div class="fg">
-          <span class="ftag" data-val="Split dose prep (Bowklean)" data-lvl="ok" data-group="cfs-bowelprep" onclick="tagEx(this,'cprep','cfs-bowelprep')">Split dose prep (Bowklean)</span>
-          <span class="ftag sel-ok" data-val="Split dose prep (PEG)" data-lvl="ok" data-group="cfs-bowelprep" onclick="tagEx(this,'cprep','cfs-bowelprep')">Split dose prep (PEG)</span>
-          <span class="ftag" data-val="2% Lidocaine gel for lubricant" data-lvl="ok" onclick="tag(this,'cprep')">2% Lidocaine gel for lubricant</span>
-          <span class="ftag sel-ok" data-val="Hyoscine (Scopolamine) 20mg IV slowly" data-lvl="ok" onclick="tag(this,'cprep')">Hyoscine (Scopolamine) 20mg IV</span>
-        </div></div>
-
-        <!-- 2. Sedation -->
-        <div class="subsect"><div class="fl">Sedation</div><div class="fg">
-          <span class="ftag sel-ok" data-val="performed without sedation" data-lvl="ok" data-group="cfs-sedat" onclick="tagEx(this,'cprep','cfs-sedat')">Without sedation</span>
-          <span class="ftag" data-val="performed under conscious sedation" data-lvl="ok" data-group="cfs-sedat" onclick="tagEx(this,'cprep','cfs-sedat')">Conscious sedation</span>
-        </div></div>
-
-        <!-- 3. Preparation Quality -->
-        <div class="subsect"><div class="fl">Preparation Quality (Boston Scale)</div><div class="fg">
-          <span class="ftag" data-val="excellent (BBPS 8–9)" data-lvl="ok" data-group="cfs-bbps" onclick="tagEx(this,'cprep','cfs-bbps')">Excellent (BBPS 8–9)</span>
-          <span class="ftag sel-ok" data-val="good (BBPS 6–7)" data-lvl="ok" data-group="cfs-bbps" onclick="tagEx(this,'cprep','cfs-bbps')">Good (BBPS 6–7)</span>
-          <span class="ftag" data-val="fair (BBPS 3–5)" data-lvl="warn" data-group="cfs-bbps" onclick="tagEx(this,'cprep','cfs-bbps')">Fair (BBPS 3–5)</span>
-          <span class="ftag" data-val="inadequate (BBPS &lt;3, repeat exam recommended)" data-lvl="danger" data-group="cfs-bbps" onclick="tagEx(this,'cprep','cfs-bbps')">Inadequate (&lt;BBPS 3)</span>
-        </div></div>
-
-      </div>
-    </div>
-
-    <!-- 00b PROCEDURE INFORMATION -->
-    <div class="section open" id="csec-procinfo">
-      <div class="sec-head" onclick="tSec('csec-procinfo')"><span class="sec-num">00b</span><span class="sec-title">Procedure Information <span class="sec-sub">操作資訊</span></span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-
-        <!-- Insertion Level -->
-        <div class="subsect">
-          <div class="fl">Insertion Level</div>
-          <div class="fg" style="align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="ftag" id="cfs-ins-ti" data-ins="terminal ileum" onclick="cfsSetInsLevel(this,'terminal ileum')">Terminal ileum</span>
-            <span class="ftag sel-ok" id="cfs-ins-cec" data-ins="cecum" onclick="cfsSetInsLevel(this,'cecum')">Cecum</span>
-            <span class="ftag" id="cfs-ins-asc" data-ins="ascending colon" onclick="cfsSetInsLevel(this,'ascending colon')">Ascending colon</span>
-            <span class="ftag" id="cfs-ins-tc" data-ins="transverse colon" onclick="cfsSetInsLevel(this,'transverse colon')">Transverse colon</span>
-            <span class="ftag" id="cfs-ins-des" data-ins="descending colon" onclick="cfsSetInsLevel(this,'descending colon')">Descending colon</span>
-            <span class="ftag" id="cfs-ins-sig" data-ins="sigmoid colon" onclick="cfsSetInsLevel(this,'sigmoid colon')">Sigmoid colon</span>
-            <span class="row4">
-              <input class="num-box" type="number" id="cfs-ins-cm" min="1" max="180"
-               
-                oninput="cfsInsLevelCmInput()">
-              <span class="mono-faint">cm level</span>
-            </span>
-          </div>
-          <div id="cfs-ins-display" style="font-family:var(--mono);font-size:12px;color:var(--text-faint);margin-top:5px;height:1.4em;line-height:1.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+    <!-- 選項由 cfs.js 填入 [data-cg]；.cfs-live 內的狀態存在 cfsS，常用組合不記它的 HTML -->
+    <div class="sec-flow cfs-flow">
+    <div class="cfs-cols">
+      <div class="cfs-col">
+        <div class="section open cfs-sec" id="csec-ind">
+          <div class="cfs-h">適應症</div>
+          <div class="cfs-live"><div class="cfs-chips" data-cg="ind"></div></div>
+          <div class="cfs-note in"><label for="ind-free-cfs">其他適應症</label><input type="text" id="ind-free-cfs" oninput="cfsAutoPreview()"></div>
         </div>
-
-        <!-- Timing -->
-        <div class="subsect" style="border-top:1px solid var(--border);padding-top:11px">
-          <div class="fl">Procedure Timing</div>
-          <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:4px">
-            <div class="row6">
-              <span class="cap-label">Insertion Time</span>
-              <input class="num-box" type="number" id="cfs-ins-time" min="1" max="120"
-               
-                oninput="cfsAutoPreview()">
-              <span class="mono-faint">min</span>
-            </div>
-            <div class="row6">
-              <span class="cap-label">Withdrawal Time</span>
-              <input class="num-box" type="number" id="cfs-wd-time" min="1" max="120"
-               
-                oninput="cfsAutoPreview()">
-              <span class="mono-faint">min</span>
-            </div>
+        <div class="section open cfs-sec" id="csec-cprep">
+          <div class="cfs-h">前置與時間</div>
+          <div class="cfs-live">
+          <div class="cfs-row"><span class="cfs-lb">前置</span><div class="cfs-chips" data-cg="pre"></div></div>
+          <div class="cfs-row"><span class="cfs-lb">鎮靜</span><div class="cfs-chips" data-cg="sed"></div></div>
+          </div>
+          <div class="cfs-row"><span class="cfs-lb">時間</span><div class="cfs-chips"><span class="cfs-num"><label for="cfs-ins-time">進鏡</label><input type="text" inputmode="decimal" autocomplete="off" id="cfs-ins-time" value="5" oninput="cfsAutoPreview()"><span>分</span></span><span class="cfs-num"><label for="cfs-wd-time">退鏡</label><input type="text" inputmode="decimal" autocomplete="off" id="cfs-wd-time" value="9" oninput="cfsAutoPreview()"><span>分</span></span></div></div>
+        </div>
+        <div class="section open cfs-sec" id="csec-creco">
+          <div class="cfs-h">建議<span class="cfs-st" id="cst-creco"></span></div>
+          <div class="cfs-live"><div class="cfs-chips" data-cg="reco"></div></div>
+          <div class="cfs-note in"><label for="cot-creco">其他建議</label><textarea id="cot-creco" rows="1" oninput="cfsAutoPreview()"></textarea></div>
+        </div>
+      </div>
+      <div class="cfs-col">
+        <div class="section open cfs-sec" id="csec-procinfo">
+          <div class="cfs-h">清腸與到達位置<span class="cfs-st cfs-live" id="cfs-bbs"></span></div>
+          <div class="cfs-live">
+          <div class="cfs-row"><span class="cfs-lb">右側</span><div class="cfs-chips" data-cg="bb0"></div></div>
+          <div class="cfs-row"><span class="cfs-lb">橫結腸</span><div class="cfs-chips" data-cg="bb1"></div></div>
+          <div class="cfs-row"><span class="cfs-lb">左側</span><div class="cfs-chips" data-cg="bb2"></div></div>
+          <div class="cfs-row"><span class="cfs-lb">到達</span><div class="cfs-chips" data-cg="ins"></div></div>
+          <div class="cfs-row"><span class="cfs-lb">深度</span><span class="cfs-num"><label for="cfs-ins-cm">距肛門</label><input type="text" inputmode="decimal" autocomplete="off" id="cfs-ins-cm"><span>cm</span></span></div>
           </div>
         </div>
-
-      </div>
-    </div>
-
-    <!-- 01 TERMINAL ILEUM -->
-    <div class="section open" id="csec-term">
-      <div class="sec-head" onclick="tSec('csec-term')"><span class="sec-num">01</span><span class="sec-title">Terminal Ileum <span class="sec-sub">末端迴腸</span></span><span class="sec-status normal" id="cst-term">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag" data-val="terminal ileum not intubated" data-lvl="ok" onclick="cfTagNormalEx(this,'term','ti-overall')">Not intubated</span>
-          <span class="ftag" data-val="terminal ileum unremarkable" data-lvl="ok" onclick="cfTagNormalEx(this,'term','ti-overall')">Unremarkable</span>
-          <span class="ftag" data-val="terminal ileum with mild mucosal edema" data-lvl="warn" onclick="tagMutex(this,'term','terminal ileum unremarkable')">Mucosal edema</span>
-          <span class="ftag" data-val="terminal ileum with aphthous ulcers" data-lvl="warn" onclick="tagMutex(this,'term','terminal ileum unremarkable')">Aphthous ulcers</span>
-          <span class="ftag" data-val="ileitis with mucosal friability" data-lvl="danger" onclick="tagMutex(this,'term','terminal ileum unremarkable')">Ileitis / friability</span>
-          <span class="ftag" data-val="stricture of terminal ileum" data-lvl="danger" onclick="tagMutex(this,'term','terminal ileum unremarkable')">Stricture</span>
-          <span class="ftag" data-val="backwash ileitis" data-lvl="warn" onclick="tagMutex(this,'term','terminal ileum unremarkable')">Backwash ileitis</span>
-        </div>
-        <div class="ot-field"><label for="cot-term">Other findings</label><textarea id="cot-term" oninput="cfsAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- 02 COLON -->
-    <div class="section open" id="csec-colon">
-      <div class="sec-head" onclick="tSec('csec-colon')"><span class="sec-num">02</span><span class="sec-title">Colon <span class="sec-sub">大腸</span></span><span class="sec-status normal" id="cst-colon">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="subsect"><div class="fl">General Mucosa</div><div class="fg">
-          <span class="ftag sel-ok" data-val="colonic mucosa normal throughout" data-lvl="ok" onclick="tagNormal(this,'colon','colonic mucosa normal throughout')">Mucosa normal</span>
-
-          <span class="ftag" id="ftag-ccolitis-btn" data-val="" data-lvl="warn" onclick="toggleCcolitisPanel()">Colitis</span>
-          <div class="sub-panel warn" id="ccolitis-panel" style="display:none">
-            <div class="panel-title">Select type:</div>
-            <div class="chips6">
-              <span class="ftag" id="ccolitis-mild"     data-cgroup="ccolitis-grade" onclick="selectCcolitis('mild')">Mild colitis</span>
-              <span class="ftag" id="ccolitis-moderate" data-cgroup="ccolitis-grade" onclick="selectCcolitis('moderate')">Moderate colitis</span>
-              <span class="ftag" id="ccolitis-severe"   data-cgroup="ccolitis-grade" onclick="selectCcolitis('severe')">Severe colitis</span>
-              <span class="ftag" id="ccolitis-ischemic"  onclick="selectCcolitis('ischemic')">Ischemic colitis</span>
-              <span class="ftag" id="ccolitis-diverti"   onclick="selectCcolitis('diverti')">Diverticulitis</span>
-            </div>
-          </div>
-
-          <span class="ftag" data-val="distinct, dark brown to jet-black discoloration of the colonic mucosa, compatible with melanosis coli" data-lvl="warn" onclick="tagMutex(this,'colon','colonic mucosa normal throughout')">Melanosis coli</span>
-          <span class="ftag" data-val="diverticulosis of colon" data-lvl="warn" onclick="tagMutex(this,'colon','colonic mucosa normal throughout')">Diverticulosis</span>
-          <span class="ftag" data-val="anastomosis site unremarkable (post-op)" data-lvl="ok" onclick="tag(this,'colon')">Anastomosis OK</span>
-          <span class="ftag" data-val="external compression of colon" data-lvl="warn" onclick="tag(this,'colon')">External compression</span>
-        </div></div>
-
-        <div class="subsect"><div class="fl">Lesions</div><div class="fg">
-          <span class="ftag" id="ftag-cpolyp-btn" data-val="" data-lvl="warn" onclick="toggleCpolypPanel()">Polyp</span>
-          <div data-panel="cpolyp"></div>
-
-          <span class="ftag" id="ftag-culcer-btn" data-val="" data-lvl="danger" onclick="toggleCulcerPanel()">Ulcer</span>
-          <div data-panel="culcer"></div>
-
-          <span class="ftag" id="ftag-csml-btn" data-val="" data-lvl="warn" onclick="toggleCMlPanel('csml')">Submucosal lesion</span>
-          <div data-panel="csml"></div>
-
-          <span class="ftag" id="ftag-cmal-btn" data-val="" data-lvl="danger" onclick="toggleCMlPanel('cmal')">Suspicious malignancy</span>
-          <div data-panel="cmal"></div>
-        </div></div>
-
-        <div class="ot-field"><label for="cot-colon">Other findings</label><textarea id="cot-colon" oninput="cfsAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- 03 RECTUM -->
-    <div class="section open" id="csec-rectum">
-      <div class="sec-head" onclick="tSec('csec-rectum')"><span class="sec-num">03</span><span class="sec-title">Rectum &amp; Anus <span class="sec-sub">直腸與肛門</span></span><span class="sec-status normal" id="cst-rectum">NORMAL</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag" data-val="rectum unremarkable" data-lvl="ok" onclick="tagNormal(this,'rectum','rectum unremarkable')">Unremarkable</span>
-
-          <span class="ftag" id="ftag-hemo-btn" data-val="" data-lvl="ok" onclick="toggleHemoPanel()">Hemorrhoids</span>
-          <div id="hemo-panel" style="display:none;width:100%;margin:4px 0 6px 0;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;font-size:12px;">
-            <div class="fw5 mb6 c-muted">Select type:</div>
-            <div class="chips6">
-              <span class="ftag" id="hemo-mixed"  onclick="selectHemo('mixed')">Mixed</span>
-              <span class="ftag" id="hemo-int"    onclick="selectHemo('int')">Internal</span>
-              <span class="ftag" id="hemo-ext"    onclick="selectHemo('ext')">External</span>
-              <span class="ftag" id="hemo-gr1"    onclick="selectHemo('gr1')">Grade 1</span>
-              <span class="ftag" id="hemo-gr2"    onclick="selectHemo('gr2')">Grade 2</span>
-              <span class="ftag" id="hemo-gr3"    onclick="selectHemo('gr3')">Grade 3</span>
-              <span class="ftag" id="hemo-gr4"    onclick="selectHemo('gr4')">Grade 4</span>
-            </div>
-          </div>
-
-          <span class="ftag" data-val="rectal proctitis" data-lvl="warn" onclick="tagMutex(this,'rectum','rectum unremarkable')">Proctitis</span>
-
-          <span class="ftag" id="ftag-rulcer-btn" data-val="" data-lvl="danger" onclick="toggleRulcerPanel()">Ulcer</span>
-          <div data-panel="rulcer"></div>
-
-          <span class="ftag" id="ftag-rpolyp-btn" data-val="" data-lvl="warn" onclick="toggleRpolypPanel()">Polyp</span>
-          <div data-panel="rpolyp"></div>
-
-          <span class="ftag" id="ftag-rsml-btn" data-val="" data-lvl="warn" onclick="toggleCMlPanel('rsml')">Submucosal lesion</span>
-          <div data-panel="rsml"></div>
-
-          <span class="ftag" id="ftag-rmal-btn" data-val="" data-lvl="danger" onclick="toggleCMlPanel('rmal')">Suspicious malignancy</span>
-          <div data-panel="rmal"></div>
-        </div>
-        <div class="ot-field"><label for="cot-rectum">Other findings</label><textarea id="cot-rectum" oninput="cfsAutoPreview()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- 04 OTHERS (formerly Polyp / Biopsy) -->
-    <div class="section open" id="csec-polyp">
-      <div class="sec-head" onclick="tSec('csec-polyp')"><span class="sec-num">04</span><span class="sec-title">Others <span class="sec-sub">其他</span></span><span class="sec-status normal" id="cst-polyp">—</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag" data-val="Endoscopic mucosal resection(EMR) was performed with submucosal injection &amp; lifting, followed by resection using a snare technique. There was no immediate complication." data-lvl="ok" onclick="tag(this,'polyp')">EMR</span>
-          <span class="ftag" id="ftag-cfb-btn" data-val="" data-lvl="warn" onclick="toggleCfbPanel()">Foreign body retrieval</span>
-          <div class="sub-panel warn" id="cfb-panel" style="display:none">
-            <div class="mb6">Instrument:
-              <span class="ftag" id="cfb-alli" data-tool="alligator forceps" onclick="selectCfbTool(this)">Alligator forceps</span>
-              <span class="ftag" id="cfb-snare" data-tool="snare" onclick="selectCfbTool(this)">Snare</span>
-            </div>
-          </div>
-          <span class="ftag" id="ftag-chemo-btn" data-val="" data-lvl="danger" onclick="toggleChemoPanel()">Endoscopic hemostasis</span>
-          <div class="sub-panel danger" id="chemo-panel" style="display:none">
-            <div class="chips6 mb6">
-              <span class="ftag" id="chemo-epi-btn" onclick="toggleChemoOpt('epi',this)">Epinephrine injection</span>
-              <span class="ftag" id="chemo-clip" onclick="toggleChemoOpt('clip',this)">Hemoclips applied</span>
-              <span class="ftag" id="chemo-heat" onclick="toggleChemoOpt('heat',this)">Heater probe</span>
-              <span class="ftag" id="chemo-apc"  onclick="toggleChemoOpt('apc',this)">APC</span>
-            </div>
-            <div class="mb4 fs12 lh2" id="chemo-epi-sub" style="display:none">
-              Epinephrine (1:10000, total <input class="in-sm w36 mx3" id="chemo-epi" type="text" value="6" oninput="updateChemo()">mL) was locally injected into the submucosa layer closing upon the bleeder.
-            </div>
-            <div class="mb4 fs12 lh2" id="chemo-clip-sub" style="display:none">
-              Count of hemoclips: <input class="in-sm w32 mx3" id="chemo-clipN" type="text" value="1" oninput="updateChemo()">
-            </div>
-            <div class="mb4 fs12 lh2" id="chemo-heat-sub" style="display:none">
-              Heater probe <input class="in-sm w36 mx3" id="chemo-heatJ" type="text" value="30" oninput="updateChemo()">J was used for thermocoagulation at oozing area.
-            </div>
-            <div class="mb4 fs12 lh2" id="chemo-apc-sub" style="display:none">
-              APC probe at <input class="in-sm w36 mx3" id="chemo-apcW" type="text" value="60" oninput="updateChemo()">W power and <input class="in-sm w36 mx3" id="chemo-apcL" type="text" value="1.5" oninput="updateChemo()">L/min gas flow to the bleeder. Probe held close to the mucosal surface without direct contact.
-            </div>
-          </div>
-          <span class="ftag" id="ftag-cincomp-btn" data-val="" data-lvl="warn" onclick="toggleCincompPanel()">Incomplete study</span>
-          <div class="sub-panel warn" id="cincomp-panel" style="display:none">
-            <div class="panel-title">Reason（可複選）</div>
-            <div class="chips6">
-              <span class="ftag" id="cincomp-food"  onclick="toggleCincompReason('food stasis',this)">Food stasis</span>
-              <span class="ftag" id="cincomp-prep"  onclick="toggleCincompReason('unsatisfied preparation',this)">Unsatisfied preparation</span>
-              <span class="ftag" id="cincomp-blood" onclick="toggleCincompReason('bloody content stasis',this)">Bloody content stasis</span>
-              <span class="ftag" id="cincomp-intol" onclick="toggleCincompReason('patient intolerance',this)">Patient intolerance</span>
-            </div>
+        <div class="section open cfs-sec" id="csec-rectum">
+          <div class="cfs-h">黏膜與痔瘡</div>
+          <div class="cfs-live">
+          <div class="cfs-row"><span class="cfs-lb">黏膜</span><div class="cfs-chips" data-cg="muc"></div></div>
+          <div class="cfs-row"><span class="cfs-lb">痔瘡</span><div class="cfs-chips" data-cg="hemo"></div></div>
           </div>
         </div>
-        <div class="ot-field"><label for="cot-polyp">Notes</label><textarea id="cot-polyp" oninput="cfsAutoPreview()"></textarea></div>
+        <div class="section open cfs-sec" id="csec-polyp">
+          <div class="cfs-h">其他發現</div>
+          <div class="cfs-note in"><label for="cot-polyp">自行輸入</label><textarea id="cot-polyp" rows="1" oninput="cfsAutoPreview()"></textarea></div>
+          <button type="button" class="ftag cfs-more" id="cfs-more-btn" onclick="cfsMore()">更多發現與處置</button>
+          <div id="cfs-more-ws" data-pop-trigger="cfs-more-btn" data-pop-wide style="display:none">
+          <div class="cfs-live">
+          <div class="cfs-row w"><span class="cfs-lb">末端迴腸</span><div class="cfs-chips" data-cg="term"></div></div>
+          <div class="cfs-row w"><span class="cfs-lb">結腸炎</span><div class="cfs-chips" data-cg="colitis"></div></div>
+          <div class="cfs-row w"><span class="cfs-lb">結腸</span><div class="cfs-chips" data-cg="col"></div></div>
+          <div class="cfs-row w"><span class="cfs-lb">直腸</span><div class="cfs-chips" data-cg="rx"></div></div>
+          <div class="cfs-row w"><span class="cfs-lb">EMR</span><div class="cfs-chips" data-cg="emr"></div></div>
+          <div class="cfs-row w"><span class="cfs-lb">異物移除</span><div class="cfs-chips" data-cg="fb"></div></div>
+          <div class="cfs-row w"><span class="cfs-lb">止血</span><div class="cfs-chips" data-cg="heal"></div></div>
+          <div class="cfs-row w"><span class="cfs-lb">止血劑量</span><div class="cfs-chips"><span class="cfs-num"><label for="chemo-epi">Epinephrine</label><input type="text" inputmode="decimal" autocomplete="off" id="chemo-epi"><span>mL</span></span><span class="cfs-num"><label for="chemo-clipN">Hemoclip</label><input type="text" inputmode="decimal" autocomplete="off" id="chemo-clipN"><span>個</span></span><span class="cfs-num"><label for="chemo-heatJ">Heater</label><input type="text" inputmode="decimal" autocomplete="off" id="chemo-heatJ"><span>J</span></span><span class="cfs-num"><label for="chemo-apcW">APC</label><input type="text" inputmode="decimal" autocomplete="off" id="chemo-apcW"><span>W</span></span><span class="cfs-num"><label for="chemo-apcL">APC 流量</label><input type="text" inputmode="decimal" autocomplete="off" id="chemo-apcL"><span>L/min</span></span></div></div>
+          <div class="cfs-row w"><span class="cfs-lb">未完成</span><div class="cfs-chips" data-cg="inc"></div></div>
+          </div>
+          <div class="cfs-notes">
+          <div class="cfs-note"><label for="cot-cprep">清腸補充</label><textarea id="cot-cprep" rows="1" oninput="cfsAutoPreview()"></textarea></div>
+          <div class="cfs-note"><label for="cot-term">末端迴腸補充</label><textarea id="cot-term" rows="1" oninput="cfsAutoPreview()"></textarea></div>
+          <div class="cfs-note"><label for="cot-colon">結腸補充</label><textarea id="cot-colon" rows="1" oninput="cfsAutoPreview()"></textarea></div>
+          <div class="cfs-note"><label for="cot-rectum">直腸補充</label><textarea id="cot-rectum" rows="1" oninput="cfsAutoPreview()"></textarea></div>
+          </div>
+          </div>
+        </div>
+      </div>
+      <div class="cfs-col">
+        <div class="section open cfs-sec" id="csec-colon">
+          <div class="cfs-h">大腸圖</div>
+          <div class="cfs-live cfs-top">
+            <div id="cfs-map"></div>
+            <div class="cfs-side"><div id="cfs-list"></div><div class="cfs-chips" data-cg="allok"></div></div>
+          </div>
+        </div>
+        <div class="section open cfs-sec" id="csec-les">
+          <div class="cfs-live" id="cfs-ed">
+          <div class="cfs-h" id="cfs-ed-t"></div>
+          <div class="cfs-row"><span class="cfs-lb">種類</span><div class="cfs-chips" data-cg="l-kind"></div></div>
+          <div class="cfs-row"><span class="cfs-lb">大小</span><div class="cfs-chips"><div class="cfs-chips in" data-cg="l-cm"></div><span class="cfs-num"><label for="cfs-lcm">自填</label><input type="text" inputmode="decimal" autocomplete="off" id="cfs-lcm"><span>cm</span></span></div></div>
+          <div class="cfs-swap">
+            <div class="cfs-pn">
+          <div class="cfs-row"><span class="cfs-lb">Paris</span><div class="cfs-chips" data-cg="l-paris"></div></div>
+          <div class="cfs-row"><span class="cfs-lb">NICE</span><div class="cfs-chips" data-cg="l-nice"></div></div>
+            </div>
+            <div class="cfs-fo">
+          <div class="cfs-row"><span class="cfs-lb">Forrest</span><div class="cfs-chips" data-cg="l-forrest"></div></div>
+            </div>
+          </div>
+          <div class="cfs-row"><span class="cfs-lb">處置</span><div class="cfs-chips" data-cg="l-tx"></div></div>
+          <div class="cfs-row"><span class="cfs-lb">止血</span><div class="cfs-chips" data-cg="l-hs"></div></div>
+          <div class="cfs-two">
+          <div class="cfs-row"><span class="cfs-lb">切除</span><div class="cfs-chips" data-cg="l-full"></div></div>
+          <div class="cfs-row"><span class="cfs-lb">檢體</span><div class="cfs-chips" data-cg="l-ret"></div></div>
+          </div>
+          </div>
+        </div>
       </div>
     </div>
-
-    <!-- 05 RECOMMENDATION -->
-    <div class="section open" id="csec-creco">
-      <div class="sec-head" onclick="tSec('csec-creco')"><span class="sec-num">05</span><span class="sec-title">Recommendation <span class="sec-sub">建議</span></span><span class="sec-status" id="cst-creco">—</span><span class="sec-chev">▾</span></div>
-      <div class="sec-body">
-        <div class="fg">
-          <span class="ftag" id="cfs-pend-tag" data-val="Pending pathology report." data-lvl="ok" onclick="cfsPendManual=true;tag(this,'creco')">Pending pathology</span>
-          <span class="ftag" data-val="Routine colorectal cancer screening in 5 years (average risk)." data-lvl="ok" data-group="cfs-repeat" onclick="tagEx(this,'creco','cfs-repeat')">Routine screening 5 yrs</span>
-          <!-- 追蹤間隔依國健署《大腸癌篩檢指引》2021，與 tools/edu-src/a5.html 衛教單一致 -->
-          <span class="ftag" data-tier="low" data-val="Low-risk adenoma(s) (1–2 adenomas, all &lt;10 mm, without villous component or high-grade dysplasia): repeat colonoscopy in 3–5 years recommended." data-lvl="warn" data-group="cfs-repeat" onclick="tagEx(this,'creco','cfs-repeat')">Low-risk – repeat CFS 3–5 yrs</span>
-          <span class="ftag" data-tier="high" data-val="High-risk adenoma(s) (≥3 adenomas, any ≥10 mm, villous component, or high-grade dysplasia): repeat colonoscopy in 3 years recommended." data-lvl="warn" data-group="cfs-repeat" onclick="tagEx(this,'creco','cfs-repeat')">High-risk – repeat CFS 3 yrs</span>
-          <span class="ftag" data-tier="p10" data-val="≥10 adenomas: repeat colonoscopy in 1 year recommended." data-lvl="danger" data-group="cfs-repeat" onclick="tagEx(this,'creco','cfs-repeat')">≥10 adenomas – repeat CFS 1 yr</span>
-          <span class="ftag" data-val="Transfer to hospital for further evaluation and management." data-lvl="danger" onclick="tag(this,'creco')">Transfer to hospital</span>
-        </div>
-        <div class="ot-field"><label for="cot-creco">Free text</label><textarea id="cot-creco" oninput="cfsAutoPreview()" rows="2"></textarea></div>
-      </div>
     </div>
 
     <div class="report-out vis" id="cfs-rpt"><div class="rep-head"><span class="rep-title">COLONOSCOPY REPORT</span><div class="rep-actions"><button class="btn-copy" onclick="copyRpt('cfs-rtxt')" title="Ctrl＋Enter">複製</button><button class="btn-copy ghost" onclick="printRpt('cfs-rtxt')">列印</button></div></div><div class="rep-edited"><span>報告已手動修改，點片語不會覆蓋你改的字。</span><button onclick="repRegen('cfs')">改回片語版本</button></div><textarea class="rep-content" id="cfs-rtxt" spellcheck="false"></textarea></div>

@@ -201,20 +201,7 @@ var PH={
     onNormal:function(g,normalVal,re){
       if(re) RD.querySelectorAll('#page-car .ftag[data-group]').forEach(function(e){ if(re.test(e.dataset.val||'')) clrCls(e); });
     }}),
-  egd:phArr(function(){return egdSel;},function(){return egdSelText;},function(g){egdUpdStatus(g);},function(){egdAutoPreview();},'esec-',{onNormal:egdNormalReset}),
-  cfs:phArr(function(){return cfsSel;},null,function(g){cfsUpdStatus(g);},function(){cfsAutoPreview();},'csec-',{
-    onNormal:function(g){
-      if(g!=='rectum') return;
-      clearHemoState();
-      var hp=gEl('hemo-panel'); if(hp) hp.style.display='none';
-      clrCfsSel(gEl('ftag-hemo-btn'));
-    },
-    // 選了迴腸異常，也要取消「未進入迴腸」
-    alsoNormal:{term:['terminal ileum not intubated']},
-    // 醫師手動點追蹤間隔後，不再依瘜肉自動改
-    afterEx:function(el,group){
-      if(group==='cfs-repeat'&&!cfsRepeatAuto){ cfsRepeatManual=true; var h=gEl('cfs-repeat-hint'); if(h) h.hidden=true; }
-    }})
+  egd:phArr(function(){return egdSel;},function(){return egdSelText;},function(g){egdUpdStatus(g);},function(){egdAutoPreview();},'esec-',{onNormal:egdNormalReset})
 };
 function phPage(el){ return el.closest('.page'); }
 /* tagNormal(el, 段落, 正常值[, prefix])：選「正常」時先清掉同段的異常與細項面板再選；
@@ -1872,6 +1859,7 @@ function copyRpt(id) {
   if (!el) return;
   var text = (el.tagName === 'TEXTAREA') ? el.value : el.innerText || el.textContent;
   if (!text.trim()) { rdToast('報告沒有內容，沒有複製','warn'); return; }
+  if (id==='cfs-rtxt' && cfsHold()) return;   // 大腸鏡還有必填沒填
   var btn = el.closest('.report-out') ? el.closest('.report-out').querySelector('.btn-copy') : null;
   var ok   = function() { if(btn){btn.textContent='✓ 已複製'; setTimeout(function(){btn.textContent='複製';},1500);} };
   var fail = function() { if(btn){btn.textContent='✗ 失敗'; setTimeout(function(){btn.textContent='複製';},1500);} };
@@ -3133,333 +3121,7 @@ function egdGenerate() {
   setTimeout(function(){ if(bi)bi.textContent='↻'; if(bt)bt.textContent='重新產生報告'; },1200);
 }
 
-var cfsSel = {cprep:[],term:[],colon:[],rectum:[],polyp:[],creco:[]};
-var cfsInsLevel = '';  // stores insertion level text
-
-var cfsDef = {
-  cprep: [
-    {v:'Split dose prep (PEG)', lv:'ok'},
-    {v:'Hyoscine (Scopolamine) 20mg IV slowly', lv:'ok'},
-    {v:'performed without sedation', lv:'ok'},
-    {v:'good (BBPS 6–7)', lv:'ok'}
-  ]
-};
-
-function cfsInit() {
-  for(var grp in cfsDef){
-    cfsDef[grp].forEach(function(item){
-      if(cfsSel[grp].indexOf(item.v)===-1) cfsSel[grp].push(item.v);
-      RD.querySelectorAll('#page-cfs .ftag[data-val="'+item.v+'"]').forEach(function(el){
-        el.classList.add('sel-'+item.lv);
-      });
-    });
-    cfsUpdStatus(grp);
-  }
-  // Default insertion level: cecum
-  cfsInsLevel = 'cecum';
-  var cecEl = RD.getElementById('cfs-ins-cec');
-  if(cecEl) cecEl.classList.add('sel-ok');
-  cfsUpdInsDisplay();
-  // Default timing
-  var it = RD.getElementById('cfs-ins-time'); if(it && !it.value) it.value = '5';
-  var wt = RD.getElementById('cfs-wd-time');  if(wt && !wt.value) wt.value = '8';
-}
-
-function cfsSetInsLevel(el, val) {
-  // Clear all insertion level tags
-  ['cfs-ins-ti','cfs-ins-cec','cfs-ins-asc','cfs-ins-tc','cfs-ins-des','cfs-ins-sig'].forEach(function(id){
-    var t=RD.getElementById(id); if(t)t.classList.remove('sel-ok','sel-warn','sel-danger');
-  });
-  var cm=RD.getElementById('cfs-ins-cm'); if(cm)cm.value='';
-  // Toggle: if already selected, deselect
-  if(cfsInsLevel===val){ cfsInsLevel=''; cfsUpdInsDisplay(); cfsAutoPreview(); return; }
-  el.classList.add('sel-ok');
-  cfsInsLevel=val;
-  cfsUpdInsDisplay();
-  cfsAutoPreview();
-}
-
-function cfsInsLevelCmInput() {
-  // Clear tag selection when cm is typed
-  ['cfs-ins-ti','cfs-ins-cec','cfs-ins-asc','cfs-ins-tc','cfs-ins-des','cfs-ins-sig'].forEach(function(id){
-    var t=RD.getElementById(id); if(t)t.classList.remove('sel-ok','sel-warn','sel-danger');
-  });
-  var cm=RD.getElementById('cfs-ins-cm');
-  cfsInsLevel= cm&&cm.value ? cm.value+'cm level' : '';
-  cfsUpdInsDisplay();
-  cfsAutoPreview();
-}
-
-function cfsUpdInsDisplay() {
-  var disp=RD.getElementById('cfs-ins-display');
-  if(!disp)return;
-  disp.textContent = '';
-}
-
-function cfsGetInsLine() {
-  var ins = cfsInsLevel;
-  var cm = (RD.getElementById('cfs-ins-cm')||{value:''}).value;
-  if(!ins && cm) ins = cm+'cm level';
-  if(!ins) return '';
-  return '* Insertion level: '+ins;
-}
-
-function cfsGetTimingLine() {
-  var it = (RD.getElementById('cfs-ins-time')||{value:''}).value;
-  var wt = (RD.getElementById('cfs-wd-time')||{value:''}).value;
-  var parts = [];
-  if(it) parts.push('insertion time '+it+' min');
-  if(wt) parts.push('withdrawal time '+wt+' min');
-  return parts.length ? '* Timing: '+parts.join('; ') : '';
-}
-// ---- Hemorrhoids Panel ----
-var hemoSel={mixed:false,int:false,ext:false,grade:null};
-var hemoVals={
-  mixed:{val:'mixed hemorrhoids (internal and external components)',imp:'Mixed hemorrhoids',lv:'ok'},
-  int:  {val:'internal hemorrhoids',imp:'Internal hemorrhoids',lv:'ok'},
-  ext:  {val:'external hemorrhoids',imp:'External hemorrhoids',lv:'ok'},
-  gr1:  {val:'internal hemorrhoids (grade 1, non-prolapsing)',imp:'Hemorrhoids grade 1',lv:'ok'},
-  gr2:  {val:'internal hemorrhoids (grade 2, prolapse with spontaneous reduction)',imp:'Hemorrhoids grade 2',lv:'warn'},
-  gr3:  {val:'internal hemorrhoids (grade 3, prolapse requiring manual reduction)',imp:'Hemorrhoids grade 3',lv:'warn'},
-  gr4:  {val:'internal hemorrhoids (grade 4, permanently prolapsed)',imp:'Hemorrhoids grade 4',lv:'danger'},
-};
-function toggleHemoPanel(){
-  var btn=gEl('ftag-hemo-btn'),opening=panelFlip('hemo-panel');
-  if(opening===null)return;
-  if(opening){
-    setCfsSel(btn,'ok');
-    // Clear rectum unremarkable
-    unselect('cfs','rectum','rectum unremarkable');
-  } else {clearHemoState();clrCfsSel(btn);cfsUpdStatus('rectum');cfsAutoPreview();}
-}
-function clearHemoState(){
-  var allKeys=['mixed','int','ext','gr1','gr2','gr3','gr4'];
-  allKeys.forEach(function(k){
-    if(hemoVals[k]){
-      var idx=cfsSel.rectum.indexOf(hemoVals[k].val);
-      if(idx>-1)cfsSel.rectum.splice(idx,1);
-    }
-    clrCfsSel(gEl('hemo-'+k));
-  });
-  hemoSel={mixed:false,int:false,ext:false,grade:null};
-}
-function selectHemo(type){
-  var info=hemoVals[type];
-  if(type==='gr1'||type==='gr2'||type==='gr3'||type==='gr4'){
-    // Grade: exclusive
-    ['gr1','gr2','gr3','gr4'].forEach(function(g){
-      if(g!==type&&hemoSel.grade===g){
-        var idx=cfsSel.rectum.indexOf(hemoVals[g].val);if(idx>-1)cfsSel.rectum.splice(idx,1);
-        clrCfsSel(gEl('hemo-'+g));
-      }
-    });
-    if(hemoSel.grade===type){
-      var idx=cfsSel.rectum.indexOf(info.val);if(idx>-1)cfsSel.rectum.splice(idx,1);
-      hemoSel.grade=null;clrCfsSel(gEl('hemo-'+type));
-    } else {
-      hemoSel.grade=type;cfsSel.rectum.push(info.val);setCfsSel(gEl('hemo-'+type),info.lv);
-    }
-  } else {
-    // Mixed / Internal / External: 三選一
-    var typeGroup=['mixed','int','ext'];
-    if(hemoSel[type]){
-      var idx=cfsSel.rectum.indexOf(info.val);if(idx>-1)cfsSel.rectum.splice(idx,1);
-      hemoSel[type]=false;clrCfsSel(gEl('hemo-'+type));
-    } else {
-      // Clear others in group
-      typeGroup.forEach(function(t){
-        if(t!==type&&hemoSel[t]){
-          var i=cfsSel.rectum.indexOf(hemoVals[t].val);if(i>-1)cfsSel.rectum.splice(i,1);
-          hemoSel[t]=false;clrCfsSel(gEl('hemo-'+t));
-        }
-      });
-      hemoSel[type]=true;cfsSel.rectum.push(info.val);setCfsSel(gEl('hemo-'+type),info.lv);
-    }
-  }
-  var hasAny=hemoSel.mixed||hemoSel.int||hemoSel.ext||hemoSel.grade;
-  setCfsSel(gEl('ftag-hemo-btn'),hasAny?'ok':null);
-  cfsUpdStatus('rectum');cfsAutoPreview();
-}
-// ---- end Hemorrhoids Panel ----
-
-// ---- CFS Colitis Panel ----
-var ccolitisGrade=null, ccolitisIschemic=false, ccolitisDiverti=false;
-var ccolitisVals={
-  mild:    {val:'mild colitis',lv:'warn',imp:'Mild colitis'},
-  moderate:{val:'moderate colitis with mucosal edema and friability',lv:'warn',imp:'Moderate colitis'},
-  severe:  {val:'severe colitis with spontaneous bleeding and deep ulcers',lv:'danger',imp:'Severe colitis'},
-  ischemic:{val:'Patchy, segmental areas of friable, edematous, and erythematous mucosa. Scattered hemorrhagic erosions or deeper linear ulcerations.',lv:'danger',imp:'Ischemic colitis'},
-  diverti: {val:'diverticulitis changes',lv:'danger',imp:'Diverticulitis'},
-};
-// ============================================================
-// CFS Submucosal lesion + Suspicious malignancy multi-lesion
-// ============================================================
-var cMlCfg={
-  csml:{grp:'colon', type:'sml', color:'warn',   label:'Colon submucosal lesion'},
-  cmal:{grp:'colon', type:'mal', color:'danger',  label:'Colon suspicious malignancy'},
-  rsml:{grp:'rectum',type:'sml', color:'warn',   label:'Rectal submucosal lesion'},
-  rmal:{grp:'rectum',type:'mal', color:'danger',  label:'Rectal suspicious malignancy'},
-};
-var cMlState={csml:{lesions:[],activeIdx:0},cmal:{lesions:[],activeIdx:0},rsml:{lesions:[],activeIdx:0},rmal:{lesions:[],activeIdx:0}};
-Object.keys(cMlCfg).forEach(function(id){ mlShell(id,cMlCfg[id].color,'cMlAdd(\''+id+'\')'); });
-
-function cMlNewLesion(type){return type==='sml'?{cm:'',loc:'',procs:['bx']}:{grade:'',nice:'',cm:'',loc:'',procs:[]};}
-function toggleCMlPanel(id){
-  var cfg=cMlCfg[id];
-  var btn=gEl('ftag-'+id+'-btn'),opening=panelFlip(id+'-panel');
-  if(opening===null)return;
-  if(opening){
-    var st=cMlState[id];
-    if(!st.lesions.length)st.lesions=[cMlNewLesion(cfg.type)];
-    cMlRender(id);setCfsSel(btn,cfg.color);
-  } else {
-    cMlState[id]={lesions:[],activeIdx:0};
-    ['tabs','panels'].forEach(function(s){var e=gEl(id+'-'+s);if(e)e.innerHTML='';});
-    clrCfsSel(btn);
-    // Remove from cfsSel
-    var grp=cfg.grp;cfsSel[grp]=cfsSel[grp].filter(function(v){return !v.startsWith('__'+id.toUpperCase()+'__');});
-    Object.keys(cfsPolypLabels).forEach(function(k){if(k.startsWith('__'+id.toUpperCase()+'__'))delete cfsPolypLabels[k];});
-    cfsUpdStatus(grp);cfsAutoPreview();
-  }
-}
-function cMlAdd(id){
-  var st=cMlState[id];
-  st.lesions.push(cMlNewLesion(cMlCfg[id].type));st.activeIdx=st.lesions.length-1;
-  cMlRender(id);
-}
-function cMlRemove(id,i){
-  var st=cMlState[id];
-  st.lesions.splice(i,1);st.activeIdx=Math.min(st.activeIdx,st.lesions.length-1);
-  if(!st.lesions.length)st.lesions=[cMlNewLesion(cMlCfg[id].type)];
-  cMlRender(id);cMlUpdate(id);
-}
-function cMlSetActive(id,i){cMlState[id].activeIdx=i;cMlRender(id);}
-function cMlField(id,i,field,val){
-  cMlState[id].lesions[i][field]=val;
-  if(field==='grade'||field==='nice')cMlRender(id);
-  cMlUpdate(id);
-}
-function cMlToggleProc(id,i,procId){
-  var l=cMlState[id].lesions[i];
-  var idx=l.procs.indexOf(procId);if(idx>-1)l.procs.splice(idx,1);else l.procs.push(procId);
-  cMlRender(id);cMlUpdate(id);
-}
-function cMlRender(id){
-  var cfg=cMlCfg[id],st=cMlState[id];
-  var tabsEl=gEl(id+'-tabs');
-  if(tabsEl)tabsEl.innerHTML=st.lesions.map(function(l,i){
-    return '<div class="nodule-tab '+(i===st.activeIdx?'active':'')+'" onclick="cMlSetActive(\''+id+'\','+i+')">Lesion '+(i+1)+'</div>';
-  }).join('');
-  var panelsEl=gEl(id+'-panels');if(!panelsEl)return;
-  panelsEl.innerHTML=st.lesions.map(function(l,i){
-    var isRectum=id.startsWith('r');
-    var body='';
-    if(cfg.type==='sml'){
-      // Submucosal: size + location + biopsy
-      var locHtml=isRectum
-        ? '<input class="in-sm w100 mx4" type="text" value="'+(l.loc||'').replace(/"/g,'&quot;')+'" oninput="cMlField(\''+id+'\','+i+',\'loc\',this.value)">'
-        : '<select class="in-sm mx4" oninput="cMlField(\''+id+'\','+i+',\'loc\',this.value)"><option value="">Location</option>'+colonLocs.map(function(loc){return '<option value="'+loc+'"'+(l.loc===loc?' selected':'')+'>'+loc+'</option>';}).join('')+'</select>';
-      body='<div class="lh2 fs12 mb5">Size: <input class="in-sm w44 mx3" type="text" value="'+(l.cm||'').replace(/"/g,'&quot;')+'" oninput="cMlField(\''+id+'\','+i+',\'cm\',this.value)">cm'+locHtml+'</div>'
-        +'<div class="chips mt4">'+smlProcs.map(function(p){return '<span class="fs12 ftag'+(l.procs.includes(p.id)?' sel-ok':'')+'" onclick="cMlToggleProc(\''+id+'\','+i+',\''+p.id+'\')">'+p.label+'</span>';}).join('')+'</div>';
-    } else {
-      // Malignancy: Paris + NICE + size + location + proc
-      var gradeRow=parisOpts.map(function(o){return '<span class="fs12 ftag'+(l.grade===o.g?' sel-danger':'')+'" onclick="cMlField(\''+id+'\','+i+',\'grade\',\''+(l.grade===o.g?'':o.g)+'\')">'+o.g+'</span>';}).join('');
-      var niceRow=niceOpts.map(function(o){return '<span class="fs12 ftag'+(l.nice===o.g?' sel-ok':'')+'" onclick="cMlField(\''+id+'\','+i+',\'nice\',\''+(l.nice===o.g?'':o.g)+'\')">'+o.g+'</span>';}).join('');
-      var procRow=colonProcs.map(function(p){return '<span class="fs12 mb3 ftag'+(l.procs.includes(p.id)?' sel-ok':'')+'" onclick="cMlToggleProc(\''+id+'\','+i+',\''+p.id+'\')">'+p.label+'</span>';}).join('');
-      var desc=parisOpts.find(function(o){return o.g===l.grade;});
-      var locHtml2=isRectum
-        ? '<input class="in-sm w100 mx4" type="text" value="'+(l.loc||'').replace(/"/g,'&quot;')+'" oninput="cMlField(\''+id+'\','+i+',\'loc\',this.value)">'
-        : '<select class="in-sm mx4" oninput="cMlField(\''+id+'\','+i+',\'loc\',this.value)"><option value="">Location</option>'+colonLocs.map(function(loc){return '<option value="'+loc+'"'+(l.loc===loc?' selected':'')+'>'+loc+'</option>';}).join('')+'</select>';
-      body='<div class="chips5 mb4">'+gradeRow+'</div>'
-        
-        +'<div class="chips mb4">'+niceRow+'</div>'
-        +'<div class="lh2 fs12 mb4">Size: <input class="in-sm w44 mx3" type="text" value="'+(l.cm||'').replace(/"/g,'&quot;')+'" oninput="cMlField(\''+id+'\','+i+',\'cm\',this.value)">cm'+locHtml2+'</div>'
-        +'<div class="chips">'+procRow+'</div>';
-    }
-    return '<div class="nodule-panel '+(i===st.activeIdx?'active':'')+'">'+body
-      +(st.lesions.length>1?'<button class="mini-btn mt6" onclick="cMlRemove(\''+id+'\','+i+')">✕ Remove</button>':'')
-      +'</div>';
-  }).join('');
-}
-function cMlUpdate(id){
-  var cfg=cMlCfg[id],st=cMlState[id],grp=cfg.grp;
-  var pfxUp='__'+id.toUpperCase()+'__';
-  cfsSel[grp]=cfsSel[grp].filter(function(v){return !v.startsWith(pfxUp);});
-  Object.keys(cfsPolypLabels).forEach(function(k){if(k.startsWith(pfxUp))delete cfsPolypLabels[k];});
-  var isSml=cfg.type==='sml';
-  var validLesions=st.lesions.filter(function(l){return isSml?l.cm:l.grade;});
-  if(!validLesions.length){clrCfsSel(gEl('ftag-'+id+'-btn'));cfsUpdStatus(grp);cfsAutoPreview();return;}
-  var cmlProcSrc=isSml?smlProcs:colonProcs;
-  function resolveProc(p){var f=cmlProcSrc.find(function(o){return o.id===p;});return f?f.label:p;}
-  // Sentinel impression
-  var allProcs=[];
-  validLesions.forEach(function(l){
-    l.procs.forEach(function(p){var label=resolveProc(p);if(allProcs.indexOf(label)===-1)allProcs.push(label);});
-  });
-  var combinedProcStr=allProcs.join(', ');
-  var suffix=isSml?'lesion':'malignancy';
-  var baseLabel=validLesions.length>1?cfg.label.replace(new RegExp(suffix+'$'),suffix+'s'):cfg.label;
-  cfsPolypLabels[pfxUp+'IMP__']=baseLabel+(combinedProcStr?', '+combinedProcStr:', s/p biopsy');
-  cfsSel[grp].push(pfxUp+'IMP__');
-  // Per-lesion findings
-  validLesions.forEach(function(l,i){
-    var procStr=l.procs.map(resolveProc).join(', ');
-    var cm=l.cm||'__';
-    var loc=l.loc||'';
-    var val;
-    if(isSml){
-      val=pfxUp+i+'__One Submucosal lesion '+cm+'cm'+(loc?' '+loc:'')+(procStr?', '+procStr:', s/p biopsy');
-    } else {
-      var gradeStr=l.grade?'Paris '+l.grade+' ':'';
-      var niceStr=l.nice?l.nice+' ':'';
-      val=pfxUp+i+'__One Suspicious malignancy '+(gradeStr||niceStr?'('+gradeStr.trim()+(niceStr?' '+niceStr.trim():'')+') ':'')+cm+'cm'+(loc?' '+loc:'')+(procStr?', '+procStr:'');
-    }
-    cfsSel[grp].push(val);
-  });
-  setCfsSel(gEl('ftag-'+id+'-btn'),cfg.color);cfsUpdStatus(grp);cfsAutoPreview();
-}
-// ============================================================
-
-function toggleCcolitisPanel(){
-  var btn=gEl('ftag-ccolitis-btn'),opening=panelFlip('ccolitis-panel');
-  if(opening===null)return;
-  if(opening){
-    unselect('cfs','colon','colonic mucosa normal throughout');
-    setCfsSel(btn,'warn');
-  } else {
-    clearCcolitisState();clrCfsSel(btn);cfsUpdStatus('colon');cfsAutoPreview();
-  }
-}
-function clearCcolitisState(){
-  var keys=[ccolitisGrade&&ccolitisVals[ccolitisGrade]&&ccolitisVals[ccolitisGrade].val,
-    ccolitisIschemic&&ccolitisVals.ischemic.val,ccolitisDiverti&&ccolitisVals.diverti.val].filter(Boolean);
-  keys.forEach(function(v){var i=cfsSel.colon.indexOf(v);if(i>-1)cfsSel.colon.splice(i,1);});
-  ccolitisGrade=null;ccolitisIschemic=false;ccolitisDiverti=false;
-  ['ccolitis-mild','ccolitis-moderate','ccolitis-severe','ccolitis-ischemic','ccolitis-diverti'].forEach(function(id){clrCfsSel(gEl(id));});
-}
-function selectCcolitis(type){
-  var info=ccolitisVals[type];
-  if(type==='ischemic'||type==='diverti'){
-    var stateKey=type==='ischemic'?'ccolitisIschemic':'ccolitisDiverti';
-    var curOn=window[stateKey];
-    if(curOn){var i=cfsSel.colon.indexOf(info.val);if(i>-1)cfsSel.colon.splice(i,1);window[stateKey]=false;clrCfsSel(gEl('ccolitis-'+type));}
-    else{cfsSel.colon.push(info.val);window[stateKey]=true;setCfsSel(gEl('ccolitis-'+type),info.lv);}
-  } else {
-    // grade: mild/moderate/severe — 三選一
-    if(ccolitisGrade){var i=cfsSel.colon.indexOf(ccolitisVals[ccolitisGrade].val);if(i>-1)cfsSel.colon.splice(i,1);}
-    ['ccolitis-mild','ccolitis-moderate','ccolitis-severe'].forEach(function(id){clrCfsSel(gEl(id));});
-    if(ccolitisGrade===type){ccolitisGrade=null;}
-    else{ccolitisGrade=type;cfsSel.colon.push(info.val);setCfsSel(gEl('ccolitis-'+type),info.lv);}
-  }
-  var hasAny=ccolitisGrade||ccolitisIschemic||ccolitisDiverti;
-  if(hasAny)setCfsSel(gEl('ftag-ccolitis-btn'),'warn');else clrCfsSel(gEl('ftag-ccolitis-btn'));
-  cfsUpdStatus('colon');cfsAutoPreview();
-}
-function setCfsSel(el,lv){if(!el)return;clrCls(el);if(lv)el.classList.add('sel-'+lv);}
-function clrCfsSel(el){if(el)clrCls(el);}
-
-// ---- CFS Colon multi-lesion Polyp / Ulcer ----
-var colonLocs=['cecum','A-colon','hepatic flexure','T-colon','splenic flexure','D-colon','S-D junction','S-colon'];
+// ---- 病灶處置（胃鏡用；大腸鏡在 cfs.js） ----
 var smlProcs=[
   {id:'bx',   label:'s/p biopsy'},
   {id:'bxbob',label:'s/p bite-on-bite biopsy'},
@@ -3480,180 +3142,6 @@ var colonUlcerProcs=[
   {id:'hemo2',label:'s/p hemostasis with injection therapy'},
   {id:'hemo3',label:'s/p hemostasis with heater probe'},
 ];
-// Colon polyp (Paris classification)
-var cpolypState={lesions:[],activeIdx:0};
-// Colon ulcer (Forrest classification)
-var culcerState={lesions:[],activeIdx:0};
-var rectumLocs=['rectum','anus'];
-
-// Rectum ulcer (rulcer)
-var rulcerState={lesions:[],activeIdx:0};
-
-// Rectum polyp (rpolyp)
-var rpolypState={lesions:[],activeIdx:0};
-/* ── 大腸鏡多病灶面板：結腸／直腸 × 瘜肉／潰瘍，四種共用一套 ───────────────
-   瘜肉用 Paris＋NICE 分類，潰瘍用 Forrest 分類；差別寫在 CML 設定表。
-   狀態放在 cpolypState、culcerState、rpolypState、rulcerState（草稿存檔沿用這四個名稱），
-   面板 HTML 與 colonRenderPanel 產生的按鈕仍呼叫 cpolypAdd()、rulcerSetField() 這類名稱，由最下面的迴圈產生。 */
-var CML={
-  cpolyp:{grp:'colon', site:'Colon', polyp:true,  lv:'warn'},
-  culcer:{grp:'colon', site:'Colon', polyp:false, lv:'danger', locs:function(){return colonLocs;}},
-  rpolyp:{grp:'rectum',site:'Rectal',polyp:true,  lv:'warn',   locs:function(){return rectumLocs;}},
-  rulcer:{grp:'rectum',site:'Rectal',polyp:false, lv:'danger', locs:function(){return rectumLocs;}}
-};
-function cmlState(id){ return window[id+'State']; }
-function cmlValid(id,l){ return CML[id].polyp ? !!(l.grade||l.nice) : !!l.grade; }
-function cmlProc(id,p){ var f=(!CML[id].polyp&&colonUlcerProcs.find(function(o){return o.id===p;}))||colonProcs.find(function(o){return o.id===p;}); return f?f.label:p; }
-function cmlClearSel(id){
-  var g=CML[id].grp, P='__'+id.toUpperCase()+'__';
-  cfsSel[g]=cfsSel[g].filter(function(v){ return v.indexOf(P)!==0; });
-  Object.keys(cfsPolypLabels).forEach(function(k){ if(k.indexOf(P)===0) delete cfsPolypLabels[k]; });
-}
-function cmlToggle(id){
-  var st=cmlState(id), btn=gEl('ftag-'+id+'-btn'), opening=panelFlip(id+'-panel');
-  if(opening===null) return;
-  if(opening){ if(!st.lesions.length) st.lesions=[colonNewLesion()]; cmlRender(id); return; }
-  st.lesions=[]; st.activeIdx=0; clrCfsSel(btn); cmlClearSel(id);
-  cfsUpdStatus(CML[id].grp); cfsAutoPreview();
-}
-function cmlAdd(id){ var st=cmlState(id); st.lesions.push(colonNewLesion()); st.activeIdx=st.lesions.length-1; cmlRender(id); }
-function cmlRemove(id,i){
-  var st=cmlState(id); st.lesions.splice(i,1); st.activeIdx=Math.min(st.activeIdx,st.lesions.length-1);
-  if(!st.lesions.length) st.lesions=[colonNewLesion()];
-  cmlRender(id); cmlUpdate(id);
-}
-function cmlSetActive(id,i){ cmlState(id).activeIdx=i; cmlRender(id); }
-function cmlSetField(id,field,val,i){
-  cmlState(id).lesions[i][field]=val;
-  if(field==='grade'||(CML[id].polyp&&field==='nice')) cmlRender(id);
-  cmlUpdate(id);
-}
-function cmlToggleProc(id,i,procId){
-  var l=cmlState(id).lesions[i], k=l.procs.indexOf(procId);
-  if(k>-1) l.procs.splice(k,1); else l.procs.push(procId);
-  cmlRender(id); cmlUpdate(id);
-}
-function cmlRender(id){
-  var c=CML[id];
-  colonRenderPanel(id,cmlState(id),c.polyp?parisOpts:forrestOpts,c.lv,id+'SetField',id+'ToggleProc',id+'Remove',id+'SetActive',
-    c.locs?c.locs():undefined, id==='cpolyp'?undefined:(c.polyp?colonProcs:colonUlcerProcs));
-}
-// 報告：先放一句總結（印象用），再逐顆描述
-function cmlUpdate(id){
-  var c=CML[id], st=cmlState(id), g=c.grp, P='__'+id.toUpperCase()+'__', btn=gEl('ftag-'+id+'-btn');
-  cmlClearSel(id);
-  var valid=st.lesions.filter(function(l){ return cmlValid(id,l); });
-  if(!valid.length){ clrCfsSel(btn); cfsUpdStatus(g); cfsAutoPreview(); return; }
-  var locs=[], procs=[];
-  valid.forEach(function(l){
-    if(l.loc&&locs.indexOf(l.loc)<0) locs.push(l.loc);
-    l.procs.forEach(function(p){ var t=cmlProc(id,p); if(procs.indexOf(t)<0) procs.push(t); });
-  });
-  var key=P+'IMP__';
-  cfsSel[g].push(key);
-  cfsPolypLabels[key]=c.site+' '+(c.polyp?'polyp':'ulcer')+(valid.length>1?'s':'')
-    +(locs.length?' at '+locs.join(', '):'')+(procs.length?' '+procs.join(', '):', s/p biopsy');
-  st.lesions.forEach(function(l,i){
-    if(!cmlValid(id,l)) return;
-    var cm=l.cm||'__', where=(l.loc?' at '+l.loc:''), procStr=l.procs.map(function(p){ return cmlProc(id,p); }).join(', ');
-    var body;
-    if(c.polyp){
-      var d=l.grade?parisOpts.find(function(o){return o.g===l.grade;}):null;
-      var gradeStr=l.grade?'Paris '+l.grade+' ('+(d?d.shortDesc||d.desc:'')+') ':'';
-      var niceStr=l.nice?l.nice+' ':'';
-      body='One '+cm+'cm '+gradeStr+niceStr+'polypoid lesion';
-    } else {
-      body='One Forrest '+l.grade+' ('+forrestOpts.find(function(o){return o.g===l.grade;}).desc+') ulcer around '+cm+'cm';
-    }
-    cfsSel[g].push(P+i+'__'+body+where+(procStr?', '+procStr:''));
-  });
-  setCfsSel(btn,c.lv); cfsUpdStatus(g); cfsAutoPreview();
-}
-// 面板按鈕用的名稱：toggleCpolypPanel、cpolypAdd、cpolypSetField…
-Object.keys(CML).forEach(function(id){
-  mlShell(id,CML[id].lv,id+'Add()');
-  window['toggle'+id[0].toUpperCase()+id.slice(1)+'Panel']=function(){ cmlToggle(id); };
-  window[id+'Add']=function(){ cmlAdd(id); };
-  window[id+'Remove']=function(i){ cmlRemove(id,i); };
-  window[id+'SetActive']=function(i){ cmlSetActive(id,i); };
-  window[id+'SetField']=function(f,v,i){ cmlSetField(id,f,v,i); };
-  window[id+'ToggleProc']=function(i,p){ cmlToggleProc(id,i,p); };
-  window[id+'Render']=function(){ cmlRender(id); };
-  window[id+'Update']=function(){ cmlUpdate(id); };
-});
-
-function colonNewLesion(){return {grade:'',nice:'',cm:'',loc:'',procs:[]};}
-function colonRenderPanel(id,state,opts,color,setFieldFn,toggleProcFn,removeFn,setActiveFn,locs,procList){
-  locs=locs||colonLocs;procList=procList||colonProcs;
-  var tabsEl=gEl(id+'-tabs');
-  if(tabsEl)tabsEl.innerHTML=state.lesions.map(function(l,i){
-    return '<div class="nodule-tab '+(i===state.activeIdx?'active':'')+'" onclick="'+setActiveFn+'('+i+')">Lesion '+(i+1)+'</div>';
-  }).join('');
-  var panelsEl=gEl(id+'-panels');if(!panelsEl)return;
-  panelsEl.innerHTML=state.lesions.map(function(l,i){
-    var gradeOpts=opts.map(function(o){
-      return '<span class="fs12 ftag'+(l.grade===o.g?' sel-'+color:'')+'" onclick="'+setFieldFn+'(\'grade\',\''+(l.grade===o.g?'':o.g)+'\','+i+')">'+o.g+'</span>';
-    }).join('');
-    var desc=opts.find(o=>o.g===l.grade);
-    var descTxt='';
-    var niceRow='';
-    if(opts===parisOpts){
-      var niceBtns=niceOpts.map(function(o){
-        return '<span class="fs12 ftag'+(l.nice===o.g?' sel-ok':'')+'" onclick="'+setFieldFn+'(\'nice\',\''+(l.nice===o.g?'':o.g)+'\','+i+')">'+o.g+'</span>';
-      }).join('');
-      var niceDesc=niceOpts.find(o=>o.g===l.nice);
-      var niceDescTxt='';
-      niceRow='<div class="chips5 mt5 mb3">'+niceBtns+'</div>'+niceDescTxt;
-    }
-    var locOpts='<select class="in-sm mx4" oninput="'+setFieldFn+'(\'loc\',this.value,'+i+')"><option value="">Location</option>'+locs.map(function(loc){return '<option value="'+loc+'"'+(l.loc===loc?' selected':'')+'>'+loc+'</option>';}).join('')+'</select>';
-    var procOpts=procList.map(function(p){return '<span class="fs12 mb3 ftag'+(l.procs.includes(p.id)?' sel-ok':'')+'" onclick="'+toggleProcFn+'('+i+',\''+p.id+'\')">'+p.label+'</span>';}).join('');
-    return '<div class="nodule-panel '+(i===state.activeIdx?'active':'')+'">'
-      +'<div class="chips5 mb4">'+gradeOpts+'</div>'
-      +descTxt
-      +niceRow
-      +'<div class="lh2 mt5">Size: <input class="in-sm w44 mx4" type="text" value="'+(l.cm||'')+'" oninput="'+setFieldFn+'(\'cm\',this.value,'+i+')">cm'+locOpts+'</div>'
-      +'<div class="mt6 fs12 fw5 c-muted">Procedure:</div>'
-      +'<div class="chips mt4">'+procOpts+'</div>'
-      +(state.lesions.length>1?'<button class="mini-btn mt6" onclick="'+removeFn+'('+i+')">✕ Remove</button>':'')
-      +'</div>';
-  }).join('');
-}
-// ---- end CFS Colon panels ----
-
-// Mutual-exclusive normal: deselects the other normal AND clears all abnormals in grp
-function cfTagNormalEx(el,grp,group){
-  var isOn=isSel(el);
-  // Deselect all in group first
-  RD.querySelectorAll('#page-cfs .ftag[data-val]').forEach(function(e){
-    if(e===el)return;
-    // Only deselect the other member of the same logical group (not intubated / unremarkable)
-    var otherVals=['terminal ileum not intubated','terminal ileum unremarkable'];
-    if(group==='ti-overall'&&otherVals.includes(e.dataset.val)){
-      clrCls(e);
-      var i=cfsSel[grp].indexOf(e.dataset.val);if(i>-1)cfsSel[grp].splice(i,1);
-    }
-  });
-  if(isOn){// was on → just deselect, abnormals already cleared on selection so just update
-    clrCls(el);
-    var idx=cfsSel[grp].indexOf(el.dataset.val);if(idx>-1)cfsSel[grp].splice(idx,1);
-  } else {
-    // Clear abnormals
-    var arr=cfsSel[grp];
-    for(var i=arr.length-1;i>=0;i--){
-      var v=arr[i];
-      if(v!=='terminal ileum not intubated'&&v!=='terminal ileum unremarkable')arr.splice(i,1);
-    }
-    RD.querySelectorAll('#csec-term .ftag').forEach(function(e){
-      var v=e.dataset.val||'';
-      if(v!=='terminal ileum not intubated'&&v!=='terminal ileum unremarkable')clrCls(e);
-    });
-    cfsSel[grp].push(el.dataset.val);
-    el.classList.add('sel-ok');
-  }
-  cfsUpdStatus(grp);cfsAutoPreview();
-}
-// ---- CFS Incomplete Study ----
-var cincompReasons=[];
 // ---- Foreign body retrieval (EGD) ----
 var efbTool='';
 function toggleEfbPanel(){
@@ -3725,279 +3213,6 @@ function updateEband(){
   setCls(gEl('ftag-eband-btn'),'danger');egdUpdStatus('eoth');egdAutoPreview();
 }
 
-// ---- Foreign body retrieval (CFS) ----
-var cfbTool='';
-function toggleCfbPanel(){
-  var btn=gEl('ftag-cfb-btn'),opening=panelFlip('cfb-panel');
-  if(opening===null)return;
-  if(!opening){cfbTool='';['cfb-alli','cfb-snare'].forEach(function(id){clrCls(gEl(id));});
-    Object.keys(cfsPolypLabels).forEach(function(k){if(/^The target was grasped/.test(k))delete cfsPolypLabels[k];});
-    removeCfsPolyp('The target was grasped');clrCls(btn);cfsUpdStatus('polyp');cfsAutoPreview();}
-  else{setCls(btn,'warn');}
-}
-function selectCfbTool(el){
-  ['cfb-alli','cfb-snare'].forEach(function(id){clrCls(gEl(id));});
-  cfbTool=el.dataset.tool;setCls(el,'ok');
-  removeCfsPolyp('The target was grasped');
-  var val='The target was grasped by ('+cfbTool+') following overtube insertion. It was retrieved successfully with the over tube method. The patient tolerated procedure well without immediate complication.';
-  cfsSel.polyp.push(val);
-  cfsPolypLabels[val]='Foreign body retrieval';
-  setCfsSel(gEl('ftag-cfb-btn'),'ok');cfsUpdStatus('polyp');cfsAutoPreview();
-}
-
-var cfsPolypLabels={}; // val -> short label for impression
-
-var chemoOpts={epi:false,clip:false,heat:false,apc:false};
-function toggleChemoPanel(){
-  var btn=gEl('ftag-chemo-btn'),opening=panelFlip('chemo-panel');
-  if(opening===null)return;
-  if(!opening){
-    chemoOpts={epi:false,clip:false,heat:false,apc:false};
-    ['chemo-epi-btn','chemo-clip','chemo-heat','chemo-apc'].forEach(function(id){clrCls(gEl(id));});
-    ['chemo-epi-sub','chemo-clip-sub','chemo-heat-sub','chemo-apc-sub'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-    Object.keys(cfsPolypLabels).forEach(function(k){if(/^__CHEMO__/.test(k))delete cfsPolypLabels[k];});
-    removeCfsPolyp('__CHEMO__');clrCls(btn);cfsUpdStatus('polyp');cfsAutoPreview();
-  } else {setCls(btn,'danger');updateChemo();}
-}
-function toggleChemoOpt(opt,el){
-  chemoOpts[opt]=!chemoOpts[opt];
-  if(chemoOpts[opt])setCls(el,'ok');else clrCls(el);
-  var sub=gEl('chemo-'+opt+'-sub');if(sub)sub.style.display=chemoOpts[opt]?'block':'none';
-  updateChemo();
-}
-function updateChemo(){
-  removeCfsPolyp('__CHEMO__');
-  var parts=[];
-  if(chemoOpts.epi){var epi=(gEl('chemo-epi')||{value:'6'}).value||'6';parts.push('Epinephrine (1:10000, total '+epi+'mL) was locally injected into the submucosa layer closing upon the bleeder.');}
-  if(chemoOpts.clip){var n=parseInt((gEl('chemo-clipN')||{value:'1'}).value)||1;parts.push(n===1?'Hemoclip was applied for the lesion.':n+' hemoclips were applied for the lesion.');}
-  if(chemoOpts.heat){var j=(gEl('chemo-heatJ')||{value:'30'}).value||'30';parts.push('Heater probe '+j+'J was used for thermocoagulation at oozing area.');}
-  if(chemoOpts.apc){var w=(gEl('chemo-apcW')||{value:'60'}).value||'60';var l=(gEl('chemo-apcL')||{value:'1.5'}).value||'1.5';parts.push('Argon-Plasma Coagulation(APC) probe at '+w+'W power and '+l+'L/min gas flow to the bleeder. Probe held close to the mucosal surface without direct contact.');}
-  var hasAny=chemoOpts.epi||chemoOpts.clip||chemoOpts.heat||chemoOpts.apc;
-  if(!hasAny){clrCls(gEl('ftag-chemo-btn'));cfsUpdStatus('polyp');cfsAutoPreview();return;}
-  parts.push('The patient tolerated procedure well without immediate complication.');
-  var val='__CHEMO__'+parts.join(' ');
-  cfsSel.polyp.push(val);
-  // Build impression label
-  var impOpts=[];
-  if(chemoOpts.epi)impOpts.push('epinephrine injection');
-  if(chemoOpts.clip){var nc=parseInt((gEl('chemo-clipN')||{value:'1'}).value)||1;impOpts.push(nc===1?'hemoclip':'hemoclips');}
-  if(chemoOpts.heat)impOpts.push('heater probe');
-  if(chemoOpts.apc)impOpts.push('APC');
-  cfsPolypLabels[val]='Endoscopic hemostasis'+(impOpts.length?' with '+impOpts.join(' + '):'');
-  setCfsSel(gEl('ftag-chemo-btn'),'danger');cfsUpdStatus('polyp');cfsAutoPreview();
-}
-// ---- end new others panels ----
-
-function toggleCincompPanel(){
-  var btn=gEl('ftag-cincomp-btn'),opening=panelFlip('cincomp-panel');
-  if(opening===null)return;
-  if(!opening){
-    removeCfsPolyp('Incomplete colonoscopy due to');
-    cincompReasons=[];clrCfsSel(btn);
-    ['cincomp-food','cincomp-prep','cincomp-blood','cincomp-intol'].forEach(function(id){clrCfsSel(gEl(id));});
-    cfsUpdStatus('polyp');cfsAutoPreview();
-  }
-}
-function toggleCincompReason(reason,el){
-  var idx=cincompReasons.indexOf(reason);
-  if(idx>-1){cincompReasons.splice(idx,1);clrCls(el);}
-  else{cincompReasons.push(reason);el.classList.add('sel-warn');}
-  updateCincompVal();
-}
-function updateCincompVal(){
-  removeCfsPolyp('Incomplete colonoscopy due to');
-  if(!cincompReasons.length){clrCfsSel(gEl('ftag-cincomp-btn'));cfsUpdStatus('polyp');cfsAutoPreview();return;}
-  var val='Incomplete colonoscopy due to '+cincompReasons.join(', ')+'.';
-  cfsSel.polyp.push(val);
-  setCfsSel(gEl('ftag-cincomp-btn'),'warn');cfsUpdStatus('polyp');cfsAutoPreview();
-}
-function removeCfsPolyp(key){
-  var arr=cfsSel.polyp;
-  for(var i=arr.length-1;i>=0;i--){if(arr[i].indexOf(key)===0)arr.splice(i,1);}
-}
-// ---- end CFS Incomplete Study ----
-
-// 依瘜肉數量與大小預選追蹤間隔（國健署《大腸癌篩檢指引》2021）。
-// 病理還沒出來，只能用數量與大小判斷；醫師手動點過間隔之後就不再自動改。
-var cfsRepeatManual=false,cfsRepeatAuto=false,cfsPendManual=false;
-function cfsRepeatTier(){
-  var ls=cpolypState.lesions.concat(rpolypState.lesions).filter(function(l){return l.grade||l.nice;});
-  if(!ls.length)return '';
-  if(ls.length>=10)return 'p10';
-  var big=ls.some(function(l){var c=parseFloat(l.cm);return c>=1;});
-  return (ls.length>=3||big)?'high':'low';
-}
-function cfsAutoRepeat(){
-  if(cfsRepeatManual)return;
-  var tier=cfsRepeatTier(),hint=gEl('cfs-repeat-hint');
-  var cur=RD.querySelector('#page-cfs .ftag[data-group="cfs-repeat"].sel-ok, #page-cfs .ftag[data-group="cfs-repeat"].sel-warn, #page-cfs .ftag[data-group="cfs-repeat"].sel-danger');
-  var want=tier?RD.querySelector('#page-cfs .ftag[data-tier="'+tier+'"]'):null;
-  var pend=gEl('cfs-pend-tag');
-  if(tier&&!cfsPendManual&&pend&&cfsSel.creco.indexOf(pend.dataset.val)<0)tag(pend,'creco');
-  if(cur!==want){
-    cfsRepeatAuto=true;
-    if(want)tagEx(want,'creco','cfs-repeat');else if(cur)tagEx(cur,'creco','cfs-repeat');
-    cfsRepeatAuto=false;
-  }
-  if(hint)hint.hidden=!tier;
-}
-var cfsRepeatBusy=false;
-function cfsAutoPreview(){
-  if(!cfsRepeatBusy){cfsRepeatBusy=true;try{cfsAutoRepeat();}finally{cfsRepeatBusy=false;}}
-  var out=RD.getElementById('cfs-rtxt'); if(!out)return;
-  // reuse cfsGenerate logic without scroll/button animation
-  var chk=(RD.getElementById('cfs-ptchk')||{}).checked;
-  var n=chk?((RD.getElementById('cfs-n')||{value:''}).value.trim()||'—'):'';
-  var id=chk?((RD.getElementById('cfs-id')||{value:''}).value.trim()||'—'):'';
-  var d=chk?((RD.getElementById('cfs-d')||{value:''}).value||'—'):'';
-  var doc=chk?((RD.getElementById('cfs-doc')||{value:''}).value.trim()||'—'):'';
-  function getOt(k){return oneLine((RD.getElementById('cot-'+k)||{value:''}).value);}
-  var indication=getIndication('cfs');
-  var preMedVals=['Split dose prep (Bowklean)','Split dose prep (PEG)',
-                  '2% Lidocaine gel for lubricant','Hyoscine (Scopolamine) 20mg IV slowly'];
-  var sedVals=['performed without sedation','performed under conscious sedation'];
-  var preArr=cfsSel.cprep.filter(function(v){return preMedVals.indexOf(v)>-1;});
-  var sedArr=cfsSel.cprep.filter(function(v){return sedVals.indexOf(v)>-1;});
-  var qualArr=cfsSel.cprep.filter(function(v){return preMedVals.indexOf(v)===-1&&sedVals.indexOf(v)===-1;});
-  var preLine=preArr.length?'* Pre-medication: '+preArr.join('; '):'';
-  var sedLine=sedArr.length?'* Sedation: '+sedArr.join('; '):'* Sedation: performed without sedation';
-  var qualLine=qualArr.length?'* Bowel preparation: '+qualArr.join('; '):'* Bowel preparation: adequate preparation';
-  var prepExtra=getOt('cprep'); if(prepExtra)qualLine+='; '+prepExtra;
-  var procLines=[preLine,sedLine,qualLine].filter(Boolean);
-  var insLine=cfsGetInsLine();
-  var timeLine=cfsGetTimingLine();
-  var procInfoLines=[insLine,timeLine].filter(Boolean);
-  function sec(arr,ot,normal){var parts=arr.map(function(v){return v.replace(/^__[A-Z0-9_]+__(\d+__)?/,'');}).filter(function(v){return v&&v!=='IMP__';});if(ot)parts.push(ot);return parts.length?joinSemi(parts):normal;}
-  var colon=sec(cfsSel.colon,getOt('colon'),'Colonic mucosa normal throughout.');
-  var rectum=sec(cfsSel.rectum,getOt('rectum'),'Rectum unremarkable.');
-  var termArr=cfsSel.term.slice();var termOt=getOt('term');if(termOt)termArr.push(termOt);
-  var hasTerm=termArr.length>0; var term=joinSemi(termArr);
-  var polypArr=cfsSel.polyp.slice().map(function(v){return v.replace(/^__CHEMO__/,'');});var polypOt=getOt('polyp');if(polypOt)polypArr.push(polypOt);
-  var hasPolyp=polypArr.length>0; var polyp=joinSemi(polypArr);
-  // Build impression-ready polyp string (short labels for procedural entries)
-  var polypImpParts=polypArr.map(function(v){
-    var rawKey='__CHEMO__'+v; // check if stripped val maps to a chemo label
-    if(cfsPolypLabels[rawKey])return cfsPolypLabels[rawKey];
-    if(cfsPolypLabels[v])return cfsPolypLabels[v];
-    if(/^Endoscopic mucosal resection\(EMR\)/.test(v)) return 'EMR';
-    return v;
-  });
-  var impItems=[];
-  function hasAbnl(s){return /polyp|adenoma|malign|colitis|divert|ulcer|ileitis|hemorrhoid|serrated|lesion|stricture|bleed/i.test(s);}
-  var termImp=joinSemi(cfsSel.term.filter(function(v){return !/^terminal ileum (not intubated|unremarkable)$/.test(v);}).concat(termOt&&!isNormalText(termOt)?[termOt]:[]));
-  if(termImp)impItems.push(termImp.replace(/[.!?]+$/,''));
-  var colonImpParts=cfsSel.colon.map(function(v){
-    if(cfsPolypLabels[v])return cfsPolypLabels[v];
-    if(/^__(CSML|CMAL|RSML|RMAL|CPOLYP|CULCER)__\d+__/.test(v))return '';
-    if(/melanosis coli/i.test(v))return 'Melanosis coli';
-    return v.replace(/^__[A-Z0-9]+__\d+__/,'').replace(/^__[A-Z0-9]+__/,'');
-  }).filter(Boolean);
-  var colonOt=getOt('colon');if(colonOt)colonImpParts.push(colonOt);
-  colonImpParts.forEach(function(p){if(p.trim())impItems.push(p.trim().replace(/[.!?]+$/,''));});
-  var rectumImpParts=cfsSel.rectum.map(function(v){
-    if(cfsPolypLabels[v])return cfsPolypLabels[v];
-    if(/^__(RSML|RMAL|RULCER|RPOLYP)__\d+__/.test(v))return '';
-    return v.replace(/^__[A-Z0-9_]+__\d+__/,'');
-  }).filter(Boolean);var rectumOt=getOt('rectum');if(rectumOt)rectumImpParts.push(rectumOt);
-  rectumImpParts.forEach(function(p){if(p.trim())impItems.push(p.trim().replace(/[.!?]+$/,''));});
-  if(hasPolyp){
-    var polypImpStr=polypImpParts.filter(Boolean).join('; ');
-    if(hasAbnl(polyp)||polypImpStr)impItems.push(polypImpStr.trim().replace(/[.!?]+$/,''));
-  }
-  var impression=impItems.length?impItems.map(function(s){var t=s.trim().replace(/[.!?]+$/,'');return t.charAt(0).toUpperCase()+t.slice(1);}).join('. ')+'.':'No significant abnormality detected on colonoscopy.';
-  var recoArr=cfsSel.creco.slice();var recoOt=recoText((gEl('cot-creco')||{value:''}).value);if(recoOt)recoArr.push(recoOt);
-  // 建議段只在有勾選或自由輸入時才出現；追蹤間隔由 cfsAutoRepeat() 預選
-  var reco=recoArr.join(' ');
-  var lines=['COLONOSCOPY (CFS) REPORT'];
-  if(chk&&(n!=='—'||d!=='—'||doc!=='—'))lines.push(['Patient: '+n,'Date: '+d,'Physician: '+doc].join('  '));
-  if(indication)lines.push('Indication: '+indication);
-  lines.push('','PREPARATION & PROCEDURE INFORMATION:');
-  lines.push(procLines.join('\n'));
-  if(procInfoLines.length){lines.push(procInfoLines.join('\n'));}
-  lines.push('','FINDINGS:');
-  var findNum=1;
-  if(hasTerm)lines.push(findNum+++'. Terminal ileum: '+ensureDot(term));
-  lines.push(findNum+++'. Colon: '+ensureDot(colon));
-  lines.push(findNum+++'. Rectum and Anus: '+ensureDot(rectum));
-  if(hasPolyp)lines.push(findNum+++'. Others: '+ensureDot(polyp));
-  lines.push('','IMPRESSION:',impression);
-  if(recoArr.length){lines.push('','RECOMMENDATION:',reco);}
-  out.value=lines.join('\n');
-  RD.getElementById('cfs-rpt').classList.add('vis');
-}
-function cfsUpdStatus(grp) {
-  var st = RD.getElementById('cst-'+grp);
-  if(!st) return;
-  var arr = cfsSel[grp];
-  var hasDanger = arr.some(function(v){ return v.match(/malign|danger|severe|inadequate|high-grade|HGD|tubulovillous/i); });
-  var hasWarn = arr.some(function(v){ return v.match(/warn|polyp|adenoma|ulcer|colitis|divert|hemorrhoid|bleed|ileitis|stricture/i); });
-  if(!arr.length){ st.textContent='—'; st.className=grp==='creco'?'sec-status':'sec-status normal'; }
-  else if(hasDanger){ st.textContent='ABNORMAL'; st.className='sec-status abnormal'; }
-  else if(hasWarn){ st.textContent='NOTABLE'; st.className='sec-status partial'; }
-  else { st.textContent='FILLED'; st.className='sec-status normal'; }
-}
-function cfsScroll(id){
-  var el = RD.getElementById('csec-'+id) || RD.getElementById(id);
-  if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
-}
-function cfsClear() {
-  cfsSel = {cprep:[],term:[],colon:[],rectum:[],polyp:[],creco:[]};
-  cfsRepeatManual=false;cfsPendManual=false;
-  var rh=gEl('cfs-repeat-hint');if(rh)rh.hidden=true;
-  RD.querySelectorAll('#page-cfs .ftag').forEach(function(t){ t.className='ftag'; });
-  clearHemoState();
-  var hp=gEl('hemo-panel');if(hp)hp.style.display='none';
-  clrCfsSel(gEl('ftag-hemo-btn'));
-  cfbTool='';chemoOpts={epi:false,clip:false,heat:false,apc:false};cfsPolypLabels={};
-  ['cfb-panel','chemo-panel'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  ['ftag-cfb-btn','ftag-chemo-btn','cfb-alli','cfb-snare','chemo-epi-btn','chemo-clip','chemo-heat','chemo-apc'].forEach(function(id){clrCls(gEl(id));});
-  ['chemo-epi-sub','chemo-clip-sub','chemo-heat-sub','chemo-apc-sub'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  clrCfsSel(gEl('ftag-cincomp-btn'));
-  ['cincomp-food','cincomp-prep','cincomp-blood','cincomp-intol'].forEach(function(id){clrCfsSel(gEl(id));});
-  // Reset colon panels
-  clearCcolitisState();
-  rpolypState={lesions:[],activeIdx:0};rulcerState={lesions:[],activeIdx:0};
-  ['rpolyp-panel','rulcer-panel'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  ['ftag-rpolyp-btn','ftag-rulcer-btn'].forEach(function(id){clrCfsSel(gEl(id));});
-  cpolypState={lesions:[],activeIdx:0};culcerState={lesions:[],activeIdx:0};
-  Object.keys(cMlState).forEach(function(id){
-    cMlState[id]={lesions:[],activeIdx:0};
-    var p=gEl(id+'-panel');if(p)p.style.display='none';
-    clrCfsSel(gEl('ftag-'+id+'-btn'));
-    ['tabs','panels'].forEach(function(s){var e=gEl(id+'-'+s);if(e)e.innerHTML='';});
-  });
-  ['ccolitis-panel','cpolyp-panel','culcer-panel'].forEach(function(id){var p=gEl(id);if(p)p.style.display='none';});
-  ['ftag-ccolitis-btn','ftag-cpolyp-btn','ftag-culcer-btn'].forEach(function(id){clrCfsSel(gEl(id));});
-  ['cpolyp-tabs','cpolyp-panels','culcer-tabs','culcer-panels'].forEach(function(id){var e=gEl(id);if(e)e.innerHTML='';});
-  ['cprep','term','colon','rectum','polyp','creco'].forEach(function(g){
-    var ot = RD.getElementById('cot-'+g); if(ot) ot.value='';
-    cfsUpdStatus(g);
-  });
-  RD.querySelectorAll('#ind-bar-cfs .ind-tag').forEach(function(t){ t.classList.remove('sel'); });
-  var f=RD.getElementById('ind-free-cfs'); if(f) f.value='';
-  var out = RD.getElementById('cfs-rtxt'); if(out) out.value='';
-  // Reset insertion level & timing
-  cfsInsLevel = '';
-  ['cfs-ins-ti','cfs-ins-cec','cfs-ins-asc','cfs-ins-tc','cfs-ins-des','cfs-ins-sig'].forEach(function(id){
-    var el=RD.getElementById(id); if(el)el.classList.remove('sel-ok','sel-warn','sel-danger');
-  });
-  var cm=RD.getElementById('cfs-ins-cm'); if(cm)cm.value='';
-  var disp=RD.getElementById('cfs-ins-display'); if(disp)disp.textContent='';
-  var it=RD.getElementById('cfs-ins-time'); if(it)it.value='';
-  var wt=RD.getElementById('cfs-wd-time'); if(wt)wt.value='';
-  cfsInit();  // re-applies defaults including cecum + times
-  clearPatientBar('cfs');
-  draftClear();
-}
-function cfsGenerate() {
-  cfsAutoPreview();
-  var out=RD.getElementById('cfs-rtxt');
-  repReveal(out);
-  var bi=RD.getElementById('cfs-bi'), bt=RD.getElementById('cfs-bt');
-  if(bi) bi.textContent='✓'; if(bt) bt.textContent='已更新';
-  setTimeout(function(){ if(bi)bi.textContent='↻'; if(bt)bt.textContent='重新產生報告'; },1200);
-}
-
 /* ════════════════════════════════════════════════════════════════
    改版日期 · 草稿自動存檔 · 鍵盤操作 · 離線快取
    ════════════════════════════════════════════════════════════════ */
@@ -4005,7 +3220,7 @@ function cfsGenerate() {
 /* ── 草稿的版本戳記 ────────────────────────────────────────────
    改了工具頁的元素或狀態變數就換成當天日期：版本一變，舊草稿一律不還原。
    改版日期與說明由工作台左下角負責（tools/revision.js）。 */
-var RD_DRAFT_REV='2026-12-30';
+var RD_DRAFT_REV='2026-12-30b';
 
 /* ── 草稿自動存檔 ──────────────────────────────────────────────
    只寫進這台電腦的 localStorage，不會上傳。
@@ -4022,14 +3237,11 @@ var TOOL_NAMES={abd:'腹部超音波',thy:'甲狀腺超音波',car:'頸動脈超
 var DRAFT_OBJ=['abdRecoSel','thyRecoSel','carRecoSel','aS','abdPlusItems',
   'gbStoneItems','gbPolyItems','tS','tNods','thyCystItems','cS','cPlaques',
   'certDxSel','certOrderSel','opdSel','egdSel','egdSelText','papilItems',
-  'egdMlState','vascSel','incompReasons','ehemoOpts','cfsSel','hemoSel',
-  'cMlState','cpolypState','culcerState','rulcerState','rpolypState',
-  'cincompReasons','chemoOpts','cfsPolypLabels','outText'];
+  'egdMlState','vascSel','incompReasons','ehemoOpts','cfsS','outText'];
 var DRAFT_PRIM=['gbCholType','panitisType','fattyGrade','tActiveN','cHasPlaq',
   'kodsiGrade','laGrade','varicesForm','causticGrade','ecaType','eatypType',
   'candLoc','hcmvLoc','kodsiGradeC','spopType','egdSpopActive','oGastType',
-  'gcaType','gvarType','rutResult','cfsInsLevel','ccolitisGrade',
-  'ccolitisIschemic','ccolitisDiverti','efbTool','cfbTool','imtAuto','cfsRepeatManual','cfsPendManual','currentTool'];
+  'gcaType','gvarType','rutResult','efbTool','imtAuto','currentTool'];
 
 function draftGet(n){ try{ return eval(n); }catch(e){ return undefined; } }
 function draftPut(n,v){
@@ -4153,7 +3365,7 @@ function draftRestore(){
     layoutSections();
     repFootAll();
     buildCoverShortcuts();
-    comboButtons();
+    comboButtons(); cfsGen=null; cfsBuild(); cfsDraw();
     repInitPreviews();
     draftPending=null;
     draftHideBar();
@@ -4182,8 +3394,7 @@ var COMBO_VARS={
   egd:['egdSel','egdSelText','papilItems','egdMlState','vascSel','incompReasons','ehemoOpts','kodsiGrade',
     'laGrade','varicesForm','causticGrade','ecaType','eatypType','candLoc','hcmvLoc','kodsiGradeC','spopType',
     'egdSpopActive','oGastType','gcaType','gvarType','rutResult','efbTool'],
-  cfs:['cfsSel','hemoSel','cMlState','cpolypState','culcerState','rulcerState','rpolypState','cincompReasons',
-    'chemoOpts','cfsPolypLabels','cfsInsLevel','ccolitisGrade','ccolitisIschemic','ccolitisDiverti','cfbTool','cfsRepeatManual','cfsPendManual'],
+  cfs:['cfsS'],
   opd:['opdSel'],
   cert:['certDxSel','certOrderSel']
 };
@@ -4216,7 +3427,7 @@ function comboCapture(){
 }
 
 function comboSkip(el){
-  return el.matches('.pt-bar, .report-out, .pop-done, input[type="date"], .btn-combo');
+  return el.matches('.pt-bar, .report-out, .pop-done, input[type="date"], .btn-combo, .cfs-live');
 }
 /* 細項面板浮出時程式會補一顆「完成」，不算在結構裡 */
 function comboKids(el){ return [].filter.call(el.children,function(c){ return !c.classList.contains('pop-done'); }); }
@@ -4272,7 +3483,9 @@ function comboApply(t,c){
     if(typeof window[t+'Clear']==='function') window[t+'Clear']();
     RD.querySelectorAll('.fold:not(.open)').forEach(foldRefresh);
     keep.forEach(function(k){ if(k[0].type==='checkbox') k[0].checked=k[1]; else k[0].value=k[1]; });
-    c.d.forEach(function(d){
+    var oldCfs=t==='cfs'&&!c.v.cfsS;   // 2026-12-30 以前存的大腸鏡組合
+    if(oldCfs) cfsFromOld(c);
+    else c.d.forEach(function(d){
       var el=p;
       for(var i=0;el&&i<d.p.length;i++) el=comboKids(el)[d.p[i]];
       if(!el||comboSig(el)!==d.s){ miss++; return; }
@@ -4293,6 +3506,7 @@ function comboApply(t,c){
     stampKeyboard(p);
     RD.querySelectorAll('.fold:not(.open)').forEach(foldRefresh);
     if(t==='thy'&&tNods.length){ tRenderTabs(); tRenderPanels(); tNodStatus(); }   // 組合存的是當時的面板，依狀態重畫成目前版本
+    if(t==='cfs') cfsDraw();
     if(t==='cert'){ certRenderDx(); certRenderOrder(); }
     else if(COMBO_PREVIEW[t]&&typeof window[COMBO_PREVIEW[t]]==='function') window[COMBO_PREVIEW[t]]();
     fitColumns();
@@ -4543,8 +3757,13 @@ function repIssues(t){
   if(t==='cert'){
     if(/__/.test(outVal('cert-order-text'))) add('就醫日期沒填','_{2,}','cert-order-text');
   }else{
-    var n=(txt.match(/_{2,}/g)||[]).length;
-    if(n) add(n+' 處沒填','_{2,}');
+    var n=(txt.match(/_{2,}/g)||[]).length, ask=t==='cfs'&&!cfsEdited();
+    if(ask&&!cfsFresh()){
+      if(cfsBlocked) out.push({msg:'仍要複製',find:'',id:id,go:'force'});
+      cfsMissing().forEach(function(x){ out.push({msg:x.msg,find:'',id:id,go:x.go}); });
+    }
+    else if(n) add(n+' 處沒填','_{2,}');
+    if(t==='cfs'&&cfsEdited()&&cfsStale()) add('後來選的沒有帶入');
   }
   if(t==='thy') txt.split('\n').forEach(function(l){
     var m=l.match(/(?:^|: )(Nodule \d+): .*?, size /); if(!m) return;
@@ -4580,6 +3799,7 @@ function repFootAll(){ RD.querySelectorAll('.page .report-out').forEach(function
 function repWarn(t){
   if(!OUT_IDS||!OUT_IDS[t]) return;
   var all=repIssues(t);
+  if(t==='cfs') cfsMark();
   OUT_IDS[t].forEach(function(id){
     var ta=RD.getElementById(id), box=ta&&ta.closest('.report-out'); if(!box) return;
     var list=all.filter(function(x){ return x.id===id; }), el=box.querySelector('.rep-warn');
@@ -4589,6 +3809,7 @@ function repWarn(t){
       repFoot(box).appendChild(el);
     }
     var html=list.map(function(x){
+      if(x.go) return '<button type="button" data-go="'+escHtml(x.go)+'">'+escHtml(x.msg)+'</button>';
       return x.find?'<button type="button" data-find="'+escHtml(x.find)+'">'+escHtml(x.msg)+'</button>':'<span>'+escHtml(x.msg)+'</span>';
     }).join('');
     if(el.dataset.now!==html){ el.dataset.now=html; el.innerHTML=html; }
@@ -4597,6 +3818,7 @@ function repWarn(t){
 // 點提醒：在報告裡選到那個位置
 RD.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('.rep-warn button'); if(!b) return;
+  if(b.dataset.go){ cfsGo(b.dataset.go); return; }
   var ta=b.closest('.report-out').querySelector('.rep-content'), m=ta.value.match(new RegExp(b.dataset.find));
   if(!m) return;
   ta.focus({preventScroll:SPLIT_MQ.matches});

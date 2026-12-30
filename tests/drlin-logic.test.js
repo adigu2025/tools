@@ -184,6 +184,144 @@ function probe() {
   });
   T('胃鏡：段落標題後面沒有多餘空白', () => { start('egd'); not(rep('egd'), /:  \S/); });
   T('胃鏡：建議欄自由輸入補句點', () => { start('egd'); type('eot-ereco', 'Repeat EGD in 1 year'); has(rep('egd'), /Repeat EGD in 1 year\./); });
+  // ── 大腸鏡（點大腸圖，2026-12-30 改版） ──
+  // cf：點某一組的選項；cseg：點大腸圖的部位新增病灶；les：新增一顆並填好
+  const cf = (k, v) => { const e = page('cfs').querySelector('[data-ck="' + k + '"][data-cv="' + v + '"]'); if (!e) throw new Error('找不到選項 ' + k + '：' + v); e.click(); return e; };
+  const cseg = loc => { const e = page('cfs').querySelector('[data-seg="' + loc + '"]'); if (!e) throw new Error('大腸圖沒有 ' + loc); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+  const les = (loc, o) => { cseg(loc); Object.keys(o).forEach(k => cf('l-' + k, o[k])); };
+  T('大腸鏡：一打開就是預設值', () => {
+    start('cfs');
+    has(rep('cfs'), '* Bowel preparation: good (BBPS 6: right 2, transverse 2, left 2)'); has(rep('cfs'), '* Insertion level: cecum');
+    has(rep('cfs'), 'Rectum and Anus: internal hemorrhoids (grade 2, prolapse with spontaneous reduction).');
+    eq(imp('cfs'), 'Internal hemorrhoids (grade 2, prolapse with spontaneous reduction).'); not(rep('cfs'), 'Sedation'); has(rep('cfs'), 'insertion time 5 min; withdrawal time 9 min'); not(rep('cfs'), 'RECOMMENDATION');
+  });
+  T('大腸鏡：清腸分三段給分，總分與等級自動算', () => {
+    start('cfs'); cf('bb1', '3'); cf('bb2', '3'); has(rep('cfs'), 'excellent (BBPS 8: right 2, transverse 3, left 3)');
+    cf('bb0', '0'); cf('bb1', '1'); cf('bb2', '1'); has(rep('cfs'), 'inadequate (BBPS 2: right 0, transverse 1, left 1), repeat exam recommended');
+  });
+  T('大腸鏡：內痔再點一次取消，全部清除後回到預設', () => {
+    start('cfs'); cf('hemo', 'int2'); has(rep('cfs'), 'Rectum unremarkable.'); has(imp('cfs'), 'No significant abnormality');
+    cfsClear(); has(imp('cfs'), 'grade 2');
+  });
+  T('大腸鏡：一顆瘜肉的句子與印象', () => {
+    start('cfs'); cf('hemo', 'int2'); les('S-colon', { cm: '0.5', paris: '0-Is', nice: 'NICE 2', tx: 'cold snare polypectomy', full: 'complete resection', ret: 'specimen retrieved' });
+    has(rep('cfs'), '2. Rectum and Anus'); has(rep('cfs'), '1. Colon: One 0.5cm Paris 0-Is (sessile, broad-based) NICE 2 polypoid lesion at S-colon, s/p cold snare polypectomy, complete resection, specimen retrieved.');
+    eq(imp('cfs'), 'Colon polyp at S-colon s/p cold snare polypectomy.');
+  });
+  T('大腸鏡：印象依處置分組，直腸另外寫', () => {
+    start('cfs'); cf('hemo', 'int2');
+    les('A-colon', { cm: '0.5', tx: 'cold snare polypectomy' }); les('T-colon', { cm: '0.4', tx: 'cold snare polypectomy' }); les('S-colon', { cm: '0.2', tx: 'biopsy' }); les('rectum', { cm: '0.3', tx: 'biopsy' });
+    eq(imp('cfs'), 'Colon polyps at A-colon, T-colon s/p cold snare polypectomy; at S-colon s/p biopsy. Rectal polyp s/p biopsy.');
+  });
+  T('大腸鏡：沒選處置不可自動寫切片', () => { start('cfs'); les('S-colon', { cm: '0.5' }); not(rep('cfs'), 'biopsy'); });
+  T('大腸鏡：病理未回只寫暫定間隔，取消等病理才寫風險分類', () => {
+    start('cfs'); les('S-colon', { cm: '1.0', paris: '0-Ip', nice: 'NICE 2', tx: 'hot snare polypectomy' });
+    has(reco('cfs'), 'Pending pathology report.'); has(reco('cfs'), 'Tentative surveillance colonoscopy interval: 3 years, to be confirmed after pathology report.'); not(reco('cfs'), /risk/i);
+    cf('reco', 'pend'); not(reco('cfs'), 'Tentative'); not(reco('cfs'), 'Pending'); has(reco('cfs'), /high-risk/i);
+  });
+  T('大腸鏡：全部 NICE 1 不自動帶間隔，混合時只算其他顆', () => {
+    start('cfs'); for (let i = 0; i < 3; i++) les('S-colon', { cm: '1.2', nice: 'NICE 1', tx: 'biopsy' });
+    eq(reco('cfs'), 'Pending pathology report.'); les('A-colon', { cm: '0.4', nice: 'NICE 2', tx: 'biopsy' }); has(reco('cfs'), 'interval: 3–5 years');
+  });
+  T('大腸鏡：10 顆以上 1 年，手動點過間隔就不再改', () => {
+    start('cfs'); for (let i = 0; i < 10; i++) les('S-colon', { cm: '0.4', nice: 'NICE 2', tx: 'biopsy' });
+    has(reco('cfs'), 'interval: 1 year'); cf('reco', 'high'); has(reco('cfs'), 'interval: 3 years'); les('A-colon', { cm: '0.4', nice: 'NICE 2', tx: 'biopsy' }); has(reco('cfs'), 'interval: 3 years'); not(reco('cfs'), '1 year,');
+  });
+  T('大腸鏡：潰瘍、黏膜下、疑似惡性', () => {
+    start('cfs'); cf('hemo', 'int2'); cseg('D-colon'); cf('l-kind', 'ulcer'); cf('l-cm', '0.8'); cf('l-forrest', 'III'); cf('l-tx', 'biopsy');
+    has(rep('cfs'), 'One Forrest III (Clean ulcer base) ulcer around 0.8cm at D-colon, s/p biopsy'); has(imp('cfs'), 'Colon ulcer at D-colon s/p biopsy');
+    cseg('rectum'); cf('l-kind', 'sml'); cf('l-cm', '1.0'); cf('l-tx', 'bite-on-bite biopsy');
+    has(rep('cfs'), 'One submucosal lesion 1.0cm at rectum, s/p bite-on-bite biopsy'); has(imp('cfs'), 'Rectal submucosal lesion s/p bite-on-bite biopsy');
+    cseg('A-colon'); cf('l-kind', 'mal'); cf('l-cm', '2.0'); cf('l-paris', '0-III'); cf('l-nice', 'NICE 3'); cf('l-tx', 'biopsy');
+    has(rep('cfs'), 'One suspicious malignancy (Paris 0-III NICE 3) 2.0cm at A-colon, s/p biopsy'); has(imp('cfs'), 'Colon suspicious malignancy at A-colon s/p biopsy'); eq(reco('cfs'), 'Pending pathology report.');
+  });
+  T('大腸鏡：改種類時，不適用的分類與處置要清掉', () => {
+    start('cfs'); les('S-colon', { cm: '0.5', paris: '0-Is', nice: 'NICE 2', tx: 'cold snare polypectomy', full: 'complete resection' }); cf('l-kind', 'ulcer');
+    not(rep('cfs'), 'Paris'); not(rep('cfs'), 'snare'); not(rep('cfs'), 'complete resection');
+  });
+  T('大腸鏡：漏大小、處置、鎮靜先擋複製，按「仍要複製」才放行', () => {
+    start('cfs'); les('S-colon', { paris: '0-Is' });
+    eq(fakeCopy(() => copyRpt('cfs-rtxt')), null, '漏填時複製'); eq(fakeCopy(() => copyRpt('cfs-rtxt')), null, '連按第二次'); const w = [...page('cfs').querySelectorAll('.rep-warn')].map(e => e.textContent).join('');
+    has(w, '鎮靜'); has(w, '第 1 顆 乙狀結腸：大小'); has(w, '第 1 顆 乙狀結腸：處置'); has(w, '仍要複製');
+    const got = fakeCopy(() => page('cfs').querySelector('.rep-warn [data-go="force"]').click()); has(got || '', 'S-colon');
+    start('cfs'); cf('sed', 'performed without sedation'); has(fakeCopy(() => copyRpt('cfs-rtxt')) || '', 'COLONOSCOPY');
+  });
+  T('大腸鏡：手改過的報告不再擋複製', () => {
+    start('cfs'); type('cfs-rtxt', 'my own report'); eq(fakeCopy(() => copyRpt('cfs-rtxt')), 'my own report'); cfsClear();
+  });
+  T('大腸鏡：點未填項目跳到那一顆', () => {
+    start('cfs'); les('A-colon', { tx: 'biopsy' }); les('S-colon', { cm: '0.5', tx: 'biopsy' });
+    [...page('cfs').querySelectorAll('.rep-warn button')].find(e => e.textContent.includes('第 1 顆')).click(); eq(cfsS.cur, 0);
+  });
+  T('大腸鏡：全部完整、已回收只補切除的病灶；刪除病灶', () => {
+    start('cfs'); les('A-colon', { cm: '0.5', tx: 'cold snare polypectomy' }); les('S-colon', { cm: '0.2', tx: 'biopsy' }); cf('allok', '1');
+    eq((rep('cfs').match(/complete resection, specimen retrieved/g) || []).length, 1); page('cfs').querySelectorAll('[data-del]')[0].click(); not(rep('cfs'), 'A-colon'); has(rep('cfs'), 'S-colon');
+  });
+  T('大腸鏡：大小可自己輸入，只收數字', () => { start('cfs'); cseg('S-colon'); type('cfs-lcm', '3.5'); has(rep('cfs'), 'One 3.5cm'); type('cfs-lcm', 'abc'); has(rep('cfs'), 'One __cm'); });
+  T('大腸鏡：到達位置用 cm 輸入時取代部位', () => { start('cfs'); type('cfs-ins-cm', '45'); has(rep('cfs'), '* Insertion level: 45cm level'); cf('ins', 'cecum'); has(rep('cfs'), '* Insertion level: cecum'); eq($('cfs-ins-cm').value, ''); });
+  T('大腸鏡：更多片語（末端迴腸、結腸炎、異物、止血、未完成、EMR）', () => {
+    start('cfs'); cf('hemo', 'int2'); cf('term', 'terminal ileum unremarkable'); has(rep('cfs'), '1. Terminal ileum: terminal ileum unremarkable.'); has(imp('cfs'), 'No significant');
+    cf('term', 'backwash ileitis'); not(rep('cfs'), 'terminal ileum unremarkable'); has(imp('cfs'), 'Backwash ileitis.');
+    cf('colitis', 'mild'); cf('colitis', 'severe'); has(imp('cfs'), 'Severe colitis'); not(rep('cfs'), 'mild colitis'); cf('colitis', 'ischemic'); has(imp('cfs'), 'Ischemic colitis');
+    cf('rx', 'rectal proctitis'); has(imp('cfs'), 'Rectal proctitis'); cf('fb', 'snare'); has(imp('cfs'), 'Foreign body retrieval');
+    cf('heal', 'epi'); cf('heal', 'clip'); type('chemo-clipN', '2'); has(rep('cfs'), 'total 6mL'); has(rep('cfs'), '2 hemoclips were applied'); has(imp('cfs'), 'Endoscopic hemostasis with epinephrine injection + hemoclips');
+    cf('inc', 'food stasis'); cf('inc', 'patient intolerance'); has(imp('cfs'), 'Incomplete colonoscopy due to food stasis, patient intolerance'); cf('emr', '1'); has(rep('cfs'), 'submucosal injection & lifting');
+  });
+  T('大腸鏡：憩室、黑變與自由輸入', () => {
+    start('cfs'); cf('hemo', 'int2'); cf('muc', 'diverticulosis of colon'); cf('muc', 'melanosis'); type('cot-polyp', 'lipoma at T-colon'); type('ind-free-cfs', 'weight loss'); cf('ind', 'polyp surveillance');
+    eq(imp('cfs'), 'Diverticulosis of colon. Melanosis coli. Lipoma at T-colon.'); has(rep('cfs'), 'Indication: polyp surveillance; weight loss'); has(rep('cfs'), 'Others: lipoma at T-colon.');
+  });
+  T('大腸鏡：草稿還原後，畫面與報告都回來', () => {
+    start('cfs'); cf('sed', 'performed under conscious sedation'); les('S-colon', { cm: '0.5', tx: 'biopsy' }); const before = rep('cfs'), d = JSON.parse(JSON.stringify(draftMake())); cfsClear(); draftPending = d; draftRestore(); showTool('cfs');
+    eq(rep('cfs'), before); eq(page('cfs').querySelectorAll('.cfs-li').length, 1); eq(page('cfs').querySelector('[data-ck="sed"][aria-pressed="true"]').dataset.cv, 'performed under conscious sedation');
+  });
+  T('大腸鏡：新組合存了再套，內容相同', () => {
+    start('cfs'); cf('sed', 'performed under conscious sedation'); cf('ind', 'polyp surveillance'); les('S-colon', { cm: '0.5', tx: 'biopsy' }); type('cot-colon', 'mild edema'); type('cfs-wd-time', '9'); const before = rep('cfs'), old = localStorage.getItem(COMBO_KEY);
+    try { comboSave('cfs', '測試'); start('cfs'); comboApply('cfs', comboAll().cfs.find(c => c.n === '測試')); eq(rep('cfs'), before); } finally { old == null ? localStorage.removeItem(COMBO_KEY) : localStorage.setItem(COMBO_KEY, old); }
+  });
+  T('大腸鏡：舊組合的瘜肉、潰瘍、痔瘡自動轉換', () => {
+    start('cfs'); const L = (o) => ({ lesions: [Object.assign({ grade: '', nice: '', cm: '', loc: '', procs: [] }, o)], activeIdx: 0 });
+    comboApply('cfs', { n: '舊', d: [], v: { cfsSel: { cprep: ['Split dose prep (PEG)', 'performed under conscious sedation', 'good (BBPS 6–7)'], term: [], colon: ['mild colitis', 'diverticulosis of colon'], rectum: [], polyp: [], creco: [] }, hemoSel: { mixed: false, int: false, ext: false, grade: 'gr3' },
+      cpolypState: L({ grade: '0-Is', nice: 'NICE 2', cm: '0.5', loc: 'S-colon', procs: ['csp', 'hemo1'] }), rulcerState: L({ grade: 'III', cm: '1', loc: 'rectum', procs: ['bx'] }), cfsInsLevel: 'cecum', ccolitisGrade: 'mild', cincompReasons: ['food stasis'] } });
+    has(rep('cfs'), 'good (BBPS 6–7)'); has(rep('cfs'), 'One 0.5cm Paris 0-Is (sessile, broad-based) NICE 2 polypoid lesion at S-colon, s/p cold snare polypectomy, s/p hemostasis with hemoclip'); has(rep('cfs'), 'One Forrest III');
+    has(rep('cfs'), 'grade 3'); has(rep('cfs'), 'mild colitis'); has(rep('cfs'), 'diverticulosis'); has(rep('cfs'), 'Incomplete colonoscopy due to food stasis'); has(rep('cfs'), 'conscious sedation'); has(rep('cfs'), 'insertion time 5 min');
+    cfsClear();
+  });
+  // YT 2026-12-30 回報：選了 0.3 公分，報告沒帶入、還說沒填
+  const segClick = (loc, detail) => page('cfs').querySelector('[data-seg="' + loc + '"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: detail || 1 }));
+  const need = () => [...page('cfs').querySelectorAll('.cfs-need')];
+  const needHas = sel => need().some(e => e.matches(sel) || e.querySelector(sel));
+  T('大腸鏡：圖上同一段點兩下，不多出一顆空白病灶', () => {
+    start('cfs'); segClick('S-colon', 1); segClick('S-colon', 2); segClick('S-colon', 1); cf('l-cm', '0.3');
+    eq(cfsS.les.length, 1); has(rep('cfs'), 'One 0.3cm polypoid lesion at S-colon'); not(rep('cfs'), '__');
+    segClick('S-colon', 1); eq(cfsS.les.length, 2, '第 1 顆填過後要能再加：');
+  });
+  T('大腸鏡：選項連點兩下不會被取消，隔一下再點才取消', () => {
+    start('cfs'); segClick('S-colon'); const b = () => page('cfs').querySelector('[data-ck="l-cm"][data-cv="0.3"]');
+    [1, 2].forEach(n => b().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: n }))); has(rep('cfs'), 'One 0.3cm');
+    b().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); eq(cfsS.les[0].cm, '');
+  });
+  T('大腸鏡：自填大小接受 .3、0.3cm、3mm、全形', () => {
+    [['.3', '0.3'], ['0.3cm', '0.3'], ['0.3 公分', '0.3'], ['3mm', '0.3'], ['12 mm', '1.2'], ['０．３', '0.3'], ['0.3', '0.3'], ['abc', '']].forEach(([v, r]) => { start('cfs'); segClick('S-colon'); type('cfs-lcm', v); eq(cfsS.les[0].cm, r, v + '：'); });
+  });
+  T('大腸鏡：手動改過報告後再選，要說明沒有帶入', () => {
+    start('cfs'); segClick('S-colon'); type('cfs-rtxt', rep('cfs') + ' x'); const w = () => (page('cfs').querySelector('.rep-warn') || { textContent: '' }).textContent;
+    not(w(), '沒有帶入'); cf('l-cm', '0.3'); has(w(), '沒有帶入'); cfsGenerate(); has(rep('cfs'), 'One 0.3cm'); not(w(), '沒有帶入');
+  });
+  T('大腸鏡：手改過的報告還原後，「沒有帶入」的提示和還原前一樣', () => {
+    const back = () => { const d = JSON.parse(JSON.stringify(draftMake())); cfsClear(); draftPending = d; draftRestore(); showTool('cfs'); return cfsStale(); };
+    start('cfs'); segClick('S-colon'); type('cfs-rtxt', rep('cfs') + ' x'); eq(back(), false, '沒有再選：');
+    start('cfs'); segClick('S-colon'); type('cfs-rtxt', rep('cfs') + ' x'); cf('l-cm', '0.3'); eq(back(), true, '又選了大小：'); has(rep('cfs'), '__cm'); cfsGenerate(); has(rep('cfs'), 'One 0.3cm'); eq(cfsStale(), false);
+  });
+  T('大腸鏡：沒填的欄位要標示，填了就消失', () => {
+    start('cfs'); eq(need().length, 0, '剛開啟：'); segClick('S-colon');
+    ['[data-ck="sed"]', '[data-ck="l-cm"]', '[data-ck="l-tx"]', '[data-ck="l-paris"]', '[data-ck="ind"]', '[data-li="0"]'].forEach(x => { if (!needHas(x)) throw new Error('沒有標示 ' + x); });
+    cf('l-cm', '0.3'); if (needHas('[data-ck="l-cm"]')) throw new Error('大小填了還標示'); cf('sed', 'performed under conscious sedation'); if (needHas('[data-ck="sed"]')) throw new Error('鎮靜填了還標示');
+    type('cfs-wd-time', ''); if (!needHas('#cfs-wd-time')) throw new Error('退鏡時間清掉沒有標示'); cfsClear(); eq(need().length, 0, '清空後：');
+  });
+  T('大腸鏡：預設進鏡 5 分鐘、退鏡 9 分鐘', () => {
+    start('cfs'); has(rep('cfs'), '* Timing: insertion time 5 min; withdrawal time 9 min'); type('cfs-wd-time', '12'); has(rep('cfs'), 'withdrawal time 12 min'); cfsClear(); has(rep('cfs'), 'withdrawal time 9 min');
+  });
   T('大腸鏡：Terminal ileum 自由輸入的異常要進 IMPRESSION', () => {
     ['aphthous erosions', 'several small ulcers', 'lymphoid hyperplasia'].forEach(x => { start('cfs'); type('cot-term', x); has(imp('cfs').toLowerCase(), x); });
   });
@@ -194,10 +332,10 @@ function probe() {
     start('egd'); $('ftag-eband-btn').click(); type('eband-n', '1'); updateEband(); has(rep('egd'), 'I applied 1 rubber band to'); type('eband-n', '4'); updateEband(); has(rep('egd'), 'I applied 4 rubber bands to');
   });
   T('大腸鏡：Terminal ileum 寫正常時不進 IMPRESSION', () => {
-    ['normal mucosa', 'unremarkable', 'no ulcer or erosion'].forEach(x => { start('cfs'); type('cot-term', x); has(imp('cfs'), 'No significant abnormality', x + '：應該有'); });
+    ['normal mucosa', 'unremarkable', 'no ulcer or erosion'].forEach(x => { start('cfs'); cf('hemo', 'int2'); type('cot-term', x); has(imp('cfs'), 'No significant abnormality', x + '：應該有'); });
   });
   T('草稿：手動改過的追蹤間隔要一起存', () => {
-    ['cfsRepeatManual', 'cfsPendManual'].forEach(n => { if (!DRAFT_PRIM.includes(n) || !COMBO_VARS.cfs.includes(n)) throw new Error(n + ' 沒有存'); });
+    if (!DRAFT_OBJ.includes('cfsS') || !COMBO_VARS.cfs.includes('cfsS')) throw new Error('cfsS 沒有存');
     if (!DRAFT_PRIM.includes('imtAuto') || !COMBO_VARS.car.includes('imtAuto')) throw new Error('imtAuto 沒有存');
   });
   T('舊的常用組合：結節鈣化存成單一字串也能算分', () => {
@@ -406,7 +544,9 @@ function probe() {
       TOOLS.forEach(t => {
         start(t); comboApply(t, OLD.combos[t][0]);
         const now = [...page(t).querySelectorAll('textarea.rep-content')].map(x => x.value).join('\n@@\n');
-        eq(day(now), day(OLD.text[t]), t + ' ');
+        // 大腸鏡退鏡時間的預設值 2026-12-30 由 8 改 9 分鐘；舊組合沒記時間，跟著用新預設
+        const want = t === 'cfs' ? OLD.text[t].replace('withdrawal time 8 min', 'withdrawal time 9 min') : OLD.text[t];
+        eq(day(now), day(want), t + ' ');
       });
     } finally { rdToast = o; }
     not(msg, '沒有套上'); TOOLS.forEach(t => window[t + 'Clear']());
@@ -462,8 +602,10 @@ function clash() {
     return out;
   };
   const hub = fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8'), index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const files = [...new Set([...hub.matchAll(/BASE \+ '([\w/-]+\.js)'/g), ...index.matchAll(/<script src="([\w/-]+\.js)"/g)].map(m => m[1]))].filter(f => f !== 'drlin/app.js');
-  const mine = names('drlin/app.js');
+  const files = [...new Set([...hub.matchAll(/BASE \+ '([\w/-]+\.js)'/g), ...index.matchAll(/<script src="([\w/-]+\.js)"/g)].map(m => m[1]))].filter(f => f !== 'drlin/app.js' && f !== 'drlin/cfs.js');
+  const cfs = names('drlin/cfs.js'), mine = new Set([...names('drlin/app.js'), ...cfs]);
+  const twice = [...names('drlin/app.js')].filter(n => cfs.has(n));
+  if (cfs.size < 20 || twice.length) return ['drlin/cfs.js 抓不到名稱，或和 app.js 重複：' + twice.join('、')];
   if (files.length < 15 || mine.size < 200) return ['抓不到程式清單（' + files.length + ' 個檔、' + mine.size + ' 個名稱）'];
   return files.flatMap(f => [...names(f)].filter(n => mine.has(n)).map(n => f + ' 的 ' + n));
 }

@@ -37,7 +37,7 @@ const SCREEN = ['index.html', 'hub.js', 'mount.js', 'edu/edu.js',
   'checkup/view.html', 'checkup/app.js',
   'meds/view.html', 'meds/app.js', 'meds/fields.js',
   'icd/view.html', 'icd/app.js', 'icd/fields.js',
-  'drlin/view.html', 'drlin/app.js',
+  'drlin/view.html', 'drlin/cfs.js', 'drlin/app.js',
 ];
 // 會在畫面上跳提示或處理按鍵的程式（規則 1、6），含報告產生程式
 const SCRIPTS = SCREEN.concat(['weight/report.js', 'checkup/report.js', 'lab/lab.js', 'forms/view.js']);
