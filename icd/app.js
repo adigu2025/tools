@@ -50,7 +50,7 @@
   function chip(key, v){
     var b = el('button', 'i-chip', v); b.type = 'button'; b.dataset.key = key; b.dataset.v = v; b.setAttribute('aria-pressed', 'false'); return b;
   }
-  ICD_ORGANS.forEach(function(x){ $(ICD_FIG.shapes[x[0]] ? 'i-organ' : 'i-part').appendChild(chip('organ', x[0])); });
+  ICD_ORGANS.forEach(function(x){ $('i-organ').appendChild(chip('organ', x[0])); });
   ICD_PARTS.forEach(function(x){ $('i-part').appendChild(chip('part', x[0])); });
   // 內容一樣就不重建，焦點與左右捲動的位置才會留著
   var moreEl = $('i-more');
@@ -62,8 +62,8 @@
   }
   function syncChips(){
     ID.querySelectorAll('.i-chip').forEach(function(b){ b.setAttribute('aria-pressed', String(f[b.dataset.key] === b.dataset.v)); });
-    mapEl.querySelectorAll('[data-organ]').forEach(function(p){
-      var on = p.dataset.organ === f.organ; p.classList.toggle('on', on);
+    mapEl.querySelectorAll('[data-fig]').forEach(function(p){
+      var n = p.dataset.fig, on = n === f[figKey(n)]; p.classList.toggle('on', on);
       if(p.hasAttribute('role')) p.setAttribute('aria-pressed', String(on));
     });
   }
@@ -106,35 +106,38 @@
   }
 
   /* ── 器官圖 ── 文字位置是線稿的座標；細小的器官（thin）把可點範圍加寬 */
-  // 泌尿系統的名稱置中（MID），放在左右兩側的中間
-  var MID = 1365, LABELS = {'食道': [248, 92], '胃': [328, 262], '十二指腸': [62, 530], '小腸': [780, 300], '大腸': [762, 211], '闌尾': [630, 512], '直腸與肛門': [835, 558], '肝臟': [165, 792], '膽囊': [562, 865], '膽管': [782, 738], '胰臟': [920, 932], '腎臟': [MID, 236], '輸尿管': [MID, 450], '膀胱': [MID, 660], '攝護腺': [MID, 846]};
+  // CENTER 的名稱置中：泌尿系統放在左右兩側的中間，其他的放在圖形裡
+  var MID = 1365, CENTER = /^(腎臟|輸尿管|膀胱|攝護腺|肺臟|心臟|胸|腹|背脊|症狀|全身|皮膚)$/, INSIDE = /^(胃|小腸|大腸|肝臟|膀胱|肺臟|心臟|胸|腹|背脊|症狀|全身|皮膚)$/, LABELS = {'食道': [248, 92], '胃': [328, 262], '十二指腸': [62, 530], '小腸': [780, 300], '大腸': [762, 211], '闌尾': [630, 512], '直腸與肛門': [835, 558], '肝臟': [165, 792], '膽囊': [562, 865], '膽管': [782, 738], '胰臟': [920, 932], '腎臟': [MID, 1201], '輸尿管': [MID, 1415], '膀胱': [MID, 1625], '攝護腺': [MID - 150, 1735],
+    '肺臟': [1234, 424], '心臟': [1378, 392], '甲狀腺': [1400, 850], '頭頸': [312, 1132], '胸': [255, 1275], '腹': [255, 1352], '泌尿生殖': [337, 1500], '上肢': [22, 1300], '下肢': [66, 1640], '背脊': [740, 1350], '症狀': [1017, 1269], '全身': [1017, 1389], '皮膚': [1017, 1509]};
+  // 圖上每一塊是器官還是部位，由規則表決定
+  function figKey(n){ return ICD_PARTS.some(function(x){ return x[0] === n; }) ? 'part' : 'organ'; }
   var mapEl = $('i-map'), narrow = window.matchMedia('(max-width:900px)');
   (function(){
     var NS = 'http://www.w3.org/2000/svg', fig = el('div', 'i-fig'), svg = document.createElementNS(NS, 'svg'), ink = el('div', 'i-ink'), top = document.createElementNS(NS, 'svg');
     [svg, top].forEach(function(s){ s.setAttribute('viewBox', '0 0 ' + ICD_FIG.w + ' ' + ICD_FIG.h); });
-    svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', '器官'); top.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', '器官與部位'); top.setAttribute('aria-hidden', 'true');
     top.style.pointerEvents = 'none';
     ink.style.maskImage = ink.style.webkitMaskImage = 'url("' + new URL(BASE + 'icd/organs.png', document.baseURI).href + '")';
-    ink.style.width = ICD_FIG.ink / ICD_FIG.w * 100 + '%';
+    ink.style.width = ICD_FIG.ink / ICD_FIG.w * 100 + '%'; ink.style.height = ICD_FIG.inkH / ICD_FIG.h * 100 + '%';
     var ln = document.createElementNS(NS, 'path'); ln.setAttribute('d', ICD_FIG.lines); ln.setAttribute('class', 'i-line'); top.appendChild(ln);
     Object.keys(ICD_FIG.shapes).sort(function(a, b){ return thin(a) - thin(b); }).forEach(function(n){
-      var p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICD_FIG.shapes[n]); p.setAttribute('class', 'i-shape' + (thin(n) ? ' thin' : '')); p.dataset.organ = n;
+      var p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICD_FIG.shapes[n]); p.setAttribute('class', 'i-shape' + (thin(n) ? ' thin' : '')); p.dataset.fig = n;
       p.setAttribute('role', 'button'); p.setAttribute('tabindex', '0'); p.setAttribute('aria-label', n); p.setAttribute('aria-pressed', 'false'); svg.appendChild(p);
-      var t = document.createElementNS(NS, 'text'); t.setAttribute('x', LABELS[n][0]); t.setAttribute('y', LABELS[n][1]); t.setAttribute('class', 'i-lab' + (/^(胃|小腸|大腸|肝臟|膀胱)$/.test(n) ? ' in' : '')); t.dataset.organ = n; t.textContent = n; if(LABELS[n][0] === MID) t.setAttribute('text-anchor', 'middle');
+      var t = document.createElementNS(NS, 'text'); t.setAttribute('x', LABELS[n][0]); t.setAttribute('y', LABELS[n][1]); t.setAttribute('class', 'i-lab' + (INSIDE.test(n) ? ' in' : '')); t.dataset.fig = n; t.textContent = n; if(CENTER.test(n)) t.setAttribute('text-anchor', 'middle');
       // 名稱也能點：膽管、輸尿管這類細小的器官不好點，範圍比字大一圈。鍵盤與報讀走器官本身，這裡不重複
-      var h = document.createElementNS(NS, 'rect'), at = LABELS[n]; h.setAttribute('class', 'i-hit'); h.dataset.organ = n;
-      h.setAttribute('x', at[0] - 14 - (at[0] === MID ? n.length * 19 : 0)); h.setAttribute('y', at[1] - 46); h.setAttribute('width', n.length * 38 + 28); h.setAttribute('height', 66);
+      var h = document.createElementNS(NS, 'rect'), at = LABELS[n]; h.setAttribute('class', 'i-hit'); h.dataset.fig = n;
+      h.setAttribute('x', at[0] - 14 - (CENTER.test(n) ? n.length * 19 : 0)); h.setAttribute('y', at[1] - 46); h.setAttribute('width', n.length * 38 + 28); h.setAttribute('height', 66);
       // 滑過時的底線另外畫一條：text-decoration 會先畫線再畫字，線被字的描邊啃成碎片，看起來像殘影
-      var u = document.createElementNS(NS, 'line'); u.setAttribute('class', t.getAttribute('class').replace('i-lab', 'i-under')); u.dataset.organ = n;
+      var u = document.createElementNS(NS, 'line'); u.setAttribute('class', t.getAttribute('class').replace('i-lab', 'i-under')); u.dataset.fig = n;
       top.appendChild(h); top.appendChild(t); top.appendChild(u);
     });
     function thin(n){ return n === '闌尾' ? 2 : n === '膽管' || n === '輸尿管' ? 1 : 0; }
     fig.appendChild(svg); fig.appendChild(ink); fig.appendChild(top); mapEl.appendChild(fig);
-    mapEl.addEventListener('click', function(e){ var p = e.target.closest('[data-organ]'); if(p) pick('organ', p.dataset.organ); });
+    mapEl.addEventListener('click', function(e){ var p = e.target.closest('[data-fig]'); if(p) pick(figKey(p.dataset.fig), p.dataset.fig); });
     mapEl.addEventListener('keydown', function(e){
       if(e.isComposing || e.keyCode === 229) return;
       var p = e.target.closest('.i-shape');
-      if(p && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); pick('organ', p.dataset.organ); }
+      if(p && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); pick(figKey(p.dataset.fig), p.dataset.fig); }
     });
   })();
   // 圖與按鈕互相標亮
@@ -142,18 +145,18 @@
   function over(n){
     if(n === overNow) return;
     overNow = n;
-    var t = n && mapEl.querySelector('.i-lab[data-organ="' + n + '"]');
+    var t = n && mapEl.querySelector('.i-lab[data-fig="' + n + '"]');
     if(t){   // 字級隨畫面寬度變，底線的位置滑過時才量
-      var r = t.getBBox(), u = mapEl.querySelector('.i-under[data-organ="' + n + '"]'), y = +t.getAttribute('y') + parseFloat(getComputedStyle(t).fontSize) * .33;
+      var r = t.getBBox(), u = mapEl.querySelector('.i-under[data-fig="' + n + '"]'), y = +t.getAttribute('y') + parseFloat(getComputedStyle(t).fontSize) * .33;
       u.setAttribute('x1', r.x); u.setAttribute('x2', r.x + r.width); u.setAttribute('y1', y); u.setAttribute('y2', y);
     }
-    mapEl.querySelectorAll('[data-organ]').forEach(function(p){ p.classList.toggle('over', p.dataset.organ === n); });
-    $('i-organ').querySelectorAll('.i-chip').forEach(function(b){ b.classList.toggle('over', b.dataset.v === n); });
+    mapEl.querySelectorAll('[data-fig]').forEach(function(p){ p.classList.toggle('over', p.dataset.fig === n); });
+    $('i-places').querySelectorAll('.i-chip').forEach(function(b){ b.classList.toggle('over', b.dataset.v === n); });
   }
-  [mapEl, $('i-organ')].forEach(function(box){
+  [mapEl, $('i-places')].forEach(function(box){
     box.addEventListener('pointerover', function(e){
       if(e.pointerType === 'touch') return;
-      var t = e.target.closest('[data-organ], .i-chip'); over(t ? t.dataset.organ || t.dataset.v : '');
+      var t = e.target.closest('[data-fig], .i-chip'); over(t ? t.dataset.fig || t.dataset.v : '');
     });
     box.addEventListener('pointerleave', function(){ over(''); });
   });

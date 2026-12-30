@@ -48,6 +48,8 @@ function showPage(id){
 }
 var navFromHistory=false;
 function showCover(){showPage('cover')}
+// 右上角「首頁」：和 Esc 一樣一層一層退，已在報告首頁就叫出工作台封面
+function rdHome(){ if(currentTool==='cover') openCover(); else showCover(); }
 function showTool(id){showPage(id)}
 function tSec(id){RD.getElementById(id).classList.toggle('open')}
 

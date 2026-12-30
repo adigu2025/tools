@@ -293,16 +293,15 @@ function startRep(){
 document.querySelectorAll('.hub-tab').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)));
 document.getElementById('btn-drlin').addEventListener('click', ()=> setView('drlin'));
 
-/* ── Esc 封面（目錄）：任何分頁按 Esc（工具自己沒用到這次 Esc 時）叫出，點目錄、按 1 至 7 或再按 Esc 回去。
-   新分頁或重開瀏覽器時先顯示封面，此時按 Esc 進報價；同一分頁重新整理則回到原分頁。 */
+/* ── Esc 封面（目錄）：任何分頁按 Esc（工具自己沒用到這次 Esc 時）叫出，點目錄或按 1 至 7 進分頁。
+   封面是最上層，在封面上再按 Esc 不動作（2026-12-30 YT 指定，不要改回來回切換）。
+   新分頁或重開瀏覽器時先顯示封面；同一分頁重新整理則回到原分頁。 */
 function openCover(){
   cover.hidden = false;
   const row = cover.querySelector('.cv-row[data-to="' + main.dataset.view + '"]') || cover.querySelector('.cv-row');
   row.focus({preventScroll:true});
-  document.getElementById('foot-hint').textContent = '1 至 7 開啟　↑ ↓ 選擇　Enter 開啟　/ 快速前往　Esc 回到原分頁';
+  document.getElementById('foot-hint').textContent = '1 至 7 開啟　↑ ↓ 選擇　Enter 開啟　/ 快速前往';
 }
-// 回到原本的分頁（setView 會收起封面，並把焦點放回該工具）
-function closeCover(){ setView(main.dataset.view); }
 // 常用項目捷徑：q＝報價分類、c＝臨床計算項目、e＝衛教分類、r＝報告種類、d＝Dr. Lin 的報告、m＝用藥查詢類別或外觀反查、i＝ICD-10 的部位或分類
 const COVER_ACT = {
   q(id){ setView('quote'); const c = QD && QD.querySelector('.cat-card[data-cat="' + id + '"]'); if(c) c.click(); },
@@ -324,12 +323,11 @@ cover.addEventListener('click', e=>{
   const row = e.target.closest('.cv-row');
   if(row) setView(row.dataset.to);
 });
-// 封面開著時的按鍵：1 至 7 直接開、上下鍵換列、Enter／空白鍵開啟焦點所在的列、Esc 回去
+// 封面開著時的按鍵：1 至 7 直接開、上下鍵換列、Enter／空白鍵開啟焦點所在的列
 function onCoverKey(e){
   if(e.ctrlKey || e.metaKey || e.altKey) return false;
   const rows = [...cover.querySelectorAll('.cv-row')];
   const k = e.key;
-  if(k === 'Escape'){ e.preventDefault(); closeCover(); return true; }
   if(/^[1-7]$/.test(k)){ e.preventDefault(); setView(rows[+k - 1].dataset.to); return true; }
   const i = rows.indexOf(document.activeElement);
   if(k === 'ArrowDown' || k === 'ArrowUp'){

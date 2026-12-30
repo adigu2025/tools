@@ -95,6 +95,9 @@ const ORGAN_CASES = {
   '輸尿管': ['N201 N131 N134 C661 S3710XA', 'N200 N3000'],
   '膀胱': ['N3000 N390 N210 N323 N3281 C679 R319 S3720XA', 'N200 N400'],
   '攝護腺': ['N400 N401 N410 N420 C61 D291 R9720', 'N390 N200'],
+  '心臟': ['I2510 I219 I480 I4891 I5020 I340 I110 Q210 R002 R079', 'I10 J189 I639 K922'],
+  '肺臟': ['J189 J101 J209 J45909 J449 C3490 I2699 R042 R911 J90', 'J00 J029 I2510 K219'],
+  '甲狀腺': ['E041 E042 E0500 E039 E063 C73 D34 R946', 'E119 E210 C760'],
   '症狀': ['R109 R1011 R140 R112 R194 R634 K5900 K922 K921 R188', 'K259 K760 J00']
 };
 for(const n in ORGAN_CASES){
@@ -102,10 +105,10 @@ for(const n in ORGAN_CASES){
   eq('器官「' + n + '」該有的都有', yes.filter(c=> !organ(n, c)).join(), '');
   eq('器官「' + n + '」不該有的沒有', no.filter(c=> organ(n, c)).join(), '');
   eq('器官「' + n + '」案例都是官方碼', yes.concat(no).filter(c=> !official.has(c)).join(), '');
-  eq('器官「' + n + '」有常用碼可列', use.some(r=> organ(n, r.c)) || /^(小腸|輸尿管|膀胱|攝護腺)$/.test(n), true);
+  eq('器官「' + n + '」有常用碼可列', use.some(r=> organ(n, r.c)) || /^(小腸|輸尿管|膀胱|攝護腺|心臟)$/.test(n), true);
 }
 eq('消化類常用碼每一筆至少落在一個器官或症狀', F.ICD_COMMON.filter(r=> /食道|胃|腸|肝|膽|胰|腹部/.test(r.g) && !F.ICD_ORGANS.some(o=> o[1].test(r.c))).map(r=> r.c).join(), '');
-eq('圖上的器官都有規則，規則除了症狀都在圖上', F.ICD_ORGANS.map(o=> o[0]).filter(n=> n !== '症狀').sort().join(), Object.keys(F.ICD_FIG.shapes).sort().join());
+eq('器官與部位都在圖上，圖上的都有規則', F.ICD_ORGANS.concat(F.ICD_PARTS).map(o=> o[0]).sort().join(), Object.keys(F.ICD_FIG.shapes).sort().join());
 eq('器官可以和機制一起縮小', top('', {organ: '膽囊', mech: '結石'}).includes('K8020') && !top('', {organ: '膽囊', mech: '結石'}).includes('C23'), true);
 
 /* ── 選了部位之後的專屬分類：每個都查得到、都縮小範圍；細分只列真的能把結果切開的 ── */
@@ -158,7 +161,7 @@ for(const [n] of F.ICD_ORGANS){
   eq('「' + n + '」完整碼不超過一次列出的上限', all.length <= 400, true);
   const seen = ['功能性問題', '良性腫瘤與瘜肉', '惡性腫瘤'].map(at).filter(i=> i >= 0);
   eq('「' + n + '」功能性、良性、惡性依序排', seen.join(), seen.slice().sort((a, b)=> a - b).join());
-  const bad = ks.flatMap(k=> k.rows.filter(r=> !/^[ZR]/.test(r.c) && (/惡性/.test(r.zh) && k.n !== '惡性腫瘤' || /良性.*瘤/.test(r.zh) && k.n !== '良性腫瘤與瘜肉')).map(r=> r.c + r.zh));
+  const bad = ks.flatMap(k=> k.rows.filter(r=> !/^[ZR]/.test(r.c) && (/惡性(?!心包積液|肋膜積水)/.test(r.zh) && k.n !== '惡性腫瘤' || /良性.*瘤/.test(r.zh) && k.n !== '良性腫瘤與瘜肉')).map(r=> r.c + r.zh));
   eq('「' + n + '」名稱寫良性、惡性的都在對的類別', bad.join(), '');
 }
 

@@ -179,15 +179,17 @@ async function run(){
   esc();await tick(100);
   if(cv.hidden)res.push('按 Esc 沒有叫出封面');
   var mc=moved(hb,hb0,null);if(mc.length)res.push('叫出封面：頁首移位 '+mc.join('、'));
+  // 目錄是最上層：再按 Esc 停在目錄，不可以跳回原分頁（2026-12-30 YT 指定）
   esc();await tick(100);
-  if(!cv.hidden)res.push('封面上再按 Esc 沒有收起');
+  if(cv.hidden)res.push('目錄上再按 Esc 跳回了分頁');
+  setView('quote');await tick(100);
   // 從每個分頁叫出封面，封面上不可以透出工具的元素（2026-11-19：臨床計算左側目錄 z-index 與封面相同，蓋在封面上）
   for(var ci=0;ci<VIEWS.length;ci++){
     setView(VIEWS[ci]);await tick(400);esc();await tick(100);
     var r0=cv.getBoundingClientRect(),leak=[];
     for(var px=r0.left+10;px<r0.right;px+=50)for(var py=r0.top+10;py<r0.bottom;py+=50){var at=document.elementFromPoint(px,py);if(at&&at!==cv&&!cv.contains(at))leak.push(Math.round(px)+','+Math.round(py));}
     if(leak.length)res.push('從「'+VIEWS[ci]+'」叫出封面：'+leak.length+' 點透出工具畫面，例如 '+leak.slice(0,3).join('、'));
-    esc();await tick(100);
+    setView(VIEWS[ci]);await tick(100);
   }
   // 快速前往：臨床計算按 /，打 fib 按 Enter 要開到 FIB-4；製作報告按 2 要開健檢報告
   setView('calc');await tick(400);
@@ -246,28 +248,29 @@ async function run(){
     if(sb){sb.click();await tick(200);var ms=moved(ml,m0,null);if(ms.length)res.push('用藥查詢點小類：'+ms.length+' 個移位 '+ms.slice(0,3).join('、'));}
     MEDS_GO('all');
   }
-  // 6. ICD-10：選按鈕、搜尋、清除時，搜尋、器官圖、部位與回上一層不可以跳；換分類時分類按鈕與清單不可以跳
+  // 6. ICD-10：選按鈕、搜尋、清除時，搜尋、圖與回上一層不可以跳；換分類時分類按鈕與清單不可以跳
   setView('icd');
   for(var ii=0;ii<100&&!window.ICD_GO;ii++)await tick(100);
   if(!window.ICD_GO)res.push('ICD-10 沒有載入');
   else{
     await tick(200);
-    var ie=[].slice.call(ID.querySelectorAll('#i-organ .i-chip, #i-part .i-chip, #i-q, #i-map, .i-fig, .i-crumb, #i-back')).filter(vis),i0=snap(ie);
-    // 器官圖留白：是可用範圍的 70 至 80%（螢幕太小時以文字看得清楚為準）；名稱要看得清楚，點名稱等於點器官
+    var ie=[].slice.call(ID.querySelectorAll('#i-q, #i-map, .i-fig, .i-crumb, #i-back')).filter(vis),i0=snap(ie);
+    // 圖完整放在左欄裡，器官不比院長定案的大小（1290 × 930 畫布放滿時的 76%）再大；名稱要看得清楚，點名稱等於點那一塊
     var imr=ID.getElementById('i-map').getBoundingClientRect(),ifr=ID.querySelector('.i-fig').getBoundingClientRect(),ifit=ifr.width/ICD_FIG.w*1290/Math.min(imr.width,imr.height*1290/930);   // 1290 × 930 是縮小前的畫布
-    if(innerWidth>=1280&&ifr.width>500&&(ifit<.7||ifit>.8))res.push('ICD-10 器官圖佔可用範圍 '+Math.round(ifit*100)+'%，應該是 70 至 80%');
+    if(ifr.left<imr.left-1||ifr.right>imr.right+1||ifr.top<imr.top-1||ifr.bottom>imr.bottom+1)res.push('ICD-10 圖超出左欄');
+    if(ifit>.8)res.push('ICD-10 器官圖是可用範圍的 '+Math.round(ifit*100)+'%，不可超過 80%');
     [].slice.call(ID.querySelectorAll('.i-lab')).forEach(function(t){
-      var n=t.dataset.organ,r=t.getBoundingClientRect(),h=ID.elementFromPoint(r.left+r.width/2,r.top+r.height/2),px=parseFloat(getComputedStyle(t).fontSize)*ifr.width/ICD_FIG.w;
+      var n=t.dataset.fig,r=t.getBoundingClientRect(),h=ID.elementFromPoint(r.left+r.width/2,r.top+r.height/2),px=parseFloat(getComputedStyle(t).fontSize)*ifr.width/ICD_FIG.w;
       if(px<12)res.push('ICD-10 器官名稱「'+n+'」只有 '+px.toFixed(1)+'px');
-      if(!h||h.dataset.organ!==n){res.push('ICD-10 點名稱「'+n+'」點到的是「'+(h&&h.dataset.organ||'空白')+'」');return;}
-      ['click','click'].forEach(function(e,i){h.dispatchEvent(new MouseEvent(e,{bubbles:true}));var on=ID.querySelector('.i-shape[data-organ='+n+']').getAttribute('aria-pressed')==='true';if(on!==(i===0))res.push('ICD-10 點名稱「'+n+'」第 '+(i+1)+' 下沒有反應');});
+      if(!h||h.dataset.fig!==n){res.push('ICD-10 點名稱「'+n+'」點到的是「'+(h&&h.dataset.fig||'空白')+'」');return;}
+      ['click','click'].forEach(function(e,i){h.dispatchEvent(new MouseEvent(e,{bubbles:true}));var on=ID.querySelector('.i-shape[data-fig='+n+']').getAttribute('aria-pressed')==='true';if(on!==(i===0))res.push('ICD-10 點名稱「'+n+'」第 '+(i+1)+' 下沒有反應');});
     });
-    // 五張圖（含名稱）彼此要有間隔，不可擠在一起；輸尿管的名稱放在兩條中間，不可壓到線
-    var ig={'胃':['食道','胃','十二指腸'],'大腸':['小腸','大腸','闌尾','直腸與肛門'],'泌尿':['腎臟','輸尿管','膀胱','攝護腺'],'肝臟':['肝臟'],'膽胰':['膽囊','膽管','胰臟']},ib={};
-    Object.keys(ig).forEach(function(k){var b=ib[k]=[1e9,1e9,0,0];ig[k].forEach(function(n){[].slice.call(ID.querySelectorAll('.i-shape[data-organ='+n+'], .i-lab[data-organ='+n+']')).forEach(function(e){
+    // 九張圖（含名稱）彼此要有間隔，不可擠在一起；輸尿管的名稱放在兩條中間，不可壓到線
+    var ig={'胃':['食道','胃','十二指腸'],'大腸':['小腸','大腸','闌尾','直腸與肛門'],'泌尿':['腎臟','輸尿管','膀胱','攝護腺'],'肝臟':['肝臟'],'膽胰':['膽囊','膽管','胰臟'],'心肺':['心臟','肺臟'],'甲狀腺':['甲狀腺'],'人體正面':['頭頸','胸','腹','泌尿生殖','上肢','下肢'],'人體背面':['頭頸','背脊','上肢','下肢']},ib={};
+    Object.keys(ig).forEach(function(k){var b=ib[k]=[1e9,1e9,0,0];ig[k].forEach(function(n){[].slice.call(ID.querySelectorAll('.i-shape[data-fig='+n+'], .i-lab[data-fig='+n+']')).forEach(function(e){
       // 十二指腸、肝門的膽管、膽囊同時畫在兩張圖上，逐塊算
       var d=e.getAttribute('d'),q=d?d.split('Z').filter(Boolean).map(function(c){var v=c.match(/-?[0-9.]+ -?[0-9.]+/g).map(function(t){return t.split(' ').map(Number);}),x=v.map(function(a){return a[0];}),y=v.map(function(a){return a[1];});return [Math.min.apply(0,x),Math.min.apply(0,y),Math.max.apply(0,x),Math.max.apply(0,y)];}):[(function(r){return [r.x,r.y,r.x+r.width,r.y+r.height];})(e.getBBox())];
-      q.forEach(function(r){if(n==='十二指腸'&&r[0]>500||/^(膽囊|膽管)$/.test(n)&&r[2]<300)return;b[0]=Math.min(b[0],r[0]);b[1]=Math.min(b[1],r[1]);b[2]=Math.max(b[2],r[2]);b[3]=Math.max(b[3],r[3]);});});});});
+      q.forEach(function(r){if(n==='十二指腸'&&r[0]>500||/^(膽囊|膽管)$/.test(n)&&r[2]<300||k==='人體正面'&&r[0]>500||k==='人體背面'&&r[0]<500)return;b[0]=Math.min(b[0],r[0]);b[1]=Math.min(b[1],r[1]);b[2]=Math.max(b[2],r[2]);b[3]=Math.max(b[3],r[3]);});});});});
     Object.keys(ib).forEach(function(a,i,all){all.slice(i+1).forEach(function(c){var g=Math.max(ib[c][0]-ib[a][2],ib[a][0]-ib[c][2],ib[c][1]-ib[a][3],ib[a][1]-ib[c][3])/ICD_FIG.w*100;if(g<6)res.push('ICD-10「'+a+'」與「'+c+'」兩張圖只隔 '+g.toFixed(1)+'%，至少要 6%');});});
     // 搜尋列：在右欄最上面、和右欄同寬，與結果清單同一欄；「清除條件」疊在搜尋列右端，出現時搜尋列不變窄
     var isr=ID.querySelector('.i-search'),inv=ID.getElementById('i-nav'),icr=ID.getElementById('i-crumb');
@@ -283,15 +286,15 @@ async function run(){
     // 首頁分類：院長指定的 5 個放第二列
     var itop=function(v){return Math.round(ID.querySelector('#i-mech .i-chip[data-v='+v+']').getBoundingClientRect().top);},i2=['外傷','退化硬化','先天','症狀與檢查異常','健檢與病史'].map(itop);
     if(innerWidth>=1280&&(i2.some(function(y){return y!==i2[0];})||itop('發炎')!==itop('代謝內分泌')||itop('代謝內分泌')>=i2[0]))res.push('ICD-10 首頁分類沒有排成指定的兩列');
-    // 部位在右欄、分類上方，用底色自成一區；換任何部位都不可上下跑，分類下方不留多餘空位
+    // 電腦的部位一律從圖點選，右欄不放部位按鈕；換任何部位分類都不可上下跑，上下不留多餘空位
     var ipl=ID.getElementById('i-places'),imc=ID.getElementById('i-mech'),ipt={};
-    if(!imc.parentNode.contains(ipl)||ipl.getBoundingClientRect().bottom>imc.getBoundingClientRect().top)res.push('ICD-10 部位沒有放在右欄的分類上方');
-    if([getComputedStyle(imc.parentNode).backgroundColor,'rgba(0, 0, 0, 0)'].indexOf(getComputedStyle(ipl).backgroundColor)>=0)res.push('ICD-10 部位與分類的底色一樣，分不出兩區');
+    if(innerWidth>900&&vis(ipl))res.push('ICD-10 右欄還有部位按鈕');
+    var ino=ICD_ORGANS.concat(ICD_PARTS).map(function(x){return x[0];}).filter(function(n){return !ID.querySelector('.i-shape[data-fig='+n+']');});if(ino.length)res.push('ICD-10 圖上點不到：'+ino.join('、'));
     var ipk=['x='].concat(ICD_ORGANS.map(function(x){return 'organ='+x[0];}),ICD_PARTS.map(function(x){return 'part='+x[0];}));
-    for(var iu=0;iu<ipk.length;iu++){ICD_GO(ipk[iu]);await tick(30);var iut=Math.round(ipl.getBoundingClientRect().top);(ipt[iut]=ipt[iut]||[]).push(ipk[iu]);
-      var icb=[].slice.call(imc.querySelectorAll('.i-chip')).map(function(b){return b.getBoundingClientRect();}),igt=Math.min.apply(0,icb.map(function(b){return b.top;}))-ipl.getBoundingClientRect().bottom,igb=imc.parentNode.getBoundingClientRect().bottom-Math.max.apply(0,icb.map(function(b){return b.bottom;}));
+    for(var iu=0;iu<ipk.length;iu++){ICD_GO(ipk[iu]);await tick(30);var iut=Math.round(imc.getBoundingClientRect().top);(ipt[iut]=ipt[iut]||[]).push(ipk[iu]);
+      var icb=[].slice.call(imc.querySelectorAll('.i-chip')).map(function(b){return b.getBoundingClientRect();}),igt=Math.min.apply(0,icb.map(function(b){return b.top;}))-icr.parentNode.getBoundingClientRect().bottom,igb=imc.parentNode.getBoundingClientRect().bottom-Math.max.apply(0,icb.map(function(b){return b.bottom;}));
       if(igt>12||igb>12)res.push('ICD-10 '+ipk[iu]+' 分類上下留了多餘空位：上 '+Math.round(igt)+'、下 '+Math.round(igb));}
-    if(Object.keys(ipt).length>1)res.push('ICD-10 部位那一列會上下跑：'+JSON.stringify(ipt).slice(0,160));
+    if(Object.keys(ipt).length>1)res.push('ICD-10 分類那一列會上下跑：'+JSON.stringify(ipt).slice(0,160));
     ICD_GO('x=');await tick(100);
     var IS=['organ=胃','organ=大腸','part=腹','mech=外傷','side=右側','visit=初期照護','x='];
     for(var ik=0;ik<IS.length;ik++){ICD_GO(IS[ik]);await tick(300);var im=moved(ie,i0,null);if(im.length)res.push('ICD-10 切到「'+IS[ik]+'」：'+im.length+' 個移位 '+im.slice(0,3).join('、'));}
@@ -306,13 +309,13 @@ async function run(){
     var if0=ID.activeElement&&ID.activeElement.dataset.copy;iq.dispatchEvent(new Event('input',{bubbles:true}));await tick(400);
     if(!if0||!ID.activeElement||ID.activeElement.dataset.copy!==if0)res.push('ICD-10 清單重畫後游標不見（原本在 '+if0+'）');
     var icp='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:function(v){icp=v;return Promise.resolve();}}});
-    ID.querySelector('.i-shape[data-organ=食道]').dispatchEvent(new MouseEvent('click',{bubbles:true}));await tick(100);ID.querySelector('[data-copy=K2100]').click();await tick(50);var inn=ID.querySelector('.i-notice');delete navigator.clipboard;
+    ID.querySelector('.i-shape[data-fig=食道]').dispatchEvent(new MouseEvent('click',{bubbles:true}));await tick(100);ID.querySelector('[data-copy=K2100]').click();await tick(50);var inn=ID.querySelector('.i-notice');delete navigator.clipboard;
     // 選器官：小標題照院長指定的順序，診所攻略、相同開頭、其他各一組
     ICD_GO('organ=大腸');await tick(400);var ih=[].slice.call(ID.querySelectorAll('#i-list section')).map(function(s){return [].slice.call(s.querySelectorAll('h3')).map(function(h){return h.textContent.replace(/ .*/,'');}).join();});
     if(ih[0]!=='瘜肉,發炎與感染,其他常見疾病,功能性問題,良性腫瘤,惡性腫瘤,病史與篩檢'||ih.length!==3||ih[1].indexOf('疾病,功能性問題,良性腫瘤與瘜肉,惡性腫瘤')!==0||ih[2].indexOf('其他疾病,良性腫瘤與瘜肉,惡性腫瘤')!==0)res.push('ICD-10「大腸」小標題順序不對：'+ih.join(' ｜ '));
     // 回上一層：按鈕與 Esc 一次退一層，退到首頁後 Esc 才叫出目錄；焦點不在ICD-10 裡也要有效
     var iback=function(){return ID.querySelector('.i-back:not(.off)');},istate=function(){return ['#i-places','#i-mech','#i-more'].reduce(function(r,q){return r.concat([].slice.call(ID.querySelectorAll(q+' .i-chip[aria-pressed=true]')).map(function(b){return b.dataset.v;}));},[]).concat(iq.value||[]).join('+');};
-    var iwant=function(n,s){if(istate()!==s||!!iback()!==(s!==''))res.push('ICD-10 回上一層，'+n+'：應該是「'+s+'」，實際「'+istate()+'」，按鈕'+(iback()?'有':'沒有')+'出現');if(!cv.hidden){res.push('ICD-10 回上一層，'+n+'：跑出目錄');esc();}};
+    var iwant=function(n,s){if(istate()!==s||!!iback()!==(s!==''))res.push('ICD-10 回上一層，'+n+'：應該是「'+s+'」，實際「'+istate()+'」，按鈕'+(iback()?'有':'沒有')+'出現');if(!cv.hidden){res.push('ICD-10 回上一層，'+n+'：跑出目錄');setView('icd');}};
     var ichip=function(v){ID.querySelector('.i-chip[data-v='+v+']').click();},itype=function(v){iq.value=v;iq.dispatchEvent(new Event('input',{bubbles:true}));},il=ID.getElementById('i-list');
     var igone=function(){if(ID.activeElement)ID.activeElement.blur();};
     ICD_GO('x=');await tick(100);il.scrollTop=60;var it0=il.scrollTop;
@@ -333,16 +336,16 @@ async function run(){
     igone();esc();await tick(100);iwant('換器官後退第 1 層','大腸');igone();esc();await tick(100);iwant('換器官後退第 2 層','');
     // 滑過器官名稱：底線不用 text-decoration（會被字的描邊啃成碎片），另外畫一條，離描邊有距離；移開後全部消失
     [].slice.call(ID.querySelectorAll('.i-hit')).forEach(function(h){
-      var n=h.dataset.organ,t=ID.querySelector('.i-lab[data-organ='+n+']'),shown=function(){return [].slice.call(ID.querySelectorAll('.i-under')).filter(function(u){return getComputedStyle(u).display!=='none';});};
+      var n=h.dataset.fig,t=ID.querySelector('.i-lab[data-fig='+n+']'),shown=function(){return [].slice.call(ID.querySelectorAll('.i-under')).filter(function(u){return getComputedStyle(u).display!=='none';});};
       h.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
       var u=shown(),c=getComputedStyle(t);
       if(c.textDecorationLine!=='none')res.push('ICD-10 名稱「'+n+'」的底線會被描邊蓋掉');
-      if(u.length!==1||u[0].dataset.organ!==n)res.push('ICD-10 滑過「'+n+'」底線有 '+u.length+' 條');
+      if(u.length!==1||u[0].dataset.fig!==n)res.push('ICD-10 滑過「'+n+'」底線有 '+u.length+' 條');
       else{var ub=u[0].getBBox(),tb=t.getBBox();if(Math.abs(ub.x-tb.x)>1||Math.abs(ub.width-tb.width)>1||ub.y<+t.getAttribute('y')+parseFloat(c.fontSize)*.12+parseFloat(c.strokeWidth)/2)res.push('ICD-10「'+n+'」底線位置不對');}
       ID.getElementById('i-map').dispatchEvent(new PointerEvent('pointerleave'));
       if(shown().length||ID.querySelector('.over'))res.push('ICD-10 移開「'+n+'」後還有標亮');
     });
-    igone();esc();await tick(100);if(cv.hidden)res.push('ICD-10 首頁按 Esc 沒有叫出目錄');else esc();
+    igone();esc();await tick(100);if(cv.hidden)res.push('ICD-10 首頁按 Esc 沒有叫出目錄');else setView('icd');
     if(icp!=='K2100'||!inn||inn.textContent!=='已複製 K2100')res.push('ICD-10 點一下沒有複製 K2100（'+icp+'）');
   }
   // 7. 平板寬度：把工作台放進各種寬度的內框，每個分頁的頂端列都不可以超出右邊

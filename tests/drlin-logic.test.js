@@ -571,7 +571,22 @@ function probe() {
     press('Escape', {}, box);
     eq(String(cover.hidden), 'true', '輸入欄裡按 Esc 不該叫出封面 '); eq(currentTool, 'egd');
     press('Escape', {}); eq(String(page('egd').classList.contains('active')), 'false', '應該回到報告首頁 '); eq(String(cover.hidden), 'true');
-    press('Escape', {}); eq(String(cover.hidden), 'false', '應該叫出封面 '); setView('drlin');
+    press('Escape', {}); eq(String(cover.hidden), 'false', '應該叫出封面 ');
+    press('Escape', {}, D.body); eq(String(cover.hidden), 'false', '目錄是最上層，再按 Esc 不該回到報告 '); setView('drlin');
+  });
+  T('報告選單不重複：報告首頁只有目錄，進了報告才有上方分頁列；首頁鈕兩邊都在同一個位置', () => {
+    const nav = () => [...RD.querySelectorAll('.tt, .nav-brand')].filter(x => x.checkVisibility()).length;
+    const home = () => { const r = RD.querySelector('.nav-home').getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.top); };
+    setView('drlin'); showCover(); eq(String(nav()), '0', '報告首頁不該有分頁列 '); const h = home();
+    start('egd'); eq(String(nav()), '8', '報告裡要有七個分頁與回首頁 '); eq(home(), h, '首頁鈕不可移位 ');
+  });
+  T('右上角「首頁」用滑鼠點：第 1 下回報告首頁，第 2 下叫出封面（和 Esc 一致）', () => {
+    setView('drlin'); start('egd'); const b = RD.querySelector('.nav-home');
+    b.click(); eq(currentTool, 'cover'); eq(String(cover.hidden), 'true', '第 1 下不該叫出封面 ');
+    b.click(); eq(String(cover.hidden), 'false', '第 2 下應該叫出封面 '); setView('drlin');
+  });
+  T('報告首頁刊頭：留「診間報告」，不放診所 LOGO', () => {
+    eq(page('cover').querySelector('h1').textContent, '診間報告'); eq(String(RD.querySelectorAll('.logo').length), '0');
   });
   T('/：快速前往找得到七個報告；在輸入欄裡打 / 不攔', () => {
     setView('drlin'); start('egd'); eq(String(press('/', {}, $('eot-ej')).defaultPrevented), 'false');
