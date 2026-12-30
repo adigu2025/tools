@@ -3,6 +3,7 @@
    左邊點器官圖；右邊上方是分類，下面隔開的一列是部位（手機的器官也在這一列）。選了部位，分類就換成那個部位專屬的，再往下是細分。
    滑過圖只標亮、不展開。線稿與可點範圍由 build-organs.js 產生。分類規則在 fields.js 的 ICD_CLASSES、ICD_MARKS。
    沒有搜尋字也沒選按鈕：器官圖加上消化以外的常用碼（消化的點器官就有）。有搜尋或選按鈕：醫令代號、常用碼、完整碼三區。
+   選了器官、部位或分類，三區裡再照 fields.js 的 ICD_KINDS 排：常見疾病在前，良性、惡性腫瘤在後。
    完整碼 full.bin 第一次搜尋時才載入（瀏覽器內解壓縮）；載入失敗時常用碼照樣能查。
    點一下複製代碼，不加小數點。不替醫師預選：Enter 不複製，相近的碼並列、不同處加粗。不輸入也不儲存病人資料。 */
 (function(){
@@ -242,7 +243,7 @@
   function section(cls, title, rows, detail, kinds){
     var s = el('section', cls); s.appendChild(el('h2', '', title));
     if(!kinds) fill(s, rows, detail);
-    else kinds.forEach(function(k){ s.appendChild(el('h3', 'i-kind', k.n + ' ' + k.rows.length + ' 筆')); fill(s, k.rows, detail); });
+    else kinds.forEach(function(k){ s.appendChild(el('h3', 'i-kind', k.n + ' ' + k.rows.length + ' 筆' + (k.max < k.rows.length ? '，先列前 ' + k.max + ' 筆' : ''))); fill(s, k.max < k.rows.length ? k.rows.slice(0, k.max) : k.rows, detail); });
     return s;
   }
   function source(){
@@ -303,20 +304,25 @@
       rows.forEach(function(r){ used.add(r.c); }); total += rows.length;
       out.appendChild(section('i-res', '醫令 ' + key + '（' + o.n + '）', rows, true));
     });
+    var place = f.organ || f.part, name = place || f.mech;   // 有選圖示或分類才分段排，只打字照相關程度排
     var parent = full ? icdParent(full, text) : '';
     if(parent && !byCode.has(parent)) out.appendChild(el('p', 'i-tip', parent + ' 是分類碼，不能申報，請選下面的細項。'));
     var mine = icdSearch(common, text, f).filter(function(r){ return !used.has(r.c); });
     mine.forEach(function(r){ used.add(r.c); }); total += mine.length;
-    if(mine.length) out.appendChild(section('i-res', (f.organ ? f.organ + '：診所攻略 ' : '常用碼 ') + mine.length + ' 筆', mine, true, f.organ && icdKinds(mine, f.organ, '診所')));
+    if(mine.length) out.appendChild(section('i-res', (name ? name + '：診所攻略 ' : '常用碼 ') + mine.length + ' 筆', mine, true, name && icdKinds(mine, name, '診所')));
     if(full){
       var rest = icdSearch(full, text, f).filter(function(r){ return r.codes.length > 1 || !used.has(r.c); });
       total += rest.length;
       var max = f.organ ? MAX_ORGAN : MAX;
-      if(f.organ){
-        // 用整個器官的診所攻略碼來比，加了搜尋字或機制也不會換段
-        var two = icdNear(rest.slice(0, max), icdSearch(common, '', {organ: f.organ}));
-        [['相近', '和診所攻略相同開頭 '], ['其他', '其他完整碼 ']].forEach(function(p, i){
-          if(two[i].length) out.appendChild(section('i-res', p[1] + two[i].length + ' 筆', two[i], true, icdKinds(two[i], f.organ, p[0])));
+      if(name){
+        // 用整個部位的診所攻略碼來比，加了搜尋字或分類也不會換段
+        if(f.part && !f.mech && !text) rest = icdByClass(rest, f.part);
+        var two = icdNear(rest, icdSearch(common, '', place ? {organ: f.organ, part: f.part} : {mech: f.mech}));
+        var kinds = [icdKinds(two[0], name, '相近'), icdKinds(two[1], name, '其他')], all = kinds[0].concat(kinds[1]);
+        icdQuota(all.map(function(k){ return k.rows.length; }), max).forEach(function(n, i){ all[i].max = n; });
+        if(rest.length > max) out.appendChild(el('p', 'i-tip', '完整碼共 ' + rest.length + ' 筆，每一類先列前面幾筆，請加搜尋字或選按鈕縮小範圍。'));
+        ['和診所攻略相同開頭 ', '其他完整碼 '].forEach(function(t, i){
+          if(two[i].length) out.appendChild(section('i-res', t + two[i].length + ' 筆', two[i], true, kinds[i]));
         });
       }else if(rest.length){
         out.appendChild(section('i-res', '完整碼 ' + rest.length + ' 筆' + (rest.length > max ? '，先列前 ' + max + ' 筆，請加搜尋字或選按鈕縮小範圍' : ''), rest.slice(0, max), true));

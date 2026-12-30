@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const {loadGlobals, suite} = require('./load.js');
 const {eq, has, done} = suite('icd.test');
 const {orderCodes, orderNames, build} = require('../icd/build-data.js');
-const F = loadGlobals(['icd/data.js', 'icd/fields.js', 'icd/organs.js'], ['icdPath', 'icdUp', 'ICD_ORGANS', 'ICD_FIG', 'ICD_META', 'ICD_EXTRA', 'icdHome', 'icdKinds', 'icdNear', 'ICD_COMMON', 'ICD_ALT', 'ICD_ORDERS', 'ICD_SAY', 'ICD_PARTS', 'ICD_MECHS',
+const F = loadGlobals(['icd/data.js', 'icd/fields.js', 'icd/organs.js'], ['icdPath', 'icdUp', 'ICD_ORGANS', 'ICD_FIG', 'ICD_META', 'ICD_EXTRA', 'icdHome', 'icdKinds', 'icdQuota', 'icdByClass', 'icdNear', 'ICD_COMMON', 'ICD_ALT', 'ICD_ORDERS', 'ICD_SAY', 'ICD_PARTS', 'ICD_MECHS',
   'ICD_CLASSES', 'icdClasses', 'icdRefines', 'icdFilter', 'icdParse', 'icdSearch', 'icdDiff', 'icdParent', 'icdNorm', 'icdRow', 'icdHas']);
 const text = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, '../icd/full.bin'))).toString('utf8');
 const lines = text.split('\n').map(l=> l.split('\t'));
@@ -163,6 +163,31 @@ for(const [n] of F.ICD_ORGANS){
   eq('「' + n + '」功能性、良性、惡性依序排', seen.join(), seen.slice().sort((a, b)=> a - b).join());
   const bad = ks.flatMap(k=> k.rows.filter(r=> !/^[ZR]/.test(r.c) && (/惡性(?!心包積液|肋膜積水)/.test(r.zh) && k.n !== '惡性腫瘤' || /良性.*瘤/.test(r.zh) && k.n !== '良性腫瘤與瘜肉')).map(r=> r.c + r.zh));
   eq('「' + n + '」名稱寫良性、惡性的都在對的類別', bad.join(), '');
+}
+
+/* ── 部位（頭頸、四肢……）與全域分類也照消化道的順序：常見疾病在前，良性、惡性腫瘤在後 ── */
+for(const [f, name] of F.ICD_PARTS.map(p=> [{part: p[0]}, p[0]]).concat(F.ICD_MECHS.map(m=> [{mech: m[0]}, m[0]]))){
+  const all = rows.filter(r=> F.icdFilter(r, f)), ks = F.icdKinds(all, name, '其他'), at = x=> ks.findIndex(k=> k.n === x);
+  eq('「' + name + '」分類後一筆不漏、不重複', ks.flatMap(k=> k.rows.map(r=> r.c)).sort().join() === all.map(r=> r.c).sort().join(), true);
+  const seen = ['其他' + (name === '症狀與檢查異常' ? '症狀' : '疾病'), '功能性問題', '外傷', '良性腫瘤與瘜肉', '惡性腫瘤', '原位癌與性質未定的腫瘤', '病史與篩檢'].map(at).filter(i=> i >= 0);
+  eq('「' + name + '」疾病、外傷、良性、惡性依序排', seen.join(), seen.slice().sort((a, b)=> a - b).join());
+  eq('「' + name + '」腫瘤碼沒有混進疾病', ks.filter(k=> /疾病|症狀|外傷$/.test(k.n)).flatMap(k=> k.rows.filter(r=> /^[CD][0-4]/.test(r.c)).map(r=> r.c)).join(), '');
+}
+eq('四肢的外傷在腫瘤前面', F.icdKinds(rows.filter(r=> F.icdFilter(r, {part: '下肢'})), '下肢', '其他').map(k=> k.n).slice(0, 4).join(), '其他疾病,外傷,良性腫瘤與瘜肉,惡性腫瘤');
+eq('腹部的常用碼和消化道同順序', F.icdKinds(F.icdSearch(use, '', {part: '腹'}), '腹', '診所').map(k=> k.n).slice(0, 7).join(), '瘜肉,潰瘍,發炎與感染,其他常見疾病,功能性問題,良性腫瘤,惡性腫瘤');
+eq('沒有瘜肉、潰瘍、發炎時直接叫常見疾病', F.icdKinds(use.filter(r=> r.c === 'I10' || r.c === 'E119'), '全身', '診所').map(k=> k.n).join(), '常見疾病');
+eq('外因碼不算疾病', F.icdKinds([{c: 'W540XXA'}, {c: 'M1990'}], '外傷', '其他').map(k=> k.n + k.rows.length).join(), '其他疾病1,先天、術後與外因1');
+eq('筆數超過上限：少的全列，多的平分，每類都看得到', F.icdQuota([3000, 10, 60, 1000], 200).join(), '65,10,60,65');
+eq('筆數沒超過上限就全列', F.icdQuota([50, 10], 200).join(), '50,10');
+{
+  const cls = F.icdByClass(rows.filter(r=> F.icdFilter(r, {part: '皮膚'})), '皮膚');
+  ['上肢', '下肢'].forEach(p=> eq(p + '的疾病從關節炎開始，不是病理性骨折', /^M(0[5-9]|1)/.test(F.icdKinds(F.icdByClass(rows.filter(r=> F.icdFilter(r, {part: p})), p), p, '其他')[0].rows[0].c), true));
+  const uro = rows.filter(r=> F.icdFilter(r, {part: '泌尿生殖'}));
+  eq('泌尿生殖沒有糖尿病、尿布疹、高尿酸血症', uro.filter(r=> /糖尿病|尿布|尿酸血症|尿酸代謝/.test(r.plain) && !/^(N|R3)/.test(r.c)).map(r=> r.c).join(), '');
+  eq('糖尿病（含腎病變）都在全身的糖尿病分類', 'E1122 E1165 E118 E119'.split(' ').filter(c=> !F.icdFilter(rows.find(r=> r.c === c), {part: '全身', mech: '糖尿病'})).join(), '');
+  eq('泌尿生殖該有的還在', 'N390 N200 R319 N400 R3911 D5930'.split(' ').filter(c=> rows.some(r=> r.c === c) && !uro.some(r=> r.c === c)).join(), '');
+  eq('上肢的外傷從骨折開始，不是燒燙傷', F.icdKinds(F.icdByClass(rows.filter(r=> F.icdFilter(r, {part: '上肢'})), '上肢'), '上肢', '其他').find(k=> k.n === '外傷').rows[0].c.slice(0, 1), 'S');
+  eq('沒有診所攻略碼的部位，依分類按鈕的順序排，濕疹與皮膚炎最前面', /^L[23]/.test(cls[0].c), true);
 }
 
 /* ── 首頁分類：順序是院長指定的 ── */

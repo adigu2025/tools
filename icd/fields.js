@@ -60,7 +60,7 @@ const ICD_PARTS = [
   ['頭頸', /^(H|S[01]|C0|C1[0-4]|C3[0-2]|C69|C7[0-3]|D10|J0|J3|K0|K1[0-4]|G4[34]|E0[0-7]|T1[5-7]|T20)/, /頭部|頭皮|頭痛|頸|眼|耳|鼻|喉|咽|口腔|舌|唇|牙|臉|顏面|甲狀腺|扁桃|腦/],
   ['胸', /^(I[0-46-7]|I5[01]|J[1-689]|S2|C3[3-9]|C50|N6[0-4]|R0[0-7]|T21\d1)/, /胸|肺|心臟|支氣管|乳房|肋|縱膈|氣管|食道/],
   ['腹', /^(K[2-9]|K1[5-9]|B1[5-9]|A0|C1[5-9]|C2[0-6]|D1[23]|D37[1-9]|R1|I85|S3[0156]|Q4[0-5])/, /胃|腸|肝|膽|胰|脾|腹|闌尾|食道|肛門|直腸|疝/],
-  ['泌尿生殖', /^(N[0-5789]|C5[1-8]|C6[0-8]|A5|A6[0-4]|D2[5-9]|D30|S37|R3)/, /腎|膀胱|尿|攝護腺|前列腺|子宮|卵巢|陰道|陰莖|睪丸|陰囊|外陰/],
+  ['泌尿生殖', /^(N[0-5789]|C5[1-8]|C6[0-8]|A5|A6[0-4]|D2[5-9]|D30|S37|R3)/, /^(?!.*糖尿病).*(腎|膀胱|(?<!糖)尿(?!布|素|酸血|酸代謝)|攝護腺|前列腺|子宮|卵巢|陰道|陰莖|睪丸|陰囊|外陰)/],
   ['背脊', /^(M4|M5|S12|S22[01]|S32[0-2]|S33|S39)/, /脊|椎|下背|背痛|背部|尾骨|薦/],
   ['上肢', /^(S[456]|T2[23]|M653|M654|M75|M77[01]|G56)/, /肩|上臂|肘|腕|手|拇指|鎖骨|肱骨|橈骨|尺骨|掌骨|上肢/],
   ['下肢', /^(S[789]|T2[45]|M1[67]|M722|G57|I83)/, /髖|大腿|膝|小腿|踝|足|腳|趾|股骨|脛骨|腓骨|下肢|蹠|跟骨/],
@@ -173,12 +173,11 @@ const ICD_NOTES = {
 const icdPlace = f=> f.organ || f.part || '';
 /* 現在的部位有哪些分類；沒選部位就是全域分類 */
 function icdClasses(f){ const c = ICD_CLASSES[icdPlace(f)]; return c ? c.map(x=> Array.isArray(x) ? x[0] : x) : ICD_MECHS.map(m=> m[0]); }
-function icdIsClass(row, f){
-  if(!icdPlace(f)) return icdHas(ICD_MECHS, f.mech, row.c, row.plain);
-  const own = (ICD_CLASSES[icdPlace(f)] || []).find(x=> Array.isArray(x) && x[0] === f.mech);
-  const r = own ? own.slice(1) : ICD_RULES[f.mech];
-  return r ? r[0].test(row.c) || r[1].test(row.plain) : icdHas(ICD_MECHS, f.mech, row.c, row.plain);
+function icdClassRule(f){
+  const named = list=>{ const x = (list || []).find(y=> Array.isArray(y) && y[0] === f.mech); return x && x.slice(1); };
+  return icdPlace(f) && (named(ICD_CLASSES[icdPlace(f)]) || ICD_RULES[f.mech]) || named(ICD_MECHS) || [ICD_NONE, ICD_NONE];
 }
+function icdIsClass(row, f){ const r = icdClassRule(f); return r[0].test(row.c) || r[1].test(row.plain); }
 /* ── 回上一層 ── 照階層退，不照點過的順序（院長指定：Esc 不是倒退鍵，換過幾個器官都一樣）。
    階層固定是部位 → 分類 → 細分，換同一層的值不會多一層；搜尋字自成一層，位置看它是先打還是後打。
    icdPath 由上一次的階層與現在的條件算出新的階層，icdUp 去掉最後一層 */
@@ -361,18 +360,21 @@ function icdHome(list){
   return groups.map(x=> ({g: x.g, subs: x.subs.filter(s=> s.rows.length)}));
 }
 
-/* ── 選了器官之後的分類 ── 院長指定分三段：診所攻略有列的（瘜肉、潰瘍、發炎排最前面）、
+/* ── 選了器官、部位或分類之後的排法 ── 院長指定分三段：診所攻略有列的（瘜肉、潰瘍、發炎排最前面）、
    和它們前三碼相同的、其他。後兩段依序是疾病、功能性問題、良性腫瘤、惡性腫瘤，其餘接在後面。
    規則由上往下比對，都不符的歸沒有規則的那一類（疾病）。功能性包含蠕動障礙（賁門鬆弛不能、胃輕癱）；毒性巨結腸症 K593 不算。
-   R180 是惡性腹水。Q446 肝囊腫是門診常見的病，不歸先天。 */
+   R180 是惡性腹水。Q446 肝囊腫是門診常見的病，不歸先天。T78 過敏是疾病，不歸術後。
+   頭頸、胸、四肢等部位與全域分類，外傷是門診常見的，另成一類排在腫瘤前面（ICD_GUTLIKE 以外的都是）。 */
 const ICD_KINDS = [
   ['功能性問題', /^(K22[04]|K30|K313|K3184|K58|K59(?!3)|K834)/],
-  ['良性腫瘤與瘜肉', /^(D1|D2|D30|D34|D3A|K228[12]|K317|K514|K62[01]|K635)/],
+  ['良性腫瘤與瘜肉', /^(D1|D2|D3[0-6]|D3A|K228[12]|K317|K514|K62[01]|K635)/],
   ['惡性腫瘤', /^(C|R180)/],
   ['原位癌與性質未定的腫瘤', /^(D0|D3[7-9]|D4)/],
   ['病史與篩檢', /^Z(?!9)/],
-  ['外傷、先天與術後', /^(S|T|Q(?!446)|K9[145]|Z9)/]
+  ['外傷、先天與術後', /^(S|T(?!78)|Q(?!446)|K9[145]|Z9|[V-Y])/]
 ];
+const ICD_TRAUMA = ['外傷', /^(S|T0|T1[4-9]|T2|T3[0-4])/];
+const ICD_GUTLIKE = ICD_ORGANS.map(o=> o[0]).concat('腹', '泌尿生殖', '全身');
 const ICD_FRONT = [
   ['瘜肉', /^(K228[12]|K317|K514|K62[01]|K635)/],
   ['潰瘍', /^(K221|K2[5-8]|K626|K633)/],
@@ -384,12 +386,27 @@ function icdNear(list, own){
   return [list.filter(at), list.filter(r=> !at(r))];
 }
 /* 回傳 [{n, rows}]，沒有碼的類別不列；類別內維持傳進來的順序，只把前三碼相同的
-   收在一起、照代碼排（畫面上框成一組並列）。part＝'診所'、'相近' 或 '其他' */
-function icdKinds(list, organ, part){
-  const own = part === '診所', what = organ === '症狀' ? '症狀' : '疾病';
-  const first = [[own ? (organ === '症狀' ? '常見症狀' : '其他常見疾病') : (part === '其他' ? '其他' : '') + what, null]];
-  const out = (own ? ICD_FRONT : []).concat(first, ICD_KINDS.map(k=> own && k[0] === '良性腫瘤與瘜肉' ? ['良性腫瘤', k[1]] : k)).map(([n, re])=> ({n, re, rows: []}));
+   收在一起、照代碼排（畫面上框成一組並列）。name＝器官、部位或全域分類的名稱；part＝'診所'、'相近' 或 '其他' */
+function icdKinds(list, name, part){
+  const own = part === '診所', what = /^症狀/.test(name) ? '症狀' : '疾病';
+  const kinds = ICD_GUTLIKE.includes(name) ? ICD_KINDS : ICD_KINDS.flatMap(k=> k[0] === '功能性問題' ? [k, ICD_TRAUMA] : k[0] === '外傷、先天與術後' ? [['先天、術後與外因', k[1]]] : [k]);
+  const front = own && list.some(r=> ICD_FRONT.some(k=> k[1].test(r.c)));
+  const first = [[own ? (front ? '其他' : '') + '常見' + what : (part === '其他' ? '其他' : '') + what, null]];
+  const out = (own ? ICD_FRONT : []).concat(first, kinds.map(k=> own && k[0] === '良性腫瘤與瘜肉' ? ['良性腫瘤', k[1]] : k)).map(([n, re])=> ({n, re, rows: []}));
   for(const r of list) (out.find(k=> k.re && k.re.test(r.c)) || out.find(k=> !k.re)).rows.push(r);
   const near = rs=>{ const m = new Map(); for(const r of rs){ const k = r.c.slice(0, 3); m.has(k) ? m.get(k).push(r) : m.set(k, [r]); } return [...m.values()].flatMap(a=> a.sort((x, y)=> x.c < y.c ? -1 : 1)); };
   return out.filter(k=> k.rows.length).map(k=> ({n: k.n, rows: near(k.rows)}));
+}
+/* 只選了部位、沒有診所攻略可參考時，照 ICD_CLASSES 的順序（依門診常用排）讓常見的在前。
+   代碼符合的先排，有代碼規則卻只有名稱沾到的（斑疹熱的「皮膚炎」）排後面，都不屬於的放最後 */
+function icdByClass(list, part){
+  const rules = icdClasses({part}).map(mech=> icdClassRule({part, mech})), n = rules.length;
+  const at = r=>{ const i = rules.findIndex(x=> (x[0] === ICD_NONE ? ICD_TRAUMA[1].test(r.c) && x[1].test(r.plain) : x[0].test(r.c))); if(i >= 0) return i; const j = rules.findIndex(x=> x[1].test(r.plain)); return n + (j < 0 ? n : j); };
+  return list.map(r=> [at(r), r]).sort((a, b)=> a[0] - b[0]).map(x=> x[1]);
+}
+/* 各類筆數合計超過 max 時，每類各列幾筆：少的全列，剩下的由多的平分。腫瘤排在後面，直接截斷會整類看不到 */
+function icdQuota(sizes, max){
+  const out = sizes.map(()=> 0); let left = max;
+  sizes.map((n, i)=> [n, i]).sort((a, b)=> a[0] - b[0]).forEach(([n, i], k)=>{ out[i] = Math.min(n, Math.floor(left / (sizes.length - k))); left -= out[i]; });
+  return out;
 }
