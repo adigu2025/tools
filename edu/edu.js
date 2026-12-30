@@ -12,25 +12,25 @@
    圖卡原始檔：減重門診（A4 橫式）在 edu-src/weight.html，A5 衛教單在 edu-src/a5.html，改文字後重新輸出圖片。 */
 const W = p=> BASE + p;
 // 「衛教與表單」分頁的分類：衛教圖卡與列印表單合併在同一個側欄，同一類先列衛教、再列表單。
-// 減重門診的衛教與表單併成一類（初診時衛教、問卷會一起用到）；檢查的衛教與同意書項目多，分成兩類。
-// 2026/11/23 依 YT 要求重排：減重門診、管藥與麻醉、檢查治療同意書、檢查治療衛教在前；
-// 原「疾病衛教」拆成腸胃疾病、肝膽疾病、其他內科疾病（腎臟與慢性病）；用藥衛教與疫苗衛教合併為「用藥與疫苗」
-// 2026/12/29 「檢查治療同意書」改名「同意書」，腸泌素自費同意書從減重門診移過來，並加入兩份處方箋切結書
-// 2026/12/24 「用藥與疫苗」拆回「用藥」「疫苗」兩類
+// 2026/12/31 依 YT 要求重排（醫師、護理師都好找），分成三區，block 是側欄上的區塊小標：
+//   減重門診自成一區，放最上面（衛教、問卷會一起用到）；
+//   「檢查與治療」照病人當天的順序：檢查前須知 → 同意書 → 管藥與紀錄 → 術後與傷口；
+//   「疾病與用藥」是看診時說明用的，依器官系統分，用藥、疫苗、示意圖放後面。
+// 原「檢查治療衛教」拆成「檢查前須知」「術後與傷口」，「傷口照護」併入後者；「管藥與麻醉」改名「管藥與紀錄」。
+// 超過 6 份的分類要用 sec 分小節（tests/edu.test.js 會檢查）；跨分類的同一件事（例如痔瘡）靠搜尋一次找齊，別名在 EDU_WORDS。
 const EDU_GROUPS = [
-  {key:'weight',   label:'減重門診'},
-  {key:'ctrl',     label:'管藥與麻醉'},
-  {key:'consent',  label:'同意書'},
-  {key:'exam',     label:'檢查治療衛教'},
-  {key:'gi',       label:'腸胃疾病'},
-  {key:'hepato',   label:'肝膽疾病'},
-  {key:'internal', label:'其他內科疾病'},
-  {key:'med',      label:'用藥'},
-  {key:'vaccine',  label:'疫苗'},
-  {key:'wound',   label:'傷口照護'},
-  // 2026/11/20 新增：門診衛教時手繪說明用的解剖線稿（A5，不放頁首、頁尾、QR code、LOGO，YT 明講的例外）
-  // 2026/11/26 改名「衛教示意圖」並加入肌肉脂肪、腸泌素筆針兩張（key 維持 anatomy）
-  {key:'anatomy', label:'衛教示意圖'},
+  {key:'weight',   block:'',           label:'減重門診'},
+  {key:'exam',     block:'檢查與治療', label:'檢查前須知'},
+  {key:'consent',  block:'檢查與治療', label:'同意書'},
+  {key:'ctrl',     block:'檢查與治療', label:'管藥與紀錄'},
+  {key:'after',    block:'檢查與治療', label:'術後與傷口'},
+  {key:'gi',       block:'疾病與用藥', label:'腸胃疾病'},
+  {key:'hepato',   block:'疾病與用藥', label:'肝膽疾病'},
+  {key:'internal', block:'疾病與用藥', label:'其他內科疾病'},
+  {key:'med',      block:'疾病與用藥', label:'用藥'},
+  {key:'vaccine',  block:'疾病與用藥', label:'疫苗'},
+  // 門診衛教時手繪說明用的解剖線稿（A5，不放頁首、頁尾、QR code、LOGO，YT 明講的例外）
+  {key:'anatomy',  block:'疾病與用藥', label:'衛教示意圖'},
 ];
 const svgIcon = d=> `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.14em;display:inline-block" aria-hidden="true">${d}</svg>`;
 const ICON_DOC = svgIcon('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>');
@@ -62,7 +62,7 @@ const ICON = {
   drop:     svgIcon('<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>'),
   form:     svgIcon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3"/><path d="M8.5 10.5l1.5 1.5 2.5-2.5M14 11h2M8.5 16h7"/>'),
 };
-// sec：圖卡角落的系列名稱，同一系列在側欄排在一起並加上小標
+// sec：側欄小標，同一小節的項目要相鄰（減重門診的小節同圖卡角落的系列名稱）
 const EDU_LIST = [
   // 2026/12/29 減重門診 11 份重新查核並改成 A4 橫式；「肥胖越來越常見」移除，瑞倍適由 A5 改 A4
   ['weight', '療程',     '第一次來減重門診', ICON.assess,   ['img/edu-clinical-assessment.webp']],
@@ -80,50 +80,50 @@ const EDU_LIST = [
   ['weight', '用藥',     '瑞倍適怎麼吃',     ICON.pill,     ['img/edu-rybelsus.webp']],
   // 地中海飲食衛教原本放在列印表單，合併後歸到減重衛教
   ['weight', '飲食',     '減重飲食怎麼吃',   ICON.leaf,     ['img/diet-mediterranean-1.webp', 'img/diet-mediterranean-2.webp']],
-  // 2026/11/09 重新排列：同類的衛教相鄰（內視鏡檢查前、瘜肉切除與追蹤、上消化道、下消化道）
-  ['exam',   '檢查前',   '胃鏡檢查前須知', ICON.stomach,   ['img/edu-a5-gastroscopy-prep.webp'], 'A5'],
-  ['exam',   '檢查前',   '大腸鏡檢查前須知', ICON.scope,    ['img/edu-a5-colonoscopy-prep.webp'], 'A5'],
+  ['exam', '胃鏡與大腸鏡', '胃鏡檢查前須知', ICON.stomach,   ['img/edu-a5-gastroscopy-prep.webp'], 'A5'],
+  ['exam', '胃鏡與大腸鏡', '大腸鏡檢查前須知', ICON.scope,    ['img/edu-a5-colonoscopy-prep.webp'], 'A5'],
   // 保可淨清腸說明：大腸鏡現行紙本的備份（保可淨用法與飲食控制），原檔是 PDF，不修改，沒有編號，排在大腸鏡後面
-  ['exam',   '檢查前',   '保可淨清腸說明', ICON.scope, ['img/edu-colonoscopy-bowel-prep-1.webp', 'img/edu-colonoscopy-bowel-prep-2.webp']],
-  ['exam',   '檢查前',   '膠囊內視鏡須知',   ICON.pill,     ['img/edu-a5-capsule.webp'], 'A5'],
-  ['exam',   '檢查前',   '腹部超音波衛教',   ICON.us,       ['img/edu-a5-abdominal-us.webp'], 'A5'],
-  ['exam',   '檢查前',   '碳 13 尿素呼氣檢查前須知', ICON.germ, ['img/edu-a5-ubt-prep.webp'], 'A5'],
-  ['exam',   '檢查後',   '腸胃鏡檢查後須知', ICON.scope,    ['img/edu-a5-endoscopy-after.webp'], 'A5'],
-  ['exam',   '治療後',   '瘜肉切除術後',     ICON.polyp,    ['img/edu-a5-polypectomy-after.webp'], 'A5'],
-  ['exam',   '治療後',   '大腸瘜肉追蹤',     ICON.polyp,    ['img/edu-a5-polyp-surveillance.webp'], 'A5'],
-  ['exam',   '治療後',   '內視鏡止血術後',   ICON.drop,     ['img/edu-a5-hemostasis-after.webp'], 'A5'],
-  ['exam',   '治療後',   '異物取出術後',     ICON.stomach,  ['img/edu-a5-foreign-body-after.webp'], 'A5'],
-  ['exam',   '治療後',   '冷凝刀痔瘡治療後', ICON.snow,     ['img/edu-a5-het-after.webp'], 'A5'],
-  ['exam',   '治療後',   '抗逆流結紮術後',   ICON.band,     ['img/edu-a5-arbl-after.webp'], 'A5'],
+  ['exam', '胃鏡與大腸鏡', '保可淨清腸說明', ICON.scope, ['img/edu-colonoscopy-bowel-prep-1.webp', 'img/edu-colonoscopy-bowel-prep-2.webp']],
+  ['exam', '其他檢查', '膠囊內視鏡須知', ICON.pill,     ['img/edu-a5-capsule.webp'], 'A5'],
+  ['exam', '其他檢查', '腹部超音波衛教', ICON.us,       ['img/edu-a5-abdominal-us.webp'], 'A5'],
+  ['exam', '其他檢查', '碳 13 尿素呼氣檢查前須知', ICON.germ, ['img/edu-a5-ubt-prep.webp'], 'A5'],
+  ['after', '內視鏡檢查與治療', '腸胃鏡檢查後須知', ICON.scope,    ['img/edu-a5-endoscopy-after.webp'], 'A5'],
+  ['after', '內視鏡檢查與治療', '瘜肉切除術後', ICON.polyp,    ['img/edu-a5-polypectomy-after.webp'], 'A5'],
+  ['after', '內視鏡檢查與治療', '大腸瘜肉追蹤', ICON.polyp,    ['img/edu-a5-polyp-surveillance.webp'], 'A5'],
+  ['after', '內視鏡檢查與治療', '內視鏡止血術後', ICON.drop,     ['img/edu-a5-hemostasis-after.webp'], 'A5'],
+  ['after', '內視鏡檢查與治療', '異物取出術後', ICON.stomach,  ['img/edu-a5-foreign-body-after.webp'], 'A5'],
+  ['after', '內視鏡檢查與治療', '抗逆流結紮術後', ICON.band,     ['img/edu-a5-arbl-after.webp'], 'A5'],
+  ['after', '痔瘡', '冷凝刀痔瘡治療後', ICON.snow,     ['img/edu-a5-het-after.webp'], 'A5'],
+  ['after', '傷口', '傷口處理衛教', ICON.bandage,  ['img/edu-wound-care-1.webp', 'img/edu-wound-care-2.webp']],
+  ['after', '傷口', '頭部傷口衛教', ICON.head,     ['img/edu-head-injury-1.webp', 'img/edu-head-injury-2.webp']],
   // 疾病衛教（2026/11 新增，A5）：原始檔在 edu-src/a5.html，右下角放官方 LINE QR code
-  // 2026/11/23 側欄拆成腸胃疾病、肝膽疾病、其他內科疾病三類；圖卡頁首仍寫「疾病衛教」
-  ['gi',     '',         '胃食道逆流',       ICON.stomach,  ['img/edu-a5-gerd.webp'], 'A5'],
-  ['gi',     '',         '胃潰瘍、十二指腸潰瘍', ICON.stomach, ['img/edu-a5-peptic-ulcer.webp'], 'A5'],
-  ['gi',     '',         '萎縮性胃炎、腸化生', ICON.stomach, ['img/edu-a5-atrophic-gastritis.webp'], 'A5'],
-  ['gi',     '',         '功能性消化不良',   ICON.stomach,  ['img/edu-a5-functional-dyspepsia.webp'], 'A5'],
-  ['gi',     '',         '急性腸胃炎',       ICON.germ,     ['img/edu-a5-gastroenteritis.webp'], 'A5'],
-  ['gi',     '',         '便祕與腸躁症',     ICON.germ,     ['img/edu-a5-constipation-ibs.webp'], 'A5'],
-  ['gi',     '',         '低 FODMAP 飲食',   ICON.leaf,     ['img/edu-a5-low-fodmap.webp', 'img/edu-a5-low-fodmap-2.webp'], 'A5'],
-  ['gi',     '',         '大腸憩室',         ICON.germ,     ['img/edu-a5-diverticulosis.webp'], 'A5'],
+  ['gi', '食道與胃', '胃食道逆流', ICON.stomach,  ['img/edu-a5-gerd.webp'], 'A5'],
+  ['gi', '食道與胃', '胃潰瘍、十二指腸潰瘍', ICON.stomach, ['img/edu-a5-peptic-ulcer.webp'], 'A5'],
+  ['gi', '食道與胃', '萎縮性胃炎、腸化生', ICON.stomach, ['img/edu-a5-atrophic-gastritis.webp'], 'A5'],
+  ['gi', '食道與胃', '功能性消化不良', ICON.stomach,  ['img/edu-a5-functional-dyspepsia.webp'], 'A5'],
+  ['gi', '腸道與肛門', '急性腸胃炎', ICON.germ,     ['img/edu-a5-gastroenteritis.webp'], 'A5'],
+  ['gi', '腸道與肛門', '便祕與腸躁症', ICON.germ,     ['img/edu-a5-constipation-ibs.webp'], 'A5'],
+  ['gi', '腸道與肛門', '低 FODMAP 飲食', ICON.leaf,     ['img/edu-a5-low-fodmap.webp', 'img/edu-a5-low-fodmap-2.webp'], 'A5'],
+  ['gi', '腸道與肛門', '大腸憩室', ICON.germ,     ['img/edu-a5-diverticulosis.webp'], 'A5'],
   // 2026/11/12 把「痔瘡怎麼治療」併進這一張，只留一張
-  ['gi',     '',         '痔瘡分級與治療',   ICON.polyp,    ['img/edu-a5-hemorrhoids.webp'], 'A5'],
-  ['gi',     '',         '糞便潛血陽性',     ICON.drop,     ['img/edu-a5-fit-positive.webp'], 'A5'],
-  ['gi',     '',         '缺鐵性貧血',       ICON.drop,     ['img/edu-a5-iron-deficiency.webp'], 'A5'],
-  ['gi',     '',         '黑便、吐血的警訊', ICON.drop,     ['img/edu-a5-gi-bleeding.webp'], 'A5'],
-  ['hepato', '',         '膽結石、膽砂',     ICON.liver,    ['img/edu-a5-gallstone.webp'], 'A5'],
-  ['hepato', '',         '膽囊瘜肉',         ICON.liver,    ['img/edu-a5-gb-polyp.webp'], 'A5'],
-  ['hepato', '',         '脂肪肝',           ICON.liver,    ['img/edu-a5-fatty-liver.webp'], 'A5'],
-  ['hepato', '',         'B 肝、C 肝追蹤',   ICON.liver,    ['img/edu-a5-hepatitis-bc.webp'], 'A5'],
-  ['hepato', '',         '肝指數偏高',       ICON.liver,    ['img/edu-a5-liver-enzymes.webp'], 'A5'],
-  ['hepato', '',         '肝硬化與肝癌篩檢', ICON.liver,    ['img/edu-a5-cirrhosis-hcc.webp'], 'A5'],
-  ['hepato', '',         '超音波：囊腫、血管瘤', ICON.liver, ['img/edu-a5-us-findings.webp'], 'A5'],
-  ['internal', '腎臟',   '腎結石',           ICON.kidney,   ['img/edu-a5-kidney-stone.webp'], 'A5'],
-  ['internal', '腎臟',   '腎水腫',           ICON.kidney,   ['img/edu-a5-hydronephrosis.webp'], 'A5'],
+  ['gi', '腸道與肛門', '痔瘡分級與治療', ICON.polyp,    ['img/edu-a5-hemorrhoids.webp'], 'A5'],
+  ['gi', '出血與貧血', '糞便潛血陽性', ICON.drop,     ['img/edu-a5-fit-positive.webp'], 'A5'],
+  ['gi', '出血與貧血', '黑便、吐血的警訊', ICON.drop,     ['img/edu-a5-gi-bleeding.webp'], 'A5'],
+  ['gi', '出血與貧血', '缺鐵性貧血', ICON.drop,     ['img/edu-a5-iron-deficiency.webp'], 'A5'],
+  ['hepato', '肝臟', '脂肪肝', ICON.liver,    ['img/edu-a5-fatty-liver.webp'], 'A5'],
+  ['hepato', '肝臟', '肝指數偏高', ICON.liver,    ['img/edu-a5-liver-enzymes.webp'], 'A5'],
+  ['hepato', '肝臟', 'B 肝、C 肝追蹤', ICON.liver,    ['img/edu-a5-hepatitis-bc.webp'], 'A5'],
+  ['hepato', '肝臟', '肝硬化與肝癌篩檢', ICON.liver,    ['img/edu-a5-cirrhosis-hcc.webp'], 'A5'],
+  ['hepato', '膽囊', '膽結石、膽砂', ICON.liver,    ['img/edu-a5-gallstone.webp'], 'A5'],
+  ['hepato', '膽囊', '膽囊瘜肉', ICON.liver,    ['img/edu-a5-gb-polyp.webp'], 'A5'],
+  ['hepato', '超音波發現', '超音波：囊腫、血管瘤', ICON.liver, ['img/edu-a5-us-findings.webp'], 'A5'],
   ['internal', '慢性病', '高血壓與 722 量測', ICON.heart,   ['img/edu-a5-hypertension.webp'], 'A5'],
   ['internal', '慢性病', '糖尿病前期與糖尿病', ICON.drop,   ['img/edu-a5-diabetes.webp'], 'A5'],
   ['internal', '慢性病', '膽固醇與三酸甘油酯', ICON.drop,   ['img/edu-a5-dyslipidemia.webp'], 'A5'],
-  ['internal', '慢性病', '高尿酸與痛風',     ICON.drop,     ['img/edu-a5-gout.webp'], 'A5'],
-  ['internal', '慢性病', '甲狀腺結節',       ICON.us,       ['img/edu-a5-thyroid-nodule.webp'], 'A5'],
+  ['internal', '慢性病', '高尿酸與痛風', ICON.drop,     ['img/edu-a5-gout.webp'], 'A5'],
+  ['internal', '腎臟與甲狀腺', '腎結石', ICON.kidney,   ['img/edu-a5-kidney-stone.webp'], 'A5'],
+  ['internal', '腎臟與甲狀腺', '腎水腫', ICON.kidney,   ['img/edu-a5-hydronephrosis.webp'], 'A5'],
+  ['internal', '腎臟與甲狀腺', '甲狀腺結節', ICON.us,       ['img/edu-a5-thyroid-nodule.webp'], 'A5'],
   // 用藥衛教（2026/11/11 新增，A5）：頁首左邊寫「用藥衛教」，右上寫簡短標題，順序：除菌、PPI、降血脂、痔瘡藥膏、痔瘡敷料（2026/11/12 降血脂移到第三個）
   ['med',    '',         '幽門桿菌除菌治療', ICON.germ,     ['img/edu-a5-hp-eradication.webp'], 'A5'],
   ['med',    '',         '胃藥 PPI',         ICON.pill,     ['img/edu-a5-ppi.webp'], 'A5'],
@@ -134,8 +134,6 @@ const EDU_LIST = [
   ['vaccine', '',        '9 價 HPV 疫苗',     ICON.syringe, ['img/edu-a5-vaccine-hpv-flow.webp'], 'A5'],
   ['vaccine', '',        'B 型肝炎疫苗',     ICON.syringe, ['img/edu-a5-vaccine-hbv-flow.webp'], 'A5'],
   ['vaccine', '',        'A 型肝炎疫苗',     ICON.syringe, ['img/edu-a5-vaccine-hav-flow.webp'], 'A5'],
-  ['wound',  '',         '傷口處理衛教',     ICON.bandage,  ['img/edu-wound-care-1.webp', 'img/edu-wound-care-2.webp']],
-  ['wound',  '',         '頭部傷口衛教',     ICON.head,     ['img/edu-head-injury-1.webp', 'img/edu-head-injury-2.webp']],
   // 衛教示意圖：原圖與產生頁在 edu-src/anatomy.html（node kit/render-images.js anatomy）
   ['anatomy', '',        '胃與大腸',         ICON.stomach,  ['img/edu-a5-anatomy-upper-gi.webp'], 'A5'],
   ['anatomy', '',        '肝膽與胰臟',       ICON.liver,    ['img/edu-a5-anatomy-hepatobiliary.webp'], 'A5'],
@@ -159,32 +157,32 @@ let FORMS = [
   {group:'weight', sec:'表單', label:'健康狀態評估問卷', note:'共 2 頁', pages:[], kind:'html', html:()=> formScalesHtml()},
   {group:'weight', sec:'表單', label:'健康紀錄表', note:'共 2 頁', pages:[], kind:'html', html:()=> formHealthRecordHtml()},
   // 管制藥品處方箋為橫式 A4，列印時依圖片比例自動改橫式紙
-  {group:'ctrl', label:'Midazolam', note:'共 1 頁', pages:[W('img/ctrl-midazolam.jpg')], kind:'img'},
-  {group:'ctrl', label:'Fentanyl',  note:'共 1 頁', pages:[W('img/ctrl-fentanyl.jpg')],  kind:'img'},
-  {group:'ctrl', label:'Propofol',  note:'共 1 頁', pages:[W('img/ctrl-propofol.jpg')],  kind:'img'},
-  {group:'ctrl', label:'空白管藥單', note:'共 1 頁', pages:[W('img/ctrl-blank.jpg')],     kind:'img'},
-  {group:'ctrl', label:'麻醉紀錄表', note:'共 1 頁', pages:[W('img/anesthesia-record.jpg')], kind:'img'},
+  {group:'ctrl', sec:'管制藥品處方箋', label:'Midazolam', note:'共 1 頁', pages:[W('img/ctrl-midazolam.jpg')], kind:'img'},
+  {group:'ctrl', sec:'管制藥品處方箋', label:'Fentanyl',  note:'共 1 頁', pages:[W('img/ctrl-fentanyl.jpg')],  kind:'img'},
+  {group:'ctrl', sec:'管制藥品處方箋', label:'Propofol',  note:'共 1 頁', pages:[W('img/ctrl-propofol.jpg')],  kind:'img'},
+  {group:'ctrl', sec:'管制藥品處方箋', label:'空白管藥單', note:'共 1 頁', pages:[W('img/ctrl-blank.jpg')],     kind:'img'},
+  {group:'ctrl', sec:'紀錄表', label:'麻醉紀錄表', note:'共 1 頁', pages:[W('img/anesthesia-record.jpg')], kind:'img'},
   // 冷凝刀手術紀錄：forms/forms.js 產生；rows 是能量格數，在預覽工具列用「能量格 － ＋」增減
-  {group:'ctrl', label:'冷凝刀手術紀錄', note:'共 1 頁', pages:[], kind:'html', rows:HET_ROWS_DEF, html(){ return formHetHtml(this.rows); }},
+  {group:'ctrl', sec:'紀錄表', label:'冷凝刀手術紀錄', note:'共 1 頁', pages:[], kind:'html', rows:HET_ROWS_DEF, html(){ return formHetHtml(this.rows); }},
   // 院內作業指引，版面原始檔在 guide-src/
-  {group:'ctrl', label:'鎮靜指引', note:'共 2 頁', pages:[W('img/guide-sedation-1.webp'), W('img/guide-sedation-2.webp')], kind:'img'},
-  {group:'ctrl', label:'止痛指引', note:'共 2 頁', pages:[W('img/guide-analgesia-1.webp'), W('img/guide-analgesia-2.webp')], kind:'img'},
+  {group:'ctrl', sec:'院內指引', label:'鎮靜指引', note:'共 2 頁', pages:[W('img/guide-sedation-1.webp'), W('img/guide-sedation-2.webp')], kind:'img'},
+  {group:'ctrl', sec:'院內指引', label:'止痛指引', note:'共 2 頁', pages:[W('img/guide-analgesia-1.webp'), W('img/guide-analgesia-2.webp')], kind:'img'},
 ].concat([
-  {label:'胃鏡同意書',       file:'gastroscopy', pages:2},
-  {label:'大腸鏡同意書',     file:'colonoscopy', pages:2},
-  {label:'膠囊內視鏡同意書', file:'capsule',     pages:2},
-  {label:'輕中度鎮靜同意書', file:'sedation',    pages:2},
-  {label:'麻醉同意書',       file:'anesthesia',  pages:3},
-  {label:'冷凝刀同意書',     file:'het',         pages:2},
-  {label:'抗逆流結紮同意書', file:'arbl',         pages:2},
-  {label:'甲狀腺穿刺同意書', file:'thyroid-fna', pages:1},
-  {label:'CT／MRI 個資同意書', file:'imaging',     pages:1},
-  {label:'案例分享個資同意書', file:'case',        pages:1},
-  {label:'腸泌素自費同意書', file:'glp1',        pages:2},
+  {sec:'內視鏡檢查', label:'胃鏡同意書',       file:'gastroscopy', pages:2},
+  {sec:'內視鏡檢查', label:'大腸鏡同意書',     file:'colonoscopy', pages:2},
+  {sec:'內視鏡檢查', label:'膠囊內視鏡同意書', file:'capsule',     pages:2},
+  {sec:'鎮靜與麻醉', label:'輕中度鎮靜同意書', file:'sedation',    pages:2},
+  {sec:'鎮靜與麻醉', label:'麻醉同意書',       file:'anesthesia',  pages:3},
+  {sec:'治療與穿刺', label:'冷凝刀同意書',     file:'het',         pages:2},
+  {sec:'治療與穿刺', label:'抗逆流結紮同意書', file:'arbl',        pages:2},
+  {sec:'治療與穿刺', label:'甲狀腺穿刺同意書', file:'thyroid-fna', pages:1},
+  {sec:'用藥與領藥', label:'腸泌素自費同意書', file:'glp1',        pages:2},
   // 兩份切結書照 YT 給的 PDF 原樣轉圖，沒有版面原始檔；要改版時請 YT 給新的 PDF
-  {label:'重新開立切結書',   file:'rx-reissue',     pages:1},
-  {label:'一次領藥切結書',   file:'rx-full-supply', pages:1},
-].map(n=> ({group:'consent', label:n.label, note:`共 ${n.pages} 頁`, pages:C(n), kind:'img'})));
+  {sec:'用藥與領藥', label:'重新開立切結書',   file:'rx-reissue',     pages:1},
+  {sec:'用藥與領藥', label:'一次領藥切結書',   file:'rx-full-supply', pages:1},
+  {sec:'個資',       label:'CT／MRI 個資同意書', file:'imaging',   pages:1},
+  {sec:'個資',       label:'案例分享個資同意書', file:'case',      pages:1},
+].map(n=> ({group:'consent', sec:n.sec, label:n.label, note:`共 ${n.pages} 頁`, pages:C(n), kind:'img'})));
 
 // 側欄的完整清單：同一分類先列衛教圖卡、再列表單，切換、翻頁都用這一份
 const ITEMS = EDU_GROUPS.flatMap(g=> [
@@ -197,6 +195,7 @@ const itemKey = it=> it.kind + '|' + it.group + '|' + it.label + '|' + it.size;
 const itemSheets = it=> it.kind === 'edu' ? sheetCount(it.ref) : (it.ref.kind === 'img' ? it.ref.pages.length : +(it.ref.note.match(/\d+/) || [1])[0]);
 let cur = 0, eduIdx = 0, eduPage = 0, shownKey = '';
 let eduGroup = recall('hub-edu-group', 'weight');
+if(eduGroup === 'wound') eduGroup = 'after';   // 2026/12/31 傷口照護併入術後與傷口
 if(!EDU_GROUPS.some(g=> g.key === eduGroup)) eduGroup = 'weight';
 
 // 側欄：上方是分類切換，下方列出該類的衛教與表單（依系列分小標）。
@@ -210,13 +209,73 @@ const foldOpen = new Set([].concat(recall('hub-edu-fold', []) || []).filter(k=> 
 let railFly = recall('hub-edu-fly', true) !== false;
 // 搜尋：輸入關鍵字時，清單改列所有分類中名稱、系列或分類名稱符合的項目（不分大小寫、忽略空白）；清空就回到原本的分類清單
 let eduQuery = '';
+// 搜尋別名：名稱、小節、分類都沒有寫到，但診間會這樣說的字。左邊要和側欄名稱完全相同
+const EDU_WORDS = {
+  '第一次來減重門診': '初診 肥胖',
+  '內視鏡減重治療': '胃水球 縮胃 ESG',
+  '體重與腰圍標準': 'BMI 代謝症候群',
+  '減重藥物怎麼選': '猛健樂 週纖達 瑞倍適 腸泌素 GLP-1',
+  '針劑注意事項': '猛健樂 週纖達 腸泌素 GLP-1 打針 副作用',
+  '瑞倍適怎麼吃': 'Rybelsus 腸泌素 GLP-1',
+  '減重飲食怎麼吃': '地中海飲食',
+  '健康狀態評估問卷': '健檢 量表',
+  '胃鏡檢查前須知': '禁食 空腹 無痛',
+  '大腸鏡檢查前須知': '清腸 瀉藥 低渣 無痛',
+  '保可淨清腸說明': '大腸鏡 瀉藥 低渣',
+  '腹部超音波衛教': '空腹 禁食',
+  '碳 13 尿素呼氣檢查前須知': '幽門桿菌 HP 吹氣',
+  '輕中度鎮靜同意書': '無痛 舒眠',
+  '麻醉同意書': '無痛 舒眠',
+  '冷凝刀同意書': '痔瘡 HET',
+  '抗逆流結紮同意書': '胃食道逆流 GERD ARBL',
+  '甲狀腺穿刺同意書': '結節 FNA',
+  '腸泌素自費同意書': '猛健樂 週纖達 減重 GLP-1',
+  '重新開立切結書': '處方箋 遺失 慢箋',
+  '一次領藥切結書': '處方箋 出國 慢箋',
+  'CT／MRI 個資同意書': '電腦斷層 磁振造影 影像',
+  'Midazolam': '管藥單 鎮靜',
+  'Fentanyl': '管藥單 止痛',
+  'Propofol': '管藥單 麻醉',
+  '麻醉紀錄表': '鎮靜 無痛',
+  '冷凝刀手術紀錄': '痔瘡 HET',
+  '腸胃鏡檢查後須知': '大腸鏡 無痛',
+  '瘜肉切除術後': '大腸鏡',
+  '大腸瘜肉追蹤': '大腸鏡',
+  '內視鏡止血術後': '出血 潰瘍',
+  '異物取出術後': '魚刺',
+  '冷凝刀痔瘡治療後': 'HET',
+  '抗逆流結紮術後': '胃食道逆流 GERD ARBL',
+  '頭部傷口衛教': '頭部外傷 腦震盪',
+  '胃食道逆流': 'GERD 火燒心',
+  '胃潰瘍、十二指腸潰瘍': '幽門桿菌 HP',
+  '萎縮性胃炎、腸化生': '幽門桿菌 HP',
+  '功能性消化不良': '脹氣 胃脹',
+  '急性腸胃炎': '腹瀉 拉肚子 嘔吐',
+  '便祕與腸躁症': '便秘 IBS',
+  '低 FODMAP 飲食': '腸躁症 IBS 脹氣',
+  '糞便潛血陽性': 'FIT 大腸癌篩檢',
+  '脂肪肝': 'MASLD',
+  'B 肝、C 肝追蹤': '肝炎 帶原',
+  '肝指數偏高': 'GOT GPT AST ALT',
+  '高血壓與 722 量測': '血壓',
+  '糖尿病前期與糖尿病': '血糖 糖化血色素',
+  '膽固醇與三酸甘油酯': '高血脂 血脂',
+  '幽門桿菌除菌治療': 'HP 三合一 四合一',
+  '胃藥 PPI': '胃食道逆流 GERD 潰瘍 氫離子',
+  '降血脂藥': '膽固醇 Statin 史他汀 高血脂',
+  '帶狀疱疹疫苗': '皮蛇 Shingrix',
+  '9 價 HPV 疫苗': '子宮頸癌 人類乳突病毒',
+  'B 型肝炎疫苗': 'B 肝',
+  'A 型肝炎疫苗': 'A 肝',
+  '猛健樂週纖達用法': '腸泌素 GLP-1 打針 減重',
+};
 const normQ = t=> String(t || '').toLowerCase().replace(/[\s　]/g, '');
 function searchHits(q){
   const n = normQ(q);
   if(!n) return [];
   return ITEMS.map((it, i)=> ({it, i})).filter(({it})=>{
     const g = EDU_GROUPS.find(x=> x.key === it.group);
-    return normQ([it.label, it.sec, g ? g.label : '', it.kind === 'form' ? '表單' : '衛教', it.size].join('|')).includes(n);
+    return normQ([it.label, it.sec, g ? g.label : '', it.kind === 'form' ? '表單' : '衛教', it.size, EDU_WORDS[it.label]].join('|')).includes(n);
   });
 }
 // 側欄骨架只建一次：搜尋框固定不重畫，打字時不會因為清單重畫而失去焦點
@@ -270,7 +329,9 @@ function renderRail(){
   if(railFirst){
     // 第一次顯示時回到上次看的那份（找不到就從該類沒有收折的第一份開始）
     const last = recall('hub-edu-key', '');
-    const i = ITEMS.findIndex(it=> itemKey(it) === last);
+    // 名稱都不重複，比對時略過分類：重新分類後仍找得到上次那份
+    const noGroup = k=> String(k).split('|').filter((_, n)=> n !== 1).join('|');
+    const i = ITEMS.findIndex(it=> noGroup(itemKey(it)) === noGroup(last));
     if(i >= 0){ cur = i; eduGroup = ITEMS[i].group; } else pickFirst = true;
   }
   railFirst = false;
@@ -285,9 +346,10 @@ function renderRail(){
   railShell(rail);
   // 分類按鈕：搜尋中不標示目前分類（清單列的是搜尋結果）
   const groups = rail.querySelector('.edu-groups');
-  groups.innerHTML = EDU_GROUPS.map(g=>{
+  groups.innerHTML = EDU_GROUPS.map((g, i)=>{
+    const head = g.block && g.block !== (EDU_GROUPS[i - 1] || {}).block ? `<div class="edu-block" role="presentation">${esc(g.block)}</div>` : '';
     const n = ITEMS.filter(it=> it.group === g.key).length;
-    return `<button class="edu-group press" data-g="${g.key}" aria-pressed="${!eduQuery && g.key === eduGroup}">${esc(g.label)}` +
+    return head + `<button class="edu-group press" data-g="${g.key}" aria-pressed="${!eduQuery && g.key === eduGroup}">${esc(g.label)}` +
       `<span class="n">${n}</span></button>`;
   }).join('');
   groups.querySelectorAll('.edu-group').forEach(b=> b.addEventListener('click', ()=>{

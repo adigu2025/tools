@@ -14,6 +14,7 @@ const GATES = [
   ['報價', 'tests/quote.test.js'],
   ['用藥查詢（白名單、不含進價）', 'tests/meds.test.js'],
   ['ICD-10（官方碼、常見說法、分類）', 'tests/icd.test.js'],
+  ['衛教與表單分類（一份不漏、小節、搜尋別名）', 'tests/edu.test.js'],
   ['LINE QR code（解碼核對網址）', 'tests/qr.test.js'],
   ['用藥臨床資料（出處、等級、兒童劑量）', 'tests/meds-clin.test.js'],
   ['用藥試算表轉換與更新實證', 'tests/meds-sheet.test.js'],

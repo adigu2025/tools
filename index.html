@@ -332,7 +332,7 @@ body.q-max .hub-main{height:100dvh;}
 
 /* ── 衛教圖卡：圖片盡量放大，病人坐在對面也看得清楚 ── */
 #pane-edu{display:grid; grid-template-columns:290px 1fr; gap:18px; padding:18px; height:100%;}
-/* 捲軸位置固定保留：項目少的分類（管藥與麻醉、傷口照護）沒有捲軸時，側欄內容寬度才不會跟著變 */
+/* 捲軸位置固定保留：項目少的分類（例如用藥、疫苗）沒有捲軸時，側欄內容寬度才不會跟著變 */
 .edu-rail{overflow:auto; padding:12px 10px; scrollbar-gutter:stable;}
 .edu-item{position:relative; display:flex; gap:10px; align-items:center; width:100%; text-align:left; border:0;
   background:transparent; padding:11px 12px; border-radius:10px; color:var(--ink-2); font-size:16.5px; line-height:1.4;}
@@ -352,6 +352,8 @@ body.q-max .hub-main{height:100dvh;}
 .edu-groups{display:flex; flex-direction:column; gap:4px; padding:2px 2px 12px; margin-bottom:8px; border-bottom:1px solid var(--line);}
 .edu-group{display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid var(--line); background:var(--surface);
   border-radius:10px; padding:9px 12px; font-size:15.5px; font-weight:600; color:var(--ink-2); text-align:left;}
+/* 分類的區塊小標（檢查與治療、疾病與用藥） */
+.edu-block{font-size:12.5px; letter-spacing:.12em; color:var(--faint); font-weight:600; margin:6px 12px 0;}
 .edu-group:hover{background:var(--sunken);}
 .edu-group .n{font-size:12.5px; font-weight:400; color:var(--faint); background:var(--sunken); border-radius:999px; padding:1px 8px;}
 .edu-group[aria-pressed="true"]{background:var(--acc); border-color:var(--acc); color:var(--acc-fg);}
@@ -383,12 +385,12 @@ body.q-max .hub-main{height:100dvh;}
 /* 桌機版：側欄只放分類，清單浮在側欄右邊，蓋在預覽左側的留白上（半透明毛玻璃）。
    清單不佔版面，開關清單或換分類時預覽都不會移動；A4 直式單頁放得下，雙頁或橫式才會被蓋到一部分。
    清單從標題列下方開始，不蓋左上角的標題。
-   清單寬 280 px：262 px 時「健康狀態評估問卷」「腸泌素自費同意書」加上 A4／A5 標籤會被刪節（2026-11-24） */
+   清單寬 304 px：280 px 時有捲軸的分類（同意書）名稱加上 A4、張數會被刪節（2026-12-31） */
 @media (min-width:861px){
   #pane-edu{grid-template-columns:216px 1fr;}
   .edu-rail{position:relative; z-index:5; overflow:visible;}
   .edu-groups{border-bottom:0; margin-bottom:0; padding-bottom:2px;}
-  .edu-list{position:absolute; left:calc(100% + 10px); top:62px; width:280px; max-height:calc(100% - 74px); overflow:auto;
+  .edu-list{position:absolute; left:calc(100% + 10px); top:62px; width:304px; max-height:calc(100% - 74px); overflow:auto;
     padding:4px 6px 8px; border-radius:14px; border:1px solid var(--line-strong);
     background:color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2);
     box-shadow:0 2px 6px rgba(31,30,29,.06), 0 14px 36px rgba(31,30,29,.12); scrollbar-width:thin;}
@@ -403,6 +405,9 @@ body.q-max .hub-main{height:100dvh;}
   /* 已收起時，目前分類按鈕右側出現小箭頭，提示再按一次可展開 */
   .edu-rail.fly-off .edu-group[aria-pressed="true"]::after{content:"›"; margin-left:6px; font-size:17px; line-height:1;}
 }
+/* 矮螢幕（1366 × 768 這類）：分類按鈕縮矮，11 類加區塊小標不用捲動，也不會把分頁往下撐到頁尾 */
+@media (min-width:861px) and (max-height:820px){ .edu-group{padding-top:6px; padding-bottom:6px;} }
+@media (min-width:861px) and (max-height:720px){ .edu-group{padding-top:3px; padding-bottom:3px;} .edu-groups{gap:2px; padding-bottom:0;} .edu-block{margin-top:3px;} }
 .edu-stage{display:grid; grid-template-rows:auto 1fr; min-height:0; min-width:0; overflow:hidden;}
 .edu-tools{display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap;}
 .edu-tools h1{font-family:var(--serif); font-size:24px; font-weight:700; margin:0 0 0 4px; letter-spacing:.03em;}
@@ -587,7 +592,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   /* 分類按鈕不可被壓扁，否則字會一個字一行直排 */
   .edu-group{flex:none; white-space:nowrap;}
   .edu-list{display:flex; overflow-x:auto;}
-  .edu-rail .edu-sec{display:none;}
+  .edu-rail .edu-sec, .edu-rail .edu-block{display:none;}
   /* 手機版不顯示小標，收折的項目照常列出 */
   .edu-rail .edu-item.folded{display:flex;}
   /* 標題與工具列改排在預覽上方，不再浮在圖片上互相擠壓 */
@@ -649,7 +654,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
     <div class="cv-row" role="button" tabindex="0" data-to="quote" title="Alt＋1"><span class="cv-key">1</span><div class="cv-title">報價系統</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="q:endo">內視鏡</button><button type="button" class="cv-sec" data-act="q:health-check">健檢方案</button><button type="button" class="cv-sec" data-act="q:lab">檢驗</button><button type="button" class="cv-sec" data-act="q:exam">檢查與點滴</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
     <div class="cv-row" role="button" tabindex="0" data-to="calc" title="Alt＋2"><span class="cv-key">2</span><div class="cv-title">臨床計算</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="c:bmi">BMI</button><button type="button" class="cv-sec" data-act="c:fib4">FIB-4</button><button type="button" class="cv-sec" data-act="c:lipidrx">降血脂給付</button><button type="button" class="cv-sec" data-act="c:hbvrx">B 肝用藥給付</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
     <div class="cv-row" role="button" tabindex="0" data-to="meds" title="Alt＋3"><span class="cv-key">3</span><div class="cv-title">用藥查詢</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="m:消化系統">消化系統</button><button type="button" class="cv-sec" data-act="m:inj">針劑與點滴</button><button type="button" class="cv-sec" data-act="m:goods">自費商品</button><button type="button" class="cv-sec" data-act="m:shape">外觀反查</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
-    <div class="cv-row" role="button" tabindex="0" data-to="edu" title="Alt＋4"><span class="cv-key">4</span><div class="cv-title">衛教與表單</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="e:weight">減重門診</button><button type="button" class="cv-sec" data-act="e:consent">同意書</button><button type="button" class="cv-sec" data-act="e:exam">檢查治療衛教</button><button type="button" class="cv-sec" data-act="e:gi">腸胃疾病</button><button type="button" class="cv-sec" data-act="e:hepato">肝膽疾病</button><button type="button" class="cv-sec" data-act="e:med">用藥</button><button type="button" class="cv-sec" data-act="e:vaccine">疫苗</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
+    <div class="cv-row" role="button" tabindex="0" data-to="edu" title="Alt＋4"><span class="cv-key">4</span><div class="cv-title">衛教與表單</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="e:weight">減重門診</button><button type="button" class="cv-sec" data-act="e:exam">檢查前須知</button><button type="button" class="cv-sec" data-act="e:consent">同意書</button><button type="button" class="cv-sec" data-act="e:after">術後與傷口</button><button type="button" class="cv-sec" data-act="e:gi">腸胃疾病</button><button type="button" class="cv-sec" data-act="e:hepato">肝膽疾病</button><button type="button" class="cv-sec" data-act="e:med">用藥</button><button type="button" class="cv-sec" data-act="e:vaccine">疫苗</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
     <div class="cv-row" role="button" tabindex="0" data-to="weight" title="Alt＋5"><span class="cv-key">5</span><div class="cv-title">製作報告</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="r:weight">減重報告</button><button type="button" class="cv-sec" data-act="r:checkup">健檢報告</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
     <div class="cv-row" role="button" tabindex="0" data-to="icd" title="Alt＋6"><span class="cv-key">6</span><div class="cv-title">ICD-10</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="i:organ=胃">胃</button><button type="button" class="cv-sec" data-act="i:organ=大腸">大腸</button><button type="button" class="cv-sec" data-act="i:organ=肝臟">肝臟</button><button type="button" class="cv-sec" data-act="i:mech=腫瘤與瘜肉">腫瘤與瘜肉</button><button type="button" class="cv-sec" data-act="i:mech=外傷">外傷</button><button type="button" class="cv-sec" data-act="i:mech=健檢與病史">健檢與病史</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
     <div class="cv-row" role="button" tabindex="0" data-to="trauma" title="Alt＋7"><span class="cv-key">7</span><div class="cv-title">外傷</div><div class="cv-secs"></div><span class="cv-arr" aria-hidden="true">→</span></div>
