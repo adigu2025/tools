@@ -1083,13 +1083,14 @@ _doCopy=function(text,onOk,onFail){
 };
 
 /* ── 快捷鍵（由工作台的 hub.js 在 Dr. Lin 分頁時呼叫，用到這次按鍵就回傳 true）──
-   報告首頁按 1～4 開報告（用 e.code，中文輸入法會改變 e.key）
+   報告首頁按上下鍵選報告，Enter 開啟（KB_SEL 處理）
    Ctrl／⌘＋Enter：複製目前工具的報告；診斷書是複製診斷，加按 Shift 複製醫囑 */
 var TOOL_ORDER=['abd','thy','car','egd','cfs','opd','cert'];
 function DRLIN_KEY(e){
-  if(currentTool==='cover' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^Digit[1-4]$/.test(e.code) && !typingInField(e)){
+  if(currentTool==='cover' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key==='ArrowDown' || e.key==='ArrowUp') && !typingInField(e)){
     e.preventDefault();
-    showTool(LIN_TOOLS[+e.code.slice(5)-1]);
+    var rows=[].slice.call(RD.querySelectorAll('#page-cover .tc')), i=rows.indexOf(RD.activeElement);
+    rows[i<0 ? 0 : (i+(e.key==='ArrowDown' ? 1 : rows.length-1))%rows.length].focus();
     return true;
   }
   if((e.ctrlKey||e.metaKey) && e.key==='Enter' && !e.isComposing && e.keyCode!==229){

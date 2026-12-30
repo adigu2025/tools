@@ -34,8 +34,6 @@
     position:sticky !important; top:0 !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
     background:transparent !important; border-bottom:0 !important; padding:20px 12px 16px;}
   main.body{grid-column:2; grid-row:1; min-width:0;}
-  .tabs-wrap::before{content:"臨床計算"; font-family:var(--serif,serif); font-size:19px; font-weight:700; letter-spacing:.08em;
-    color:#1F1E1D; padding:0 10px 14px; margin:0 0 6px; border-bottom:2px solid #1F1E1D; order:0;}
   /* 分類按鈕與工具列交錯排列：分類 → 該分類的工具 → 下一個分類 */
   .group-bar{display:contents !important;}
   #group-calc{order:1;} #tabs-calc{order:2;} #group-basic{order:3;} #tabs-basic{order:4;}
@@ -379,12 +377,17 @@
      新增工具時名稱加說明要排得進一行（約 220px），排不進就縮短說明 */
   .card{grid-template-columns:268px minmax(0,1fr); background:linear-gradient(to right,#F6F5F0 267px,#E6E3DA 267px 268px,#fff 268px) !important;}
   .tabs-wrap{padding:12px 10px 6px !important;}
-  .tabs-wrap::before{padding-bottom:7px !important; margin-bottom:2px !important;}
   .group-btn{padding:4px 10px !important; margin-top:1px !important;}
   .tabs{padding:2px 0 3px !important; gap:0 !important;}
   .tab{flex-direction:row !important; align-items:baseline !important; gap:8px !important; padding:4px 8px 4px 16px !important; line-height:1.35 !important; white-space:nowrap !important;}
   .tab .tab-en{margin-left:auto; font-size:13.2px !important; color:#6F6B63;}
-  .group-btn .group-count{font-size:14px !important; color:#6F6B63 !important;}
+  .group-btn .group-count{display:none;}
+  .group-btn::after{margin-left:auto;}
+  /* 臨床判讀 12 項依主題分三組（2026-12-31）：小標跟著項目名稱對齊，英文名稱才附中文說明 */
+  .tab{font-weight:500 !important;}
+  .tab[aria-selected="true"]{font-weight:700 !important;}
+  .tab .tab-en.kw{display:none;}
+  .tab-sub{display:block; padding:9px 8px 1px 16px; font-size:12.5px; font-weight:700; line-height:1.35; color:#6F6B63;}
   .tab[aria-selected="true"]::before{top:7px !important; bottom:7px !important;}
   /* 欄位最多的三個工具（檢驗總覽、心血管風險、代謝症候群）：輸入區加寬排三欄，高度才跟其他工具差不多 */
   :is(#panel-overview,#panel-cvrisk,#panel-mets).tool-panel.hub-split.active:not(.rx-panel):not(#panel-bristol){
@@ -395,7 +398,7 @@
   .ov-paste{display:grid !important; grid-template-columns:1fr auto; align-items:center; gap:6px 12px; margin:0 !important;}
   .ov-paste textarea{grid-column:1 / -1; grid-row:2; height:46px; min-height:46px; display:block;}
   .ov-paste .act{margin:0 !important;}
-  #panel-overview .flags{grid-template-columns:auto auto auto; column-gap:18px;}
+  #panel-overview .flags{grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:12px;}
 }
 @media (min-width:1100px){
   /* 文獻附註在右欄最下方，說明字級 */
@@ -738,7 +741,11 @@
   .rx-panel .rx-card-head{margin-bottom:4px !important;}
   .rx-panel .rx-card p{line-height:1.5 !important;}
   .rx-panel .rx-card .rx-why{line-height:1.5 !important; margin-top:3px !important;}
-  .rx-panel .rx-calc{margin-bottom:8px !important;}
+  .rx-panel .rx-calc{margin-bottom:10px !important;}
+  /* 上一列的欄位與下一列的標題要分得開（2026-12-31） */
+  .rx-panel .rx-cols .field select{font-size:14px !important; padding-left:8px; padding-right:24px; background-position:right 8px center;}
+  .rx-panel .rx-fields{row-gap:14px; margin-bottom:14px !important;}
+  .rx-panel .rx-fields.rx-pair + .rx-fields{margin-top:0;}
 }
 @media (min-width:1100px){
   /* 藥品清單：品名與劑量排同一行 */
@@ -752,7 +759,6 @@
   #lipidrx-result{display:block !important; columns:2; column-gap:8px;}
   #lipidrx-result > .rx-card{break-inside:avoid; margin:0 0 8px !important;}
   #lipidrx-result > .rx-card.lead{column-span:all;}
-  .hub-in > .gx-fields{margin-bottom:8px !important;}
   #panel-lipidrx .rx-cols .flag, #panel-glucoserx .rx-cols .flag{font-size:13px !important;}
   /* 這兩個工具的結果欄不再限高捲動，倍率由 rxZoom 依內容決定 */
   .rx-panel .hub-out{overflow:visible !important;}

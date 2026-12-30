@@ -142,6 +142,7 @@ h1,h2,h3{font-weight:700;line-height:1.35;}
   cursor:pointer;white-space:nowrap;
   transition:background .18s var(--ease),color .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease);
 }
+.tab-sub{display:none;}
 .tab .tab-en{font-size:13px;font-weight:600;letter-spacing:.6px;opacity:.65;text-transform:uppercase;}
 .tab:hover{border-color:var(--teal);color:var(--teal);}
 /* 選取中：淡底＋深色字，不加有色陰影（與工作台頂端分頁同一種做法） */
@@ -584,7 +585,7 @@ a.act{text-decoration:none;}
 .flags{display:grid;grid-template-columns:1fr;gap:1px;margin-bottom:10px;}
 @media (min-width:760px){
   .flags{grid-template-columns:1fr 1fr;column-gap:20px;}
-  .flags .flag.sub{grid-column:1 / -1;}
+  .flags .flag.sub,.flags .flag.wide{grid-column:1 / -1;}
 }
 .flag{
   display:flex;align-items:flex-start;gap:9px;padding:6px 8px;margin:0 -8px;
@@ -892,7 +893,7 @@ a.act{text-decoration:none;}
 
     <div class="tabs" role="tablist" aria-label="基本評估工具" id="tabs-basic" data-group="basic">
       <button class="tab" role="tab" id="tab-bmi" aria-controls="panel-bmi" aria-selected="true" data-tool="bmi">
-        BMI<span class="tab-en">身體質量指數</span>
+        BMI<span class="tab-en kw">身體質量指數</span>
       </button>
       <button class="tab" role="tab" id="tab-tdee" aria-controls="panel-tdee" aria-selected="false" tabindex="-1" data-tool="tdee">
         BMR / TDEE<span class="tab-en">熱量需求</span>
@@ -901,14 +902,15 @@ a.act{text-decoration:none;}
 
     <div class="tabs" role="tablist" aria-label="高山醫學工具" id="tabs-altitude" data-group="altitude" hidden>
       <button class="tab" role="tab" id="tab-altitude" aria-controls="panel-altitude" aria-selected="false" tabindex="-1" data-tool="altitude">
-        高山症評估<span class="tab-en">風險與預防用藥</span>
+        高山症評估<span class="tab-en kw">風險與預防用藥</span>
       </button>
     </div>
 
     <div class="tabs" role="tablist" aria-label="臨床判讀工具" id="tabs-calc" data-group="calc" hidden>
       <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="false" tabindex="-1" data-tool="overview">
-        檢驗總覽<span class="tab-en">一次判讀</span>
+        檢驗總覽<span class="tab-en kw">一次判讀</span>
       </button>
+      <span class="tab-sub" role="presentation">肝臟與消化道</span>
       <button class="tab" role="tab" id="tab-fib4" aria-controls="panel-fib4" aria-selected="false" tabindex="-1" data-tool="fib4">
         FIB-4<span class="tab-en">肝纖維化</span>
       </button>
@@ -924,23 +926,25 @@ a.act{text-decoration:none;}
       <button class="tab" role="tab" id="tab-gbs" aria-controls="panel-gbs" aria-selected="false" tabindex="-1" data-tool="gbs">
         Glasgow-Blatchford<span class="tab-en">上消化道出血</span>
       </button>
+      <span class="tab-sub" role="presentation">心血管、代謝與腎臟</span>
       <button class="tab" role="tab" id="tab-cvrisk" aria-controls="panel-cvrisk" aria-selected="false" tabindex="-1" data-tool="cvrisk">
-        心血管風險<span class="tab-en">PREVENT／TwCCCC</span>
+        心血管風險<span class="tab-en kw">PREVENT／TwCCCC</span>
       </button>
       <button class="tab" role="tab" id="tab-mets" aria-controls="panel-mets" aria-selected="false" tabindex="-1" data-tool="mets">
-        代謝症候群<span class="tab-en">MASLD 判定</span>
+        代謝症候群<span class="tab-en kw">MASLD 判定</span>
       </button>
       <button class="tab" role="tab" id="tab-ckd" aria-controls="panel-ckd" aria-selected="false" tabindex="-1" data-tool="ckd">
-        腎功能分期<span class="tab-en">eGFR／KDIGO</span>
+        腎功能分期<span class="tab-en kw">eGFR／KDIGO</span>
       </button>
+      <span class="tab-sub" role="presentation">健保給付</span>
       <button class="tab" role="tab" id="tab-lipidrx" aria-controls="panel-lipidrx" aria-selected="false" tabindex="-1" data-tool="lipidrx">
-        降血脂給付<span class="tab-en">LDL／TG</span>
+        降血脂給付<span class="tab-en kw">LDL／TG</span>
       </button>
       <button class="tab" role="tab" id="tab-glucoserx" aria-controls="panel-glucoserx" aria-selected="false" tabindex="-1" data-tool="glucoserx">
-        降血糖給付<span class="tab-en">GLP-1／SGLT-2</span>
+        降血糖給付<span class="tab-en kw">GLP-1／SGLT-2</span>
       </button>
       <button class="tab" role="tab" id="tab-hbvrx" aria-controls="panel-hbvrx" aria-selected="false" tabindex="-1" data-tool="hbvrx">
-        B 肝用藥給付<span class="tab-en">抗病毒藥物</span>
+        B 肝用藥給付<span class="tab-en kw">抗病毒藥物</span>
       </button>
     </div>
 
@@ -1246,14 +1250,6 @@ a.act{text-decoration:none;}
           </select>
         </div>
         <div class="field">
-          <div class="field-head"><label for="ov-sbp">收縮壓</label><span class="field-unit">mmHg</span></div>
-          <input type="number" id="ov-sbp" min="60" max="260" step="1" inputmode="numeric" autocomplete="off">
-        </div>
-        <div class="field">
-          <div class="field-head"><label for="ov-dbp">舒張壓</label><span class="field-unit">mmHg</span></div>
-          <input type="number" id="ov-dbp" min="30" max="160" step="1" inputmode="numeric" autocomplete="off">
-        </div>
-        <div class="field">
           <div class="field-head"><label for="ov-waist">腰圍</label><span class="field-unit">cm</span></div>
           <input type="number" id="ov-waist" min="40" max="200" step="0.1" inputmode="decimal" autocomplete="off">
         </div>
@@ -1269,15 +1265,23 @@ a.act{text-decoration:none;}
           <div class="field-head"><span class="ov-bmi-label">BMI</span></div>
           <p class="ov-bmi" id="ov-bmi">—</p>
         </div>
+        <div class="field">
+          <div class="field-head"><label for="ov-sbp">收縮壓</label><span class="field-unit">mmHg</span></div>
+          <input type="number" id="ov-sbp" min="60" max="260" step="1" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ov-dbp">舒張壓</label><span class="field-unit">mmHg</span></div>
+          <input type="number" id="ov-dbp" min="30" max="160" step="1" inputmode="numeric" autocomplete="off">
+        </div>
       </div>
       <div class="flags" role="group" aria-label="病史">
         <label class="flag"><input type="checkbox" id="ov-dm">糖尿病</label>
         <label class="flag"><input type="checkbox" id="ov-htn">高血壓（服藥中）</label>
         <label class="flag"><input type="checkbox" id="ov-smoke">目前吸菸</label>
-        <label class="flag"><input type="checkbox" id="ov-cvd">已有冠心病、中風或周邊動脈疾病</label>
         <label class="flag"><input type="checkbox" id="ov-ckd">慢性腎臟病</label>
         <label class="flag"><input type="checkbox" id="ov-lipidtx">服用降血脂藥</label>
         <label class="flag"><input type="checkbox" id="ov-fatty">超音波有脂肪肝</label>
+        <label class="flag wide"><input type="checkbox" id="ov-cvd">已有冠心病、中風或周邊動脈疾病</label>
       </div>
       <p class="ov-note" id="ov-cvd-hint" hidden></p>
       <p class="ov-note" id="ov-ckd-hint" hidden></p>
@@ -1876,7 +1880,7 @@ a.act{text-decoration:none;}
         <label class="flag"><input type="checkbox" id="cv-dm">糖尿病</label>
         <label class="flag"><input type="checkbox" id="cv-bptx">服用降血壓藥</label>
         <label class="flag"><input type="checkbox" id="cv-statin">服用降血脂藥（statin）</label>
-        <label class="flag"><input type="checkbox" id="cv-cvd">已有冠心病、中風或周邊動脈疾病</label>
+        <label class="flag wide"><input type="checkbox" id="cv-cvd">已有冠心病、中風或周邊動脈疾病</label>
       </div>
 
       <div class="empty-hint" id="cvrisk-hint">
@@ -1932,11 +1936,6 @@ a.act{text-decoration:none;}
           </select>
         </div>
         <div class="field">
-          <div class="field-head"><label for="ms-waist">腰圍</label><span class="field-unit">cm</span></div>
-          <input type="number" id="ms-waist" min="40" max="200" step="0.1" inputmode="decimal" autocomplete="off">
-          <p class="field-err" hidden></p>
-        </div>
-        <div class="field">
           <div class="field-head"><label for="ms-sbp">收縮壓</label><span class="field-unit">mmHg</span></div>
           <input type="number" id="ms-sbp" min="60" max="260" step="1" inputmode="numeric" autocomplete="off">
           <p class="field-err" hidden></p>
@@ -1944,26 +1943,6 @@ a.act{text-decoration:none;}
         <div class="field">
           <div class="field-head"><label for="ms-dbp">舒張壓</label><span class="field-unit">mmHg</span></div>
           <input type="number" id="ms-dbp" min="30" max="160" step="1" inputmode="numeric" autocomplete="off">
-          <p class="field-err" hidden></p>
-        </div>
-        <div class="field">
-          <div class="field-head"><label for="ms-glu">空腹血糖</label><span class="field-unit">mg/dL</span></div>
-          <input type="number" id="ms-glu" min="20" max="1000" step="1" inputmode="numeric" autocomplete="off">
-          <p class="field-err" hidden></p>
-        </div>
-        <div class="field">
-          <div class="field-head"><label for="ms-tg">三酸甘油酯</label><span class="field-unit">mg/dL</span></div>
-          <input type="number" id="ms-tg" min="10" max="5000" step="1" inputmode="numeric" autocomplete="off">
-          <p class="field-err" hidden></p>
-        </div>
-        <div class="field">
-          <div class="field-head"><label for="ms-hdl">HDL</label><span class="field-unit">mg/dL</span></div>
-          <input type="number" id="ms-hdl" min="5" max="200" step="1" inputmode="numeric" autocomplete="off">
-          <p class="field-err" hidden></p>
-        </div>
-        <div class="field">
-          <div class="field-head"><label for="ms-a1c">HbA1c（選填）</label><span class="field-unit">%</span></div>
-          <input type="number" id="ms-a1c" min="3" max="20" step="0.1" inputmode="decimal" autocomplete="off">
           <p class="field-err" hidden></p>
         </div>
         <div class="field">
@@ -1979,6 +1958,31 @@ a.act{text-decoration:none;}
         <div class="field">
           <div class="field-head"><span class="ov-bmi-label">BMI</span></div>
           <p class="ov-bmi" id="ms-bmi">—</p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-waist">腰圍</label><span class="field-unit">cm</span></div>
+          <input type="number" id="ms-waist" min="40" max="200" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-glu">空腹血糖</label><span class="field-unit">mg/dL</span></div>
+          <input type="number" id="ms-glu" min="20" max="1000" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-a1c">HbA1c（選填）</label><span class="field-unit">%</span></div>
+          <input type="number" id="ms-a1c" min="3" max="20" step="0.1" inputmode="decimal" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-tg">三酸甘油酯</label><span class="field-unit">mg/dL</span></div>
+          <input type="number" id="ms-tg" min="10" max="5000" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="ms-hdl">HDL</label><span class="field-unit">mg/dL</span></div>
+          <input type="number" id="ms-hdl" min="5" max="200" step="1" inputmode="numeric" autocomplete="off">
+          <p class="field-err" hidden></p>
         </div>
       </div>
       <div class="flags" role="group" aria-label="用藥與超音波">

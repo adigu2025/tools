@@ -95,11 +95,10 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .ci-head b{font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.3em;color:var(--navy)}
 .ci-group+.ci-group{margin-top:clamp(14px,2.4vh,28px)}
 .tc{flex:1 1 auto;display:grid;align-items:center;cursor:pointer;text-align:left;
-  grid-template-columns:3.2em minmax(10em,15em) minmax(0,1fr) 2em;grid-template-areas:"key title secs arr" "key desc secs arr";
-  column-gap:clamp(12px,1.6vw,28px);row-gap:4px;padding:10px 12px 10px 4px;border-bottom:1px solid var(--border);
+  grid-template-columns:minmax(10em,15em) minmax(0,1fr) 2em;grid-template-areas:"title secs arr" "desc secs arr";
+  column-gap:clamp(12px,1.6vw,28px);row-gap:4px;padding:10px 16px;border-bottom:1px solid var(--border);
   transition:background .15s}
 .tc:hover{background:var(--hover)}
-.tc-key{grid-area:key;font-family:var(--serif);font-size:clamp(28px,2.4vw,40px);font-weight:500;color:var(--text-faint);text-align:center;line-height:1}
 .tc-title{grid-area:title;align-self:end;font-family:var(--serif);font-size:clamp(20px,1.6vw,27px);font-weight:600;color:var(--navy);letter-spacing:.06em;white-space:nowrap}
 .tc-desc{grid-area:desc;align-self:start;font-size:13px;color:var(--text-faint);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc-secs{grid-area:secs;align-self:center;display:flex;flex-wrap:wrap;row-gap:2px}
@@ -107,10 +106,10 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .tc-sec+.tc-sec::before{content:'・';color:var(--border-strong)}
 .tc-sec:hover{color:var(--teal-strong)}
 .tc-arr{grid-area:arr;font-size:20px;color:var(--border-strong);text-align:right;transition:color .15s}
-.tc:hover .tc-arr,.tc:hover .tc-key{color:var(--teal)}
+.tc:hover .tc-arr{color:var(--teal)}
 @media (max-width:1100px){
   .cover{grid-template-columns:1fr}
-  .tc{grid-template-columns:2.6em minmax(0,1fr) 2em;grid-template-areas:"key title arr" "key desc arr"}
+  .tc{grid-template-columns:minmax(0,1fr) 2em;grid-template-areas:"title arr" "desc arr"}
 }
 
 /* ── 工具頁：側欄＋主內容（寬螢幕再分出報告欄） ── */
@@ -688,13 +687,13 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
     <nav class="cover-index" aria-label="報告種類">
       <section class="ci-group" style="--n:2">
         <div class="ci-head"><b>內視鏡</b></div>
-        <div class="tc" onclick="showTool('egd')" title="1"><span class="tc-key">1</span><div class="tc-title">上消化道內視鏡</div><div class="tc-desc">Upper GI Endoscopy (EGD)</div><span class="tc-arr">→</span></div>
-        <div class="tc" onclick="showTool('cfs')" title="2"><span class="tc-key">2</span><div class="tc-title">大腸鏡</div><div class="tc-desc">Colonoscopy (CFS)</div><span class="tc-arr">→</span></div>
+        <div class="tc" onclick="showTool('egd')"><div class="tc-title">上消化道內視鏡</div><div class="tc-desc">Upper GI Endoscopy (EGD)</div><span class="tc-arr">→</span></div>
+        <div class="tc" onclick="showTool('cfs')"><div class="tc-title">大腸鏡</div><div class="tc-desc">Colonoscopy (CFS)</div><span class="tc-arr">→</span></div>
       </section>
       <section class="ci-group" style="--n:2">
         <div class="ci-head"><b>文書</b></div>
-        <div class="tc" onclick="showTool('opd')" title="3"><span class="tc-key">3</span><div class="tc-title">門診病歷</div><div class="tc-desc">OPD Structured Note</div><span class="tc-arr">→</span></div>
-        <div class="tc" onclick="showTool('cert')" title="4"><span class="tc-key">4</span><div class="tc-title">診斷書</div><div class="tc-desc">Diagnosis, Orders</div><span class="tc-arr">→</span></div>
+        <div class="tc" onclick="showTool('opd')"><div class="tc-title">門診病歷</div><div class="tc-desc">OPD Structured Note</div><span class="tc-arr">→</span></div>
+        <div class="tc" onclick="showTool('cert')"><div class="tc-title">診斷書</div><div class="tc-desc">Diagnosis, Orders</div><span class="tc-arr">→</span></div>
       </section>
     </nav>
   </div>

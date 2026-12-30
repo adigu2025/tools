@@ -624,12 +624,13 @@ function probe() {
       b[i].click(); RD.querySelector('.nav-home').click(); eq(String(cover.hidden), 'false', t + ' 首頁鈕應該直接回封面 ');
     });
   });
-  T('超音波的字母鍵：封面直接按 A、T、C，其他地方按 Alt＋字母；中文輸入法也能用', () => {
+  T('超音波的字母鍵：每一頁都是 Alt＋字母，封面單按字母不作用；中文輸入法也能用', () => {
     Object.entries(US).forEach(([t, k]) => {
-      openCover(); press(k, {}, D.body); eq(currentTool, t); eq(String(cover.hidden), 'true');
+      openCover(); press(k, {}, D.body); eq(String(cover.hidden), 'false', '單按字母不該開報告 ');
+      press(k, { altKey: true }, D.body); eq(currentTool, t); eq(String(cover.hidden), 'true');
       setView('calc'); press(k, { altKey: true }, D.body); eq(view(), 'drlin'); eq(currentTool, t);
     });
-    openCover(); press('Process', { code: 'KeyC' }, D.body); eq(currentTool, 'car'); eq(String(cover.hidden), 'true');
+    openCover(); press('Process', { code: 'KeyC', altKey: true }, D.body); eq(currentTool, 'car'); eq(String(cover.hidden), 'true');
     openCover(); press('a', { ctrlKey: true }, D.body); eq(String(cover.hidden), 'false', 'Ctrl＋A 不該開報告 '); setView('drlin');
   });
   T('Alt＋1 至 7：在哪裡都是切換分頁，Dr. Lin 與超音波裡也一樣', () => {
@@ -644,9 +645,10 @@ function probe() {
     openRd('cfs'); openRd('abd'); D.getElementById('btn-drlin').click(); eq(currentTool, 'cfs'); eq(pressed(), 'true');
     press('8', { altKey: true }); eq(view(), 'drlin'); eq(currentTool, 'abd');
   });
-  T('Dr. Lin 首頁按 1 至 4 開報告', () => {
-    LIN.forEach((t, i) => { openRd('cover'); press(String(i + 1), {}); eq(currentTool, t); });
-    openRd('cover'); press('5', {}); eq(currentTool, 'cover');
+  T('Dr. Lin 首頁：單按數字不作用，用上下鍵選、Enter 開報告', () => {
+    openRd('cover'); press('1', {}); eq(currentTool, 'cover');
+    LIN.forEach((t, i) => { openRd('cover'); if (RD.activeElement) RD.activeElement.blur(); for (let k = 0; k <= i; k++) press('ArrowDown', {}); press('Enter', {}, RD.activeElement || RB); eq(currentTool, t); });
+    openRd('cover');
   });
   T('Esc：離開輸入欄、回報告首頁、再叫出封面', () => {
     openRd('egd'); start('egd');

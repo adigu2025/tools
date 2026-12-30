@@ -31,7 +31,7 @@
 :host([data-theme="dark"]) .m-status.warn{color:var(--warn);}
 :host([data-theme="dark"]) .m-shape .grp-t{color:var(--muted);}
 :host([data-theme="dark"]) .m-shape select,
-:host([data-theme="dark"]) .m-shape input{border:1px solid var(--line-strong); border-radius:8px; background:var(--surface);}
+:host([data-theme="dark"]) .m-shape input{border:1px solid var(--line-strong); border-radius:8px; background-color:var(--surface);}
 :host([data-theme="dark"]) .m-chip{border:1px solid var(--line-strong); background:var(--surface); border-radius:999px;}
 :host([data-theme="dark"]) .m-chip[aria-pressed="true"]{background:var(--acc-soft); border-color:var(--acc); color:var(--acc-dark);}
 :host([data-theme="dark"]) .m-chip i{border:1px solid rgba(243,242,241,0.25);}

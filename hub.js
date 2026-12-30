@@ -309,7 +309,7 @@ const FOOT_HINT = {
 /* ── 快捷鍵說明：全站只有這一份，底列「快捷鍵」按鈕或 ? 打開。[ ] 裡的字畫成按鍵。
    改快捷鍵時一起改這裡；左欄是目前這一頁，右欄每一頁都能用 */
 const KEYS_ALL = [
-  ['[Alt]＋[1] 至 [7]', '切換上方分頁'],
+  ['[Alt]＋[1] 至 [7]', '切換分頁'],
   ['[Alt]＋[A]　[T]　[C]', '腹部、甲狀腺、頸動脈超音波'],
   ['[Alt]＋[P]', '病理委託單'],
   ['[Alt]＋[8]', '開啟 Dr. Lin，再按一次回原畫面'],
@@ -319,18 +319,18 @@ const KEYS_ALL = [
 ];
 const KEYS_RD = [['[Ctrl]＋[Enter]', '複製報告'], ['[Ctrl]＋[P]', '列印報告'], ['[Tab]　[Enter]', '用鍵盤選片語']];
 const KEYS_HERE = {
-  cover:  ['主畫面', [['[1] 至 [7]', '開啟分頁'], ['[A]　[T]　[C]', '腹部、甲狀腺、頸動脈超音波'], ['[P]', '病理委託單'], ['[↑]　[↓]', '選擇'], ['[Enter]', '開啟']]],
+  cover:  ['主畫面', [['[↑]　[↓]', '選擇'], ['[Enter]', '開啟']]],
   quote:  ['報價系統', [['[/] 或 [Ctrl]＋[K]', '搜尋'], ['[↑]　[↓]　[Enter]', '選擇搜尋結果'], ['右鍵', '切換自費／免自費']]],
   calc:   ['臨床計算', [['[/]', '快速前往'], ['[←]　[→]', '切換計算項目（游標在項目列時）']]],
   meds:   ['用藥查詢', [['[/]', '搜尋'], ['[↑]　[↓]', '選擇'], ['[Enter]', '複製院內藥碼'], ['點藥碼或健保碼', '複製']]],
   edu:    ['衛教與表單', [['[/]', '搜尋'], ['[←]　[→]', '換張'], ['[＋]　[－]', '縮放'], ['[0]', '整頁'], ['[W]', '符合寬度（衛教）'], ['[F]', '最大化'], ['按住拖曳', '放大後移動畫面']]],
-  report: ['製作報告', [['[1]　[2]', '減重報告、健檢報告'], ['[/]', '快速前往']]],
+  report: ['製作報告', [['[↑]　[↓]', '選擇'], ['[Enter]', '開啟'], ['[/]', '快速前往']]],
   weight: ['減重報告', [['[↑]　[↓]', '捲動'], ['[Esc]', '回報告種類']]],
   checkup: ['健檢報告', [['[Esc]', '回報告種類']]],
   icd:    ['ICD-10', [['[/]', '搜尋'], ['[↑]　[↓]', '選擇'], ['點一下', '複製代碼']]],
   path:   ['病理委託單', [['[Enter]', '跳到下一個未填的欄位'], ['[←]　[→]', '性別、付費方式、病理級別換選項'], ['[Ctrl]＋[P]', '預覽列印，再按一次列印'], ['[/]', '快速前往']]],
   trauma: ['外傷', [['點上方分頁', '離開（點過工具內容後鍵盤不作用）']]],
-  lin:    ['Dr. Lin', [['[1] 至 [4]', '開啟報告'], ['[/]', '快速前往']]],
+  lin:    ['Dr. Lin', [['[↑]　[↓]', '選擇'], ['[Enter]', '開啟'], ['[/]', '快速前往']]],
   us:     ['超音波', KEYS_RD],
   egd:    ['胃鏡', KEYS_RD],
   cfs:    ['大腸鏡', KEYS_RD],
@@ -381,7 +381,7 @@ function startRep(){
 document.querySelectorAll('.hub-tab').forEach(b=> b.addEventListener('click', ()=> setView(b.dataset.view)));
 document.getElementById('btn-drlin').addEventListener('click', ()=> openRd());
 
-/* ── Esc 封面（目錄）：任何分頁按 Esc（工具自己沒用到這次 Esc 時）叫出，點目錄或按 1 至 7 進分頁。
+/* ── Esc 封面（目錄）：任何分頁按 Esc（工具自己沒用到這次 Esc 時）叫出，點目錄或按 Alt＋1 至 7 進分頁。
    封面是最上層，在封面上再按 Esc 不動作（2026-12-30 YT 指定，不要改回來回切換）。
    新分頁或重開瀏覽器時先顯示封面；同一分頁重新整理則回到原分頁。 */
 function openCover(){
@@ -407,35 +407,43 @@ const COVER_ACT = {
   p(){ setView('path'); }
 };
 cover.addEventListener('click', e=>{
-  const sec = e.target.closest('.cv-sec, .cv-us-btn');
+  const sec = e.target.closest('.cv-us-btn');
   if(sec){ const [k, id] = sec.dataset.act.split(':'); COVER_ACT[k](id); return; }
   const row = e.target.closest('.cv-row');
   if(row) setView(row.dataset.to);
 });
-// 封面開著時的按鍵：1 至 7 開分頁、A T C 開超音波、P 開病理委託單、上下鍵在目錄與超音波按鈕間移動、Enter／空白鍵開啟
+// 首頁清單（封面、製作報告首頁）共用：上下鍵在各列間移動，回傳是否用到這次按鍵
+function arrowRows(e, rows){
+  if(e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return false;
+  e.preventDefault();
+  const i = rows.indexOf(document.activeElement), n = rows.length;
+  rows[i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n].focus();
+  return true;
+}
+// 封面開著時的按鍵：上下鍵在目錄與左下按鈕間移動、Enter／空白鍵開啟。
+// 不設單按數字或字母的捷徑，切換一律用全站的 Alt＋數字、Alt＋字母（2026-12-31 YT）
 function onCoverKey(e){
   if(e.ctrlKey || e.metaKey || e.altKey) return false;
   const rows = [...cover.querySelectorAll('.cv-row'), ...cover.querySelectorAll('.cv-us-btn')];
-  if(US_KEYS[e.code] && !e.shiftKey){ e.preventDefault(); openRd(US_KEYS[e.code]); return true; }
-  if(e.code === 'KeyP' && !e.shiftKey){ e.preventDefault(); setView('path'); return true; }
-  const k = e.key;
-  if(/^[1-7]$/.test(k)){ e.preventDefault(); setView(rows[+k - 1].dataset.to); return true; }
-  const i = rows.indexOf(document.activeElement);
-  if(k === 'ArrowDown' || k === 'ArrowUp'){
-    e.preventDefault();
-    const n = i < 0 ? 0 : (i + (k === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length;
-    rows[n].focus();
-    return true;
-  }
+  if(arrowRows(e, rows)) return true;
+  const k = e.key, i = rows.indexOf(document.activeElement);
   if((k === 'Enter' || k === ' ') && i >= 0){ e.preventDefault(); rows[i].click(); return true; }
   return false;
 }
 /* ── 快速前往：在臨床計算、製作報告、超音波、Dr. Lin 與 Esc 目錄按 /（報價與衛教的 / 仍是各自的搜尋）。
-   清單每次打開時從畫面現有的項目產生：臨床計算的每個項目、目錄上的報價與衛教分類、兩種報告、四個分頁，
+   清單每次打開時從畫面現有的項目產生：臨床計算的每個項目、JUMP_SECS 的各分頁分類、兩種報告、七個分頁，
    新增計算項目不必回來改這裡。打字即時篩選，↑ ↓ 選、Enter 開、Esc 關。 */
 const jumpModal = document.getElementById('jump-modal');
 const jumpQ = document.getElementById('jump-q');
 const jumpList = document.getElementById('jump-list');
+// 快速前往裡的分類捷徑（代號同 COVER_ACT）。臨床計算與報告從畫面讀，不列在這裡；新增分類時加在這裡
+const JUMP_SECS = {
+  q: [['endo', '內視鏡'], ['health-check', '健檢方案'], ['lab', '檢驗'], ['exam', '檢查與點滴']],
+  m: [['消化系統', '消化系統'], ['inj', '針劑與點滴'], ['goods', '自費商品'], ['shape', '外觀反查']],
+  e: [['weight', '減重門診'], ['exam', '檢查前須知'], ['consent', '同意書'], ['after', '術後與傷口'], ['gi', '腸胃疾病'], ['hepato', '肝膽疾病'], ['med', '用藥'], ['vaccine', '疫苗']],
+  r: [['weight', '減重報告'], ['checkup', '健檢報告']],
+  i: [['organ=胃', '胃'], ['organ=大腸', '大腸'], ['organ=肝臟', '肝臟'], ['mech=腫瘤與瘜肉', '腫瘤與瘜肉'], ['mech=外傷', '外傷'], ['mech=健檢與病史', '健檢與病史']]
+};
 let jumpItems = [], jumpShown = [], jumpSel = 0;
 function jumpBuild(){
   const items = [];
@@ -446,11 +454,7 @@ function jumpBuild(){
     items.push({name, en: en ? en.textContent.trim() : '', group: '臨床計算', act: ()=> COVER_ACT.c(t.dataset.tool)});
   });
   const groupOf = {q:'報價系統', e:'衛教與表單', r:'製作報告', m:'用藥查詢', i:'ICD-10'};
-  cover.querySelectorAll('.cv-sec').forEach(b=>{
-    const [k, id] = b.dataset.act.split(':');
-    if(k === 'c') return;   // 臨床計算上面已經逐項列過
-    items.push({name: b.textContent.trim(), en: '', group: groupOf[k], act: ()=> COVER_ACT[k](id)});
-  });
+  Object.keys(JUMP_SECS).forEach(k=> JUMP_SECS[k].forEach(([id, name])=> items.push({name, en: '', group: groupOf[k], act: ()=> COVER_ACT[k](id)})));
   if(RD) RD.querySelectorAll('.tt[data-tool]').forEach(t=> items.push({name: t.dataset.name, en: '', group: US_TOOLS.includes(t.dataset.tool) ? '超音波' : 'Dr. Lin', act: ()=> COVER_ACT.d(t.dataset.tool)}));
   items.push({name: '病理委託單', en: '', group: 'Alt＋P', act: ()=> setView('path')});
   items.push({name: 'Dr. Lin', en: '報告', group: 'Alt＋8', act: ()=> openRd('cover')});
@@ -600,10 +604,8 @@ document.addEventListener('keydown', e=>{
      && !document.body.classList.contains('edu-max') && !document.body.classList.contains('q-max')){
     e.preventDefault(); openCover(); return;
   }
-  // 製作報告的報告種類：列上標的 1、2 直接開
-  if(main.dataset.view === 'weight' && main.dataset.rep === 'home' && (e.key === '1' || e.key === '2') && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e)){
-    e.preventDefault(); setRep(e.key === '1' ? 'weight' : 'checkup'); return;
-  }
+  // 製作報告首頁：上下鍵選報告，Enter 由按鈕自己處理
+  if(main.dataset.view === 'weight' && main.dataset.rep === 'home' && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e) && arrowRows(e, [...document.querySelectorAll('.rep-row')])) return;
   // 報價的搜尋快速鍵（/、Ctrl+K）：焦點不在報價畫面裡（例如點過頂端列）時，事件到不了報價的 shadow root，這裡轉送過去
   const qSearchKey = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey || (e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K');
   if(main.dataset.view === 'quote' && QB && qSearchKey && !typingInField(e) && !e.composedPath().includes(QB)){

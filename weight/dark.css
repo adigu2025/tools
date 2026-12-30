@@ -18,7 +18,7 @@
 :host([data-theme="dark"]) .field label{color:var(--muted);}
 :host([data-theme="dark"]) .field input,
 :host([data-theme="dark"]) .field select,
-:host([data-theme="dark"]) .field textarea{border:1.4px solid var(--border); border-radius:9px; background:#292724;}
+:host([data-theme="dark"]) .field textarea{border:1.4px solid var(--border); border-radius:9px; background-color:#292724;}
 :host([data-theme="dark"]) .field input:focus,
 :host([data-theme="dark"]) .field select:focus,
 :host([data-theme="dark"]) .field textarea:focus{outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(0,0,0,0.34);}
@@ -30,7 +30,7 @@
 :host([data-theme="dark"]) .field select:focus,
 :host([data-theme="dark"]) .field textarea:focus{box-shadow:0 0 0 4px rgba(0,0,0,0.4);}
 :host([data-theme="dark"]) .field input.has-val,
-:host([data-theme="dark"]) .field select.has-val{background:#272521;}
+:host([data-theme="dark"]) .field select.has-val{background-color:#272521;}
 :host([data-theme="dark"]) .chk-row input[type=checkbox]{accent-color:var(--primary);}
 :host([data-theme="dark"]) .choice-btn{border:1.5px solid var(--border); border-radius:12px; background:#272521; color:var(--navy);}
 :host([data-theme="dark"]) .choice-btn .s{color:var(--muted);}

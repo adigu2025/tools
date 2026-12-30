@@ -88,7 +88,7 @@ async function run(){
   }
   // 封面開著時不亮任何分頁（2026-11-24：目錄時「報價系統」已亮起，像已經在報價分頁）
   var tb=[].slice.call(document.querySelectorAll('.hub-tab')),sel=tb.filter(function(b){return b.getAttribute('aria-selected')==='true';})[0],uns=tb.filter(function(b){return b!==sel;})[0];
-  if(sel&&uns&&getComputedStyle(sel).backgroundColor!==getComputedStyle(uns).backgroundColor)res.push('封面開著時「'+label(sel)+'」分頁仍然亮著');
+  if(sel&&uns&&getComputedStyle(sel).visibility!=='hidden'&&getComputedStyle(sel).backgroundColor!==getComputedStyle(uns).backgroundColor)res.push('封面開著時「'+label(sel)+'」分頁仍然亮著');
   // 換下一位病人時臨床計算的 BMI 標籤要收起來，BMI 重新算出不同數值才再出現
   var bres=CD.getElementById('bmi-result'),bval=CD.getElementById('bmi-val'),cc=document.getElementById('chip-calc');
   if(typeof hubPatientReset!=='function')res.push('沒有 hubPatientReset()，換病人時 BMI 標籤不會收起來');
@@ -178,6 +178,11 @@ async function run(){
   var cv=document.getElementById('hub-cover'),hb=head(),hb0=snap(hb);
   esc();await tick(100);
   if(cv.hidden)res.push('按 Esc 沒有叫出封面');
+  // 主畫面只有一份目錄：封面開著時頂端分頁看不到（位置保留），目錄列不放小字，切換一律 Alt＋數字（2026-12-31 YT）
+  if([].slice.call(document.querySelectorAll('.hub-tab')).some(function(t){return t.checkVisibility({visibilityProperty:true});}))res.push('封面開著時頂端分頁還看得到，和目錄重複');
+  if(cv.querySelector('.cv-secs, .cv-sec'))res.push('封面目錄列還有小字');
+  [].slice.call(cv.querySelectorAll('.cv-row')).forEach(function(w,i){if(w.textContent.indexOf('Alt＋'+(i+1))<0)res.push('目錄第 '+(i+1)+' 列沒有標 Alt＋'+(i+1));});
+  ['2','a','p'].forEach(function(k){document.body.dispatchEvent(new KeyboardEvent('keydown',{key:k,code:k==='2'?'Digit2':'Key'+k.toUpperCase(),bubbles:true,cancelable:true}));if(cv.hidden){res.push('封面單按 '+k+' 不該有作用');esc();}});
   var mc=moved(hb,hb0,null);if(mc.length)res.push('叫出封面：頁首移位 '+mc.join('、'));
   // 目錄是最上層：再按 Esc 停在目錄，不可以跳回原分頁（2026-12-30 YT 指定）
   esc();await tick(100);
@@ -191,7 +196,7 @@ async function run(){
     if(leak.length)res.push('從「'+VIEWS[ci]+'」叫出封面：'+leak.length+' 點透出工具畫面，例如 '+leak.slice(0,3).join('、'));
     setView(VIEWS[ci]);await tick(100);
   }
-  // 快速前往：臨床計算按 /，打 fib 按 Enter 要開到 FIB-4；製作報告按 2 要開健檢報告
+  // 快速前往：臨床計算按 /，打 fib 按 Enter 要開到 FIB-4；打同意書要開到衛教分類；製作報告單按 2 不作用，用上下鍵與 Enter 選
   setView('calc');await tick(400);
   document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'/',bubbles:true,cancelable:true}));
   var jq=document.getElementById('jump-q');
@@ -200,10 +205,17 @@ async function run(){
     var jp=CD.querySelector('.tool-panel.active');if(!jp||jp.id!=='panel-fib4')res.push('快速前往「fib」沒有開到 FIB-4（'+(jp&&jp.id)+'）');}
   setView('weight');setRep('home');await tick(200);
   document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'2',bubbles:true,cancelable:true}));await tick(200);
-  if(main.dataset.rep!=='checkup')res.push('製作報告按 2 沒有開健檢報告');
+  if(main.dataset.rep!=='home')res.push('製作報告單按 2 不該有作用');
+  setRep('home');
+  document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+  document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+  if(!document.activeElement||document.activeElement.dataset.rep!=='checkup')res.push('製作報告按下鍵沒有選到健檢報告');
+  document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'/',bubbles:true,cancelable:true}));
+  jq.value='同意書';jq.dispatchEvent(new Event('input'));jq.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await tick(200);
+  if(main.dataset.view!=='edu'||eduGroup!=='consent')res.push('快速前往「同意書」沒有開到同意書分類');
   setRep('home');
   setView('quote');await tick(400);
-  function sec(act){esc();var b=cv.querySelector('[data-act="'+act+'"]');if(!b)return res.push('封面沒有捷徑 '+act);b.click();}
+  function sec(act){esc();var a=act.split(':');COVER_ACT[a[0]](a[1]);}
   sec('c:lipidrx');await tick(400);
   var ap=CD.querySelector('.tool-panel.active');
   if(main.dataset.view!=='calc'||!ap||ap.id!=='panel-lipidrx')res.push('捷徑「降血脂給付」沒有開到該工具（'+main.dataset.view+'、'+(ap&&ap.id)+'）');
@@ -215,11 +227,11 @@ async function run(){
   sec('q:lab');await tick(400);
   var lab=QD.querySelector('#itemsGrid');
   if(main.dataset.view!=='quote'||!lab||!vis(lab))res.push('捷徑「檢驗」沒有開到報價的檢驗分類');
-  // 外傷：Alt+7、封面按 7 都要打開；開過就留著，不可以重新載入（傷口會不見）；連不上時要有說明，不可以留白
+  // 外傷：Alt+7 要打開，封面上也一樣；開過就留著，不可以重新載入（傷口會不見）；連不上時要有說明，不可以留白
   function key(k,alt){document.body.dispatchEvent(new KeyboardEvent('keydown',{key:k,altKey:!!alt,bubbles:true,cancelable:true}));}
   key('7',true);if(main.dataset.view!=='trauma')res.push('按 Alt+7 沒有打開外傷');
   if(tf.getAttribute('src')!=='img/line-qr.svg?trauma')res.push('打開外傷後沒有載入網頁');
-  setView('quote');esc();key('7');if(main.dataset.view!=='trauma')res.push('封面按 7 沒有打開外傷');
+  setView('quote');esc();key('7',true);if(main.dataset.view!=='trauma')res.push('封面按 Alt+7 沒有打開外傷');
   var tm=document.getElementById('trauma-off'),th=document.getElementById('pane-trauma').getBoundingClientRect(),tz=tf.getBoundingClientRect();
   if(vis(tm))res.push('外傷連得上時不該出現連線說明');
   if(Math.abs(th.width-tz.width)>1||Math.abs(th.height-tz.height)>1)res.push('外傷網頁沒有填滿分頁');

@@ -2842,7 +2842,7 @@
       tab.setAttribute('aria-selected', 'false');
       tab.tabIndex = -1;
       tab.dataset.tool = spec.id;
-      tab.innerHTML = esc(spec.tab) + '<span class="tab-en">' + esc(spec.tabEn) + '</span>';
+      tab.innerHTML = esc(spec.tab) + '<span class="tab-en' + (/^[A-Za-z]/.test(spec.tab) ? '' : ' kw') + '">' + esc(spec.tabEn) + '</span>';
       row.appendChild(tab);
 
       // 面板

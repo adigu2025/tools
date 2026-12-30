@@ -116,12 +116,11 @@ button{font:inherit; cursor:pointer; color:inherit;}
 .hub-w{display:inline-grid; justify-items:center;}
 .hub-w::after{content:"ICD-10"; font-weight:700; height:0; overflow:hidden; visibility:hidden;}
 .hub-tab[aria-selected="true"] kbd{color:inherit; opacity:.7;}
-/* 封面（目錄）開著時不亮任何分頁，免得看起來像已經在報價分頁。字重不變，分頁寬度才不會跳 */
-body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]{background:none; color:var(--muted);}
-body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:var(--ink); background:var(--sunken);}
+/* 封面（目錄）開著時藏起分頁：右邊目錄就是同一份，不重複列（2026-12-31 YT）。位置保留，頁首其他按鈕才不會移位 */
+body:has(#hub-cover:not([hidden])) .hub-tabs{visibility:hidden;}
 .hub-tab kbd{font:inherit; font-size:12px; color:var(--faint); margin-left:7px; font-weight:400;}
-/* ── Esc 封面：比照 report 首頁，左邊刊頭、右邊一份目錄（一列一個分頁，大號序號＋宋體標題＋常用項目捷徑）。
-   不用卡片與色塊，靠字級、細線與留白分層；滑過只改底色與序號顏色，不位移。蓋在工具區上層，頁首維持可用。 */
+/* ── Esc 封面：比照 report 首頁，左邊刊頭、右邊一份目錄（一列一個分頁，快捷鍵＋宋體標題，不放小字）。
+   不用卡片與色塊，靠字級、細線與留白分層；滑過只改底色與快捷鍵顏色，不位移。蓋在工具區上層，頁首維持可用。 */
 .hub-cover{position:absolute; inset:0; z-index:30; background:var(--bg); overflow:auto; isolation:isolate;
   display:grid; grid-template-columns:minmax(300px,30%) minmax(0,1fr); gap:clamp(28px,4vw,80px);
   padding:clamp(28px,4vh,56px) clamp(20px,3.4vw,64px);}
@@ -133,7 +132,7 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
 .cv-name{display:flex; align-items:center; gap:clamp(14px,1.2vw,22px); margin-top:6px;}
 .cv-name .logo{width:clamp(44px,3.8vw,64px);}
 .hub-cover h1{font-family:var(--serif); font-size:clamp(40px,3.6vw,60px); font-weight:700; letter-spacing:.12em; line-height:1.15; margin:0; color:var(--ink); white-space:nowrap;}
-/* 封面左下的三個超音波報告與病理委託單：墨綠和 Dr. Lin 同一色，樣式取自右邊目錄（宋體標題＋序號） */
+/* 封面左下的三個超音波報告與病理委託單：墨綠和 Dr. Lin 同一色，樣式取自右邊目錄（宋體標題＋快捷鍵） */
 .cv-us{--dl:#38625A; --dl-soft:#E6F0EC; --dl-text:#2C5049; margin-top:auto; display:flex; flex-direction:column; gap:10px; width:min(100%,320px);}
 :root[data-theme="dark"] .cv-us{--dl:#8DB8AC; --dl-soft:#25362F; --dl-text:#B9D9CF;}
 .cv-us-btn{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:54px; padding:8px 18px; text-align:left;
@@ -141,26 +140,21 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
   font-family:var(--serif); font-size:clamp(18px,1.4vw,22px); font-weight:600; letter-spacing:.06em; white-space:nowrap; transition:background .15s;}
 .cv-us-btn:hover{background:var(--dl-soft);}
 .cv-us-btn:focus-visible{outline:none; background:var(--dl-soft); box-shadow:inset 0 0 0 1.5px var(--dl);}
-.cv-us-btn .k{font-family:var(--sans); font-size:14px; font-weight:500; letter-spacing:0;}
+.cv-us-btn .k{font-family:var(--sans); font-size:15px; font-weight:500; letter-spacing:0;}
 @media (pointer:coarse){ .cv-us-btn .k{display:none;} }
 .cv-index{display:flex; flex-direction:column; min-width:0;}
 .cv-row{flex:1 1 auto; display:grid; align-items:center; cursor:pointer; text-align:left;
-  grid-template-columns:3.2em minmax(9em,13em) minmax(0,1fr) 2em; grid-template-areas:"key title secs arr" "key desc secs arr";
-  column-gap:clamp(12px,1.6vw,28px); row-gap:4px; padding:10px 12px 10px 4px; border-bottom:1px solid var(--line); transition:background .15s;}
+  grid-template-columns:4.6em minmax(0,1fr) 2em; column-gap:clamp(12px,1.6vw,28px); padding:10px 16px; border-bottom:1px solid var(--line); transition:background .15s;}
 .cv-row:first-child{border-top:1px solid var(--line);}
 .cv-row:hover{background:var(--sunken);}
 /* 鍵盤選到的那一列：淡底加四邊等粗的細框（畫在列的內側，不會被上下的分隔線蓋住） */
 .cv-row:focus-visible{outline:none; border-radius:8px; background:var(--sunken); box-shadow:inset 0 0 0 1.5px var(--dot-ink);}
 .cv-row[data-to="quote"]{--dot-ink:#3E4C6B;} .cv-row[data-to="calc"]{--dot-ink:#3F5A48;} .cv-row[data-to="edu"]{--dot-ink:#7A3F3D;} .cv-row[data-to="weight"]{--dot-ink:#6B5520;} .cv-row[data-to="meds"]{--dot-ink:#4E4260;} .cv-row[data-to="icd"]{--dot-ink:#28565B;} .cv-row[data-to="trauma"]{--dot-ink:#74431F;}
 :root[data-theme="dark"] .cv-row[data-to="quote"]{--dot-ink:#BCC7E0;} :root[data-theme="dark"] .cv-row[data-to="calc"]{--dot-ink:#B7D2BF;} :root[data-theme="dark"] .cv-row[data-to="edu"]{--dot-ink:#E6BAB6;} :root[data-theme="dark"] .cv-row[data-to="weight"]{--dot-ink:#EAD59F;} :root[data-theme="dark"] .cv-row[data-to="meds"]{--dot-ink:#D2C6E0;} :root[data-theme="dark"] .cv-row[data-to="icd"]{--dot-ink:#B5D9DC;} :root[data-theme="dark"] .cv-row[data-to="trauma"]{--dot-ink:#EBC8AF;}
-.cv-key{grid-area:key; font-family:var(--serif); font-size:clamp(30px,2.6vw,44px); font-weight:500; color:var(--muted); text-align:center; line-height:1;}
-.cv-title{grid-area:title; align-self:end; font-family:var(--serif); font-size:clamp(21px,1.7vw,28px); font-weight:600; letter-spacing:.06em; white-space:nowrap; color:var(--ink);}
-.cv-desc{grid-area:desc; align-self:start; font-size:13px; color:var(--muted); letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.cv-secs{grid-area:secs; display:flex; flex-wrap:wrap; row-gap:2px;}
-.cv-sec{border:0; background:none; padding:3px 2px; font-size:15.5px; color:var(--muted); border-radius:6px;}
-.cv-sec + .cv-sec::before{content:"・"; color:var(--line-strong);}
-.cv-sec:hover{color:var(--dot-ink); text-decoration:underline; text-underline-offset:3px;}
-.cv-arr{grid-area:arr; font-size:20px; color:var(--line-strong); text-align:right; transition:color .15s;}
+.cv-key{font-size:15px; color:var(--muted); white-space:nowrap; transition:color .15s;}
+.cv-title{font-family:var(--serif); font-size:clamp(23px,1.9vw,32px); font-weight:600; letter-spacing:.06em; white-space:nowrap; color:var(--ink);}
+@media (pointer:coarse){ .cv-key{display:none;} .cv-row{grid-template-columns:minmax(0,1fr) 2em;} }
+.cv-arr{font-size:20px; color:var(--line-strong); text-align:right; transition:color .15s;}
 .cv-row:hover .cv-key, .cv-row:hover .cv-arr, .cv-row:focus-visible .cv-key{color:var(--dot-ink);}
 @media (max-width:1100px){
   /* 1024 寬時「全部清除」超出右邊 8px，每一頁都多出橫向捲軸（2026-12-15）：頂端列間距與左右留白收窄 */
@@ -175,7 +169,6 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
 @media (max-width:1100px){
   .cv-us{flex-direction:row; flex-wrap:wrap; width:auto; margin-top:4px;}
   .cv-us-btn{flex:1 1 max(200px, 40%);}
-  .cv-row{grid-template-columns:2.6em minmax(0,1fr) 2em; grid-template-areas:"key title arr" "key desc arr" "key secs arr";}
 }
 .hub-chips{display:flex; gap:8px; flex:1; min-width:0; overflow:hidden; justify-content:flex-end;}
 /* 空間不夠時標籤自己縮短、尾端用「…」，不會被切成半個字 */
@@ -294,26 +287,25 @@ body.q-max .hub-main{height:100dvh;}
 #checkup-host{display:block; height:100%;}
 #checkup-host.loading{opacity:0;}
 /* 報告種類：比照 report 首頁的目錄（一列一種報告，大號序號＋宋體標題＋英文小標＋說明）。
-   不用卡片與縮圖，靠字級、細線與留白分層；滑過只改底色與序號顏色，不位移。2026-11-19 由兩張大卡片改成目錄列 */
+   不用卡片與縮圖，靠字級、細線與留白分層；滑過只改底色與快捷鍵顏色，不位移。2026-11-19 由兩張大卡片改成目錄列 */
 .rep-wrap{max-width:1100px; margin:0 auto; padding-top:clamp(8px, 6vh, 64px);}
 .rep-head{display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; padding:0 4px 10px; border-bottom:2px solid var(--ink);}
 .rep-head h1{font-family:var(--serif); font-size:30px; font-weight:700; margin:0; letter-spacing:.12em; color:var(--ink);}
 .rep-head .en{font-family:"Cormorant Garamond","Times New Roman",serif; font-size:17px; font-weight:500; letter-spacing:.3em; color:var(--muted); text-transform:uppercase;}
 .rep-row{display:grid; width:100%; align-items:center; text-align:left; background:none; border:0; border-bottom:1px solid var(--line);
-  grid-template-columns:3.2em minmax(9em,13em) minmax(0,1fr) auto 2em; grid-template-areas:"key title desc meta arr" "key en desc meta arr";
-  column-gap:clamp(14px,2vw,32px); row-gap:4px; padding:clamp(18px,3vh,30px) 12px clamp(18px,3vh,30px) 4px; transition:background .15s;}
+  grid-template-columns:minmax(9em,13em) minmax(0,1fr) auto 2em; grid-template-areas:"title desc meta arr" "en desc meta arr";
+  column-gap:clamp(14px,2vw,32px); row-gap:4px; padding:clamp(18px,3vh,30px) 16px clamp(18px,3vh,30px) 16px; transition:background .15s;}
 .rep-row:hover{background:var(--sunken);}
 .rep-row:focus-visible{outline:none; border-radius:8px; background:var(--sunken); box-shadow:inset 0 0 0 1.5px var(--acc-text);}
-.rep-row .rr-key{grid-area:key; font-family:var(--serif); font-size:clamp(32px,2.8vw,46px); font-weight:500; color:var(--muted); text-align:center; line-height:1; transition:color .15s;}
 .rep-row .rr-title{grid-area:title; align-self:end; font-family:var(--serif); font-size:clamp(22px,1.8vw,29px); font-weight:600; letter-spacing:.06em; white-space:nowrap; color:var(--ink);}
 .rep-row .rr-en{grid-area:en; align-self:start; font-size:13px; color:var(--muted); letter-spacing:.02em; white-space:nowrap;}
 .rep-row .rr-desc{grid-area:desc; font-size:15px; color:var(--muted); line-height:1.65;}
 .rep-row .rr-meta{grid-area:meta; font-size:13.5px; color:var(--muted); white-space:nowrap;}
 .rep-row .rr-arr{grid-area:arr; font-size:20px; color:var(--muted); text-align:right; transition:color .15s, transform .2s;}
-.rep-row:hover .rr-key, .rep-row:hover .rr-arr, .rep-row:focus-visible .rr-key{color:var(--acc-text);}
+.rep-row:hover .rr-arr, .rep-row:focus-visible .rr-arr{color:var(--acc-text);}
 @media (prefers-reduced-motion:no-preference){ .rep-row:hover .rr-arr{transform:translateX(3px);} }
 @media (max-width:860px){
-  .rep-row{grid-template-columns:2.6em minmax(0,1fr) 2em; grid-template-areas:"key title arr" "key en arr" "key desc arr" "key meta arr";}
+  .rep-row{grid-template-columns:minmax(0,1fr) 2em; grid-template-areas:"title arr" "en arr" "desc arr" "meta arr";}
 
 }
 .rep-empty{padding:48px 32px; text-align:center; color:var(--muted);}
@@ -652,20 +644,20 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
     <div class="cv-mast">
       <div class="cv-name"><span class="logo" aria-hidden="true"></span><h1>木子澄安診所</h1></div>
       <div class="cv-us" role="group" aria-label="超音波報告與病理委託單">
-        <button type="button" class="cv-us-btn" data-act="d:abd" title="Alt＋A">腹部超音波<span class="k" aria-hidden="true">A</span></button>
-        <button type="button" class="cv-us-btn" data-act="d:thy" title="Alt＋T">甲狀腺超音波<span class="k" aria-hidden="true">T</span></button>
-        <button type="button" class="cv-us-btn" data-act="d:car" title="Alt＋C">頸動脈超音波<span class="k" aria-hidden="true">C</span></button>
-        <button type="button" class="cv-us-btn" data-act="p:form" title="Alt＋P">病理委託單<span class="k" aria-hidden="true">P</span></button>
+        <button type="button" class="cv-us-btn" data-act="d:abd">腹部超音波<span class="k" aria-hidden="true">Alt＋A</span></button>
+        <button type="button" class="cv-us-btn" data-act="d:thy">甲狀腺超音波<span class="k" aria-hidden="true">Alt＋T</span></button>
+        <button type="button" class="cv-us-btn" data-act="d:car">頸動脈超音波<span class="k" aria-hidden="true">Alt＋C</span></button>
+        <button type="button" class="cv-us-btn" data-act="p:form">病理委託單<span class="k" aria-hidden="true">Alt＋P</span></button>
       </div>
     </div>
     <nav class="cv-index" aria-label="分頁目錄">
-    <div class="cv-row" role="button" tabindex="0" data-to="quote" title="Alt＋1"><span class="cv-key">1</span><div class="cv-title">報價系統</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="q:endo">內視鏡</button><button type="button" class="cv-sec" data-act="q:health-check">健檢方案</button><button type="button" class="cv-sec" data-act="q:lab">檢驗</button><button type="button" class="cv-sec" data-act="q:exam">檢查與點滴</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
-    <div class="cv-row" role="button" tabindex="0" data-to="calc" title="Alt＋2"><span class="cv-key">2</span><div class="cv-title">臨床計算</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="c:bmi">BMI</button><button type="button" class="cv-sec" data-act="c:fib4">FIB-4</button><button type="button" class="cv-sec" data-act="c:lipidrx">降血脂給付</button><button type="button" class="cv-sec" data-act="c:hbvrx">B 肝用藥給付</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
-    <div class="cv-row" role="button" tabindex="0" data-to="meds" title="Alt＋3"><span class="cv-key">3</span><div class="cv-title">用藥查詢</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="m:消化系統">消化系統</button><button type="button" class="cv-sec" data-act="m:inj">針劑與點滴</button><button type="button" class="cv-sec" data-act="m:goods">自費商品</button><button type="button" class="cv-sec" data-act="m:shape">外觀反查</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
-    <div class="cv-row" role="button" tabindex="0" data-to="edu" title="Alt＋4"><span class="cv-key">4</span><div class="cv-title">衛教與表單</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="e:weight">減重門診</button><button type="button" class="cv-sec" data-act="e:exam">檢查前須知</button><button type="button" class="cv-sec" data-act="e:consent">同意書</button><button type="button" class="cv-sec" data-act="e:after">術後與傷口</button><button type="button" class="cv-sec" data-act="e:gi">腸胃疾病</button><button type="button" class="cv-sec" data-act="e:hepato">肝膽疾病</button><button type="button" class="cv-sec" data-act="e:med">用藥</button><button type="button" class="cv-sec" data-act="e:vaccine">疫苗</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
-    <div class="cv-row" role="button" tabindex="0" data-to="weight" title="Alt＋5"><span class="cv-key">5</span><div class="cv-title">製作報告</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="r:weight">減重報告</button><button type="button" class="cv-sec" data-act="r:checkup">健檢報告</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
-    <div class="cv-row" role="button" tabindex="0" data-to="icd" title="Alt＋6"><span class="cv-key">6</span><div class="cv-title">ICD-10</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="i:organ=胃">胃</button><button type="button" class="cv-sec" data-act="i:organ=大腸">大腸</button><button type="button" class="cv-sec" data-act="i:organ=肝臟">肝臟</button><button type="button" class="cv-sec" data-act="i:mech=腫瘤與瘜肉">腫瘤與瘜肉</button><button type="button" class="cv-sec" data-act="i:mech=外傷">外傷</button><button type="button" class="cv-sec" data-act="i:mech=健檢與病史">健檢與病史</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
-    <div class="cv-row" role="button" tabindex="0" data-to="trauma" title="Alt＋7"><span class="cv-key">7</span><div class="cv-title">外傷</div><div class="cv-secs"></div><span class="cv-arr" aria-hidden="true">→</span></div>
+    <div class="cv-row" role="button" tabindex="0" data-to="quote"><span class="cv-key" aria-hidden="true">Alt＋1</span><div class="cv-title">報價系統</div><span class="cv-arr" aria-hidden="true">→</span></div>
+    <div class="cv-row" role="button" tabindex="0" data-to="calc"><span class="cv-key" aria-hidden="true">Alt＋2</span><div class="cv-title">臨床計算</div><span class="cv-arr" aria-hidden="true">→</span></div>
+    <div class="cv-row" role="button" tabindex="0" data-to="meds"><span class="cv-key" aria-hidden="true">Alt＋3</span><div class="cv-title">用藥查詢</div><span class="cv-arr" aria-hidden="true">→</span></div>
+    <div class="cv-row" role="button" tabindex="0" data-to="edu"><span class="cv-key" aria-hidden="true">Alt＋4</span><div class="cv-title">衛教與表單</div><span class="cv-arr" aria-hidden="true">→</span></div>
+    <div class="cv-row" role="button" tabindex="0" data-to="weight"><span class="cv-key" aria-hidden="true">Alt＋5</span><div class="cv-title">製作報告</div><span class="cv-arr" aria-hidden="true">→</span></div>
+    <div class="cv-row" role="button" tabindex="0" data-to="icd"><span class="cv-key" aria-hidden="true">Alt＋6</span><div class="cv-title">ICD-10</div><span class="cv-arr" aria-hidden="true">→</span></div>
+    <div class="cv-row" role="button" tabindex="0" data-to="trauma"><span class="cv-key" aria-hidden="true">Alt＋7</span><div class="cv-title">外傷</div><span class="cv-arr" aria-hidden="true">→</span></div>
     </nav>
   </section>
   <section class="pane" id="pane-quote"><div id="quote-host" class="loading"></div></section>
@@ -685,8 +677,8 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
       <div class="rep-wrap">
         <div class="rep-head"><h1>製作報告</h1><span class="en">Reports</span></div>
         <nav class="rep-list" aria-label="報告種類">
-          <button class="rep-row" data-rep="weight"><span class="rr-key">1</span><span class="rr-title">減重報告</span><span class="rr-desc">基本資料、病史、身體組成、檢驗、生活型態到治療計畫，填完產生 PDF 報告。</span><span class="rr-meta" data-rep-meta="obesity_records_v1"></span><span class="rr-arr" aria-hidden="true">→</span></button>
-          <button class="rep-row" data-rep="checkup"><span class="rr-key">2</span><span class="rr-title">健檢報告</span><span class="rr-desc">上傳優品檢驗報告 PDF，加上身體測量與超音波，產生含判讀與追蹤建議的 PDF 報告。</span><span class="rr-meta" data-rep-meta="checkup_records_v1"></span><span class="rr-arr" aria-hidden="true">→</span></button>
+          <button class="rep-row" data-rep="weight"><span class="rr-title">減重報告</span><span class="rr-desc">基本資料、病史、身體組成、檢驗、生活型態到治療計畫，填完產生 PDF 報告。</span><span class="rr-meta" data-rep-meta="obesity_records_v1"></span><span class="rr-arr" aria-hidden="true">→</span></button>
+          <button class="rep-row" data-rep="checkup"><span class="rr-title">健檢報告</span><span class="rr-desc">上傳優品檢驗報告 PDF，加上身體測量與超音波，產生含判讀與追蹤建議的 PDF 報告。</span><span class="rr-meta" data-rep-meta="checkup_records_v1"></span><span class="rr-arr" aria-hidden="true">→</span></button>
         </nav>
       </div>
     </div>

@@ -170,7 +170,10 @@ function emit(list, ind) {
       const resetByShort = shorts.some(sh => p.toLowerCase().startsWith(sh + '-'));
       if (!nv && !COLOR_PROP.test(p) && !resetByShort) return null;
       if (/^(?:border(?:-(?:top|right|bottom|left))?|background|outline)$/i.test(p)) shorts.push(p.toLowerCase());
-      return `${p}:${nv || v}${imp ? ' !important' : ''}`;
+      // 下拉選單的 background 只有底色時改寫成 background-color：縮寫會把 background-repeat 重設成重複，
+      // 深色版權重又比較高，箭頭圖就鋪滿整格（tests/ux.test.js 規則 12）
+      const name = /^background$/i.test(p) && /\bselect\b/.test(it.sel) && !/url\(|gradient|no-repeat/i.test(v) ? 'background-color' : p;
+      return `${name}:${nv || v}${imp ? ' !important' : ''}`;
     }).filter(Boolean);
     const sel = darkSel(it.sel);
     if (ds.length && sel) s += `${ind}${sel.replace(/\n/g, '\n' + ind)}{${ds.join('; ')};}\n`;

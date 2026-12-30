@@ -20,8 +20,9 @@ async function probe(D) {
   const at = () => { const a = R.activeElement; return a ? (a.closest('[data-f]') ? a.closest('[data-f]').dataset.f : a.id) : ''; };
 
   // 入口
-  openCover(); press('p', {}, D.body);
-  T('封面按 P 開啟', main.dataset.view === 'path' && cover.hidden && $('p-wrap').checkVisibility(), main.dataset.view);
+  openCover(); press('p', {}, D.body); T('封面單按 P 不會開啟（一律 Alt＋P）', !cover.hidden);
+  press('p', { altKey: true }, D.body);
+  T('封面按 Alt＋P 開啟', main.dataset.view === 'path' && cover.hidden && $('p-wrap').checkVisibility(), main.dataset.view);
   T('打開後游標在姓名', at() === 'name', at());
   setView('calc'); press('p', { altKey: true }, D.body); T('Alt＋P 在別頁也能開', main.dataset.view === 'path');
   openCover(); D.querySelector('.cv-us-btn[data-act="p:form"]').click(); T('封面按鈕開啟', main.dataset.view === 'path' && cover.hidden);

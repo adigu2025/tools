@@ -23,6 +23,8 @@
       註解不算；文獻頁碼（「32:920–4」）不算。程式串接的範圍（'–'、' – '）也要改成 ' 至 '。
   11. 不在 .field 裡的日期欄位（.date-field input）要自己設字級：沒設時是瀏覽器預設 13.3px、沒有框線，
       比旁邊 18px 的欄位小一號，看起來不協調（2026-12-15 計算頁）。
+  12. 深色樣式（dark.css）裡下拉選單不可用 background 縮寫：會把 background-repeat 重設成重複，
+      箭頭圖鋪滿整格變成波浪紋（2026-12-31 臨床計算 18 個下拉選單）。由 kit/build-dark.js 改寫成 background-color。
 
    全部通過時最後一行是「全部通過」。自我測試：node tests/ux.test.js --self-test */
 const fs = require('fs');
@@ -42,6 +44,9 @@ const SCREEN = ['index.html', 'hub.js', 'mount.js', 'edu/edu.js',
 ];
 // 會在畫面上跳提示或處理按鍵的程式（規則 1、6），含報告產生程式
 const SCRIPTS = SCREEN.concat(['weight/report.js', 'checkup/report.js', 'lab/lab.js', 'forms/view.js']);
+
+// 自動產生的深色樣式：只查規則 12
+const DARK = ['quote', 'calc', 'weight', 'checkup', 'meds', 'icd', 'drlin', 'path'].map(t=> t + '/dark.css');
 
 // 已確認可以保留的例外：[檔名, 該行要包含的文字, 原因]
 const ALLOW = [
@@ -100,6 +105,12 @@ function check(file, src){
       if(/(^|[^\w.])alert\(/.test(l) && !/^\s*(\/\/|\*)/.test(l)) push(i + 1, 6, '用了 alert()，改用浮出提示');
     });
   }
+  // 規則 12：深色樣式的下拉選單用了 background 縮寫
+  if(file.endsWith('dark.css')) src.split('\n').forEach((l, i)=>{
+    const m = l.match(/\bselect\b[^{]*\{([^}]*)\}/);
+    const v = m && m[1].match(/(?:^|[;\s])background\s*:\s*([^;]+)/);
+    if(v && !/no-repeat|^none\b/.test(v[1])) push(i + 1, 12, '下拉選單用了 background 縮寫，箭頭圖會鋪滿整格');
+  });
   if(!screen) return errs;
 
   const s = stripPrint(src);
@@ -197,6 +208,8 @@ if(process.argv.includes('--self-test')){
     [T('calc/view.html', '<input type="file" accept="image/*" hidden>\n<td>18.5 ~ 24</td>'), ['規則 10']],
     [T('calc/view.html', '.date-field input{width:auto;min-width:170px;}'), ['規則 11']],
     [T('calc/view.html', '.date-field input{width:auto;font-size:16px;}'), []],
+    [T('calc/dark.css', ':host([data-theme="dark"]) .field select{color:var(--text); background:var(--surface);}'), ['規則 12']],
+    [T('calc/dark.css', ':host([data-theme="dark"]) .field select{color:var(--text); background-color:var(--surface);}'), []],
 ];
   let bad = 0;
   cases.forEach(([got, want], i)=>{ if(JSON.stringify(got) !== JSON.stringify(want)){ bad++; console.log(`✗ 自我測試第 ${i + 1} 例：預期 ${JSON.stringify(want)}，得到 ${JSON.stringify(got)}`); } });
@@ -206,7 +219,7 @@ if(process.argv.includes('--self-test')){
 }
 
 const all = [];
-for(const f of SCRIPTS){
+for(const f of SCRIPTS.concat(DARK)){
   const p = path.join(ROOT, f);
   if(!fs.existsSync(p)) continue;
   all.push(...check(f, fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n')));
