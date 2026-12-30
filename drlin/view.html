@@ -1,41 +1,28 @@
 <style>
-/* ── 2026-10 視覺改版：霧綠＋米白紙感 ─────────────────────────
-   長時間看螢幕不刺眼：頂端列改淺色，主色用低彩度霧綠，強調色用柔和琥珀。
-   變數名稱（--navy、--teal、--gold）沿用前一版，方便對照，實際色值已換。
-   類別名稱全部沿用舊版，JS 不用改；只換外觀與版面。 */
+/* ── 色票：底色、文字、分隔線、主色、字型一律取自工作台（index.html 的 :root 與 body[data-view="drlin"]），
+   深淺色跟著工作台一起換。這裡只補報告專用的顏色（狀態、強調、報告欄）；
+   --bg、--surface、--serif、--sans、--shadow 直接繼承，不要在這裡重寫。 */
 :host {
-  --navy:#2b3a40;--navy-2:#3a4a50;--teal:#4c7d73;--teal-strong:#38625a;--teal-light:#e6f0ec;
+  --navy:var(--ink);--navy-2:var(--ink-2);--text:var(--ink);--text-muted:var(--muted);--text-faint:var(--faint);
+  --surface2:var(--surface-alt);--border:var(--line);--border-strong:var(--line-strong);--hover:var(--sunken);
+  --teal-strong:var(--acc);--teal-light:var(--acc-soft);--tab-on:var(--acc-soft);--on-accent:var(--acc-fg);
+  --teal:#4c7d73;--accent:#4c7d73;--fs:1.12;
   --gold:#c08a4a;--gold-strong:#94652f;--gold-light:#faf1e4;
-  --bg:#f5f4ef;--surface:#fffefb;--surface2:#f5f5f0;--border:#e1ded4;
-  --border-strong:#bcb8aa;--text:#2b3a40;--text-muted:#5a686c;--text-faint:#646b6e;
-  --accent:#4c7d73;--fs:1.12;--warn:#8a5300;--warn-light:#fdf2de;
-  --danger:#a1262b;--danger-light:#fbe9e9;--ok:#1d6a45;--ok-light:#e5f3eb;
-  --nav-h:56px;--radius:10px;
-  --hover:#eeede7;--tab-on:#dcebe5;--nav-bg:rgba(252,251,247,.94);--field:#fff;--on-accent:#fff;
-  --ok-line:#9fd0b4;--warn-line:#ecc27a;--danger-line:#e3a5a8;--teal-line:#9ebfcc;--gold-line:#e3c08f;
-  --rep-head:#eef3f0;--rep-line:#d9e5df;--rep-focus:#fffdf8;--toast:#2b3a40;--toast-text:#fff;
-  --pop-shadow:0 12px 32px rgba(21,40,49,.22);
+  --warn:#8a5300;--warn-light:#fdf2de;--danger:#a1262b;--danger-light:#fbe9e9;--ok:#1d6a45;--ok-light:#e5f3eb;
+  --nav-h:56px;--radius:10px;--nav-bg:var(--bg);--field:var(--surface);
+  --ok-line:#9fd0b4;--warn-line:#ecc27a;--danger-line:#e3a5a8;--teal-line:#9fbfb6;--gold-line:#e3c08f;
+  --rep-head:var(--acc-soft);--rep-line:#d3e2dc;--rep-focus:var(--surface-alt);--toast:var(--ink);--toast-text:var(--bg);
+  --pop-shadow:0 12px 32px rgba(31,30,29,.22);
   color-scheme:light;
-  --shadow:0 1px 2px rgba(43,58,64,.06),0 2px 8px rgba(43,58,64,.04);
-  /* 字型後備：Google Fonts 載不到（離線／院內網路）時仍可讀 */
-  --serif:'Noto Serif TC','Source Han Serif TC','PMingLiU',serif;
   --mono:'IBM Plex Mono','Cascadia Mono',Consolas,'Noto Sans Mono CJK TC',monospace;
-  --sans:'IBM Plex Sans','Noto Sans TC','Microsoft JhengHei','PingFang TC',
-    -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 }
-/* 深色模式：頂端「月亮」按鈕切換，記在這台電腦；沒選過就跟著系統設定 */
 :host([data-theme="dark"]){
-  --navy:#e8eeeb;--navy-2:#d5dedb;--teal:#6fa898;--teal-strong:#93c7b8;--teal-light:#1f3530;
+  --teal:#6fa898;--accent:#6fa898;
   --gold:#d29c5c;--gold-strong:#e4b67e;--gold-light:#30271a;
-  --bg:#13191b;--surface:#1a2124;--surface2:#20292c;--border:#2e393c;
-  --border-strong:#4a575a;--text:#e1e7e5;--text-muted:#a7b3b0;--text-faint:#93a09d;
-  --accent:#6fa898;--warn:#e9b35e;--warn-light:#2f2617;
-  --danger:#ef8d91;--danger-light:#371d1f;--ok:#7fcba1;--ok-light:#18301f;
-  --shadow:0 1px 2px rgba(0,0,0,.3);
-  --hover:#252f32;--tab-on:#213a33;--nav-bg:rgba(22,29,31,.94);--field:#11171a;--on-accent:#0f1917;
+  --warn:#e9b35e;--warn-light:#2f2617;--danger:#ef8d91;--danger-light:#371d1f;--ok:#7fcba1;--ok-light:#18301f;
+  --field:var(--bg);
   --ok-line:#3f7a5a;--warn-line:#7d6230;--danger-line:#7d3d40;--teal-line:#3d6a60;--gold-line:#6b5330;
-  --rep-head:#1e2a2a;--rep-line:#2c3a39;--rep-focus:#161d20;--toast:#e1e7e5;--toast-text:#13191b;
-  --pop-shadow:0 12px 36px rgba(0,0,0,.55);
+  --rep-line:#35463f;--pop-shadow:0 12px 36px rgba(0,0,0,.55);
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -46,25 +33,22 @@
   background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
 button{font-family:inherit}
 
-/* ── 頂端列：品牌＋七個工具分頁 ─────────────── */
+/* ── 頂端列：名稱＋這一組的報告分頁（超音波三項、Dr. Lin 四項，由 host 的 data-group 決定） ─────────────── */
 .topnav{position:absolute;top:0;left:0;right:0;z-index:200;color:var(--text);
-  background:var(--nav-bg);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  background:var(--nav-bg);
   display:flex;align-items:center;height:var(--nav-h);padding:0 14px 0 20px;gap:18px;
   border-bottom:1px solid var(--border);box-shadow:0 1px 8px rgba(43,58,64,.04)}
 .nav-brand{display:flex;align-items:center;gap:10px;white-space:nowrap;cursor:pointer;
   background:none;border:none;color:var(--text);padding:0 4px 0 0}
 .nav-brand .wm{font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:.04em;color:var(--navy)}
 .nav-brand .wm-sub{font-size:13px;color:var(--text-muted);letter-spacing:.08em;padding-left:10px;border-left:1px solid var(--border-strong);line-height:1}
-.nav-ctl{display:grid;place-items:center;width:38px;height:36px;flex-shrink:0;border:1px solid var(--border);border-radius:10px;
-  background:var(--surface);color:var(--text-muted);cursor:pointer}
-.nav-ctl:hover{color:var(--teal-strong);border-color:var(--teal)}
-.nav-ctl .i-sun{display:none}
+:host([data-group="us"]) :is(.wm-lin,.tt-group[data-group="lin"]),:host([data-group="lin"]) :is(.wm-us,.tt-group[data-group="us"]){display:none}
 .tool-tabs{display:flex;align-items:center;height:100%;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
 .tool-tabs::-webkit-scrollbar{display:none}
 .tt-group{display:flex;align-items:center;gap:2px;padding-left:10px;margin-left:8px;position:relative;height:100%}
 .tt-group::before{content:'';position:absolute;left:0;top:18px;bottom:18px;width:1px;background:var(--border)}
-.tt-group:first-child{padding-left:0;margin-left:0}
-.tt-group:first-child::before{display:none}
+.tt-group:first-child,.tt-group:nth-child(2){padding-left:0;margin-left:0}
+.tt-group:first-child::before,.tt-group:nth-child(2)::before{display:none}
 .tt{display:flex;align-items:center;gap:7px;padding:8px 13px;background:none;border:none;border-radius:9px;
   color:var(--text-muted);font-size:15px;cursor:pointer;white-space:nowrap;
   transition:color .12s,background .12s}
@@ -102,8 +86,6 @@ button{font-family:inherit}
 .cover-org{font-size:14px;letter-spacing:.24em;color:var(--text-muted)}
 kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;background:var(--surface);
   border:1px solid var(--border);border-bottom-width:2px;color:var(--text)}
-.cover-keys{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center;font-size:14px;color:var(--text-muted);margin-top:auto}
-.cover-keys dt{white-space:nowrap}
 /* 中文只在標點與空格處換行，詞語不拆開 */
 .rev-list{word-break:keep-all;line-break:strict}
 
@@ -128,7 +110,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .tc:hover .tc-arr,.tc:hover .tc-key{color:var(--teal)}
 @media (max-width:1100px){
   .cover{grid-template-columns:1fr}
-  .cover-keys{margin-top:8px}
   .tc{grid-template-columns:2.6em minmax(0,1fr) 2em;grid-template-areas:"key title arr" "key desc arr"}
 }
 
@@ -137,8 +118,8 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .sidebar{background:var(--surface);border-right:1px solid var(--border);position:sticky;top:var(--nav-h);
   height:calc(var(--view-h) - var(--nav-h));overflow-y:auto;display:flex;flex-direction:column}
 .sb-head{padding:20px 18px 14px}
-.sb-label{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--teal);
-  text-transform:uppercase;margin-bottom:5px}
+/* 舊的「Tool 0n」編號不顯示；元素要留著，常用組合靠頁內元素位置辨識 */
+.sb-label{display:none}
 .sb-title{font-size:17px;font-weight:600;line-height:1.3;color:var(--navy)}
 .sb-title span{display:block;font-size:12.5px;font-weight:400;color:var(--text-muted);margin-top:3px}
 .nav-list{padding:4px 10px;flex:1}
@@ -176,8 +157,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 .combo-pop input.bad{border-color:var(--danger);outline:1px solid var(--danger)}
 .cp-ok{padding:0 14px;height:34px;border:1px solid var(--teal);border-radius:7px;background:var(--teal);color:var(--on-accent);font-size:14px;cursor:pointer;white-space:nowrap}
 .cp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.sb-keys{margin-top:12px;font-size:12px;color:var(--text-faint);line-height:1.9}
-.sb-keys kbd{font-size:12px;padding:1px 5px}
 .main-content{padding:24px 28px 40px;min-width:0}
 
 /* 寬螢幕：右側固定報告欄，邊點片語邊看報告 */
@@ -427,7 +406,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   /* 標題固定寬度，換報告時段落按鈕的起點才不會左右跳；寬度不夠時不放標題，頂端分頁已經標出是哪一個報告 */
   .sb-head{padding:0;display:flex;align-items:baseline;gap:10px;white-space:nowrap;flex:none;width:calc(308px * var(--fs))}
-  .sb-label{display:none}
   .sb-title{font-size:calc(17px * var(--fs))}
   .sb-title span{display:inline;margin:0 0 0 8px;font-size:calc(13px * var(--fs))}
   .nav-list{display:flex;align-items:center;gap:4px;padding:0;height:100%;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
@@ -436,7 +414,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
   .nav-item .ndot{margin-left:2px}
   .sb-foot{display:flex;gap:8px;padding:0;border-top:none;background:none;flex-shrink:0}
   .btn-gen,.btn-clr,.btn-combo{width:auto;margin:0;padding:calc(8px * var(--fs)) 16px;white-space:nowrap}
-  .sb-keys{display:none}
   .section,.section[style]{scroll-margin-top:calc(var(--nav-h) + var(--tb-h) + 12px) !important}
   .main-content{padding:20px clamp(16px,2vw,36px) 40px}
 }
@@ -555,7 +532,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
   .sb-foot .btn-gen{padding-left:6px;padding-right:6px}
   .sb-foot .btn-gen>span:first-child{display:none}
   .btn-gen{grid-column:1} .btn-combo{grid-column:2} .btn-clr{grid-column:3;grid-row:1}
-  .sb-keys{display:none}
   .btn-gen,.btn-clr,.btn-combo{margin-bottom:0;padding:0 4px;white-space:nowrap}
   .two-col{grid-template-columns:1fr}
 }
@@ -674,20 +650,20 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 </style>
 
 <nav class="topnav">
-  <button class="nav-brand" onclick="showCover()" title="回首頁"><span class="wm">Dr. Lin</span><span class="wm-sub">診間報告</span></button>
+  <button class="nav-brand" onclick="rdHome()" title="回上一層"><span class="wm wm-lin">Dr. Lin</span><span class="wm wm-us">超音波</span><span class="wm-sub">診間報告</span></button>
   <div class="tool-tabs" role="tablist">
-    <div class="tt-group">
-      <button class="tt" data-tool="abd" onclick="showTool('abd')">腹部超音波<span class="k">1</span></button>
-      <button class="tt" data-tool="thy" onclick="showTool('thy')">甲狀腺<span class="k">2</span></button>
-      <button class="tt" data-tool="car" onclick="showTool('car')">頸動脈<span class="k">3</span></button>
+    <div class="tt-group" data-group="us">
+      <button class="tt" data-tool="abd" data-name="腹部超音波" onclick="showTool('abd')" title="Alt＋A">腹部超音波<span class="k">A</span></button>
+      <button class="tt" data-tool="thy" data-name="甲狀腺超音波" onclick="showTool('thy')" title="Alt＋T">甲狀腺<span class="k">T</span></button>
+      <button class="tt" data-tool="car" data-name="頸動脈超音波" onclick="showTool('car')" title="Alt＋C">頸動脈<span class="k">C</span></button>
     </div>
-    <div class="tt-group">
-      <button class="tt" data-tool="egd" onclick="showTool('egd')">胃鏡<span class="k">4</span></button>
-      <button class="tt" data-tool="cfs" onclick="showTool('cfs')">大腸鏡<span class="k">5</span></button>
+    <div class="tt-group" data-group="lin">
+      <button class="tt" data-tool="egd" data-name="胃鏡" onclick="showTool('egd')">胃鏡</button>
+      <button class="tt" data-tool="cfs" data-name="大腸鏡" onclick="showTool('cfs')">大腸鏡</button>
     </div>
-    <div class="tt-group">
-      <button class="tt" data-tool="opd" onclick="showTool('opd')">門診病歷<span class="k">6</span></button>
-      <button class="tt" data-tool="cert" onclick="showTool('cert')">診斷書<span class="k">7</span></button>
+    <div class="tt-group" data-group="lin">
+      <button class="tt" data-tool="opd" data-name="門診病歷" onclick="showTool('opd')">門診病歷</button>
+      <button class="tt" data-tool="cert" data-name="診斷書" onclick="showTool('cert')">診斷書</button>
     </div>
   </div>
   <div class="fs-switch" role="group" aria-label="字級"><button data-fs="1" onclick="setFontScale(1)" title="標準字級">字</button><button data-fs="1.12" onclick="setFontScale(1.12)" title="大字級">字</button><button data-fs="1.25" onclick="setFontScale(1.25)" title="特大字級">字</button></div>
@@ -708,31 +684,17 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
     <div class="cover-mast">
       <h1>診間報告</h1>
       <div class="cover-org">消化內科</div>
-      <dl class="cover-keys">
-        <dt><kbd>Alt</kbd>＋<kbd>1</kbd> 至 <kbd>7</kbd></dt><dd>切換報告</dd>
-        <dt><kbd>Ctrl</kbd>＋<kbd>Enter</kbd></dt><dd>複製目前的報告（診斷書是診斷，加 <kbd>Shift</kbd> 是醫囑）</dd>
-        <dt><kbd>Tab</kbd>／<kbd>Enter</kbd></dt><dd>用鍵盤選片語</dd>
-        <dt><kbd>/</kbd></dt><dd>快速前往</dd>
-        <dt><kbd>Esc</kbd></dt><dd>返回上一層，在這一頁按是開啟工作台目錄</dd>
-        <dt><kbd>Alt</kbd>＋<kbd>8</kbd></dt><dd>回到原本的工作台分頁</dd>
-      </dl>
     </div>
     <nav class="cover-index" aria-label="報告種類">
-      <section class="ci-group" style="--n:3">
-        <div class="ci-head"><b>超音波</b></div>
-        <div class="tc" onclick="showTool('abd')" title="Alt＋1"><span class="tc-key">1</span><div class="tc-title">腹部超音波</div><div class="tc-desc">Abdominal Ultrasound</div><span class="tc-arr">→</span></div>
-        <div class="tc" onclick="showTool('thy')" title="Alt＋2"><span class="tc-key">2</span><div class="tc-title">甲狀腺超音波</div><div class="tc-desc">Thyroid US・ACR TI-RADS</div><span class="tc-arr">→</span></div>
-        <div class="tc" onclick="showTool('car')" title="Alt＋3"><span class="tc-key">3</span><div class="tc-title">頸動脈超音波</div><div class="tc-desc">Carotid Ultrasound</div><span class="tc-arr">→</span></div>
-      </section>
       <section class="ci-group" style="--n:2">
         <div class="ci-head"><b>內視鏡</b></div>
-        <div class="tc" onclick="showTool('egd')" title="Alt＋4"><span class="tc-key">4</span><div class="tc-title">上消化道內視鏡</div><div class="tc-desc">Upper GI Endoscopy (EGD)</div><span class="tc-arr">→</span></div>
-        <div class="tc" onclick="showTool('cfs')" title="Alt＋5"><span class="tc-key">5</span><div class="tc-title">大腸鏡</div><div class="tc-desc">Colonoscopy (CFS)</div><span class="tc-arr">→</span></div>
+        <div class="tc" onclick="showTool('egd')" title="1"><span class="tc-key">1</span><div class="tc-title">上消化道內視鏡</div><div class="tc-desc">Upper GI Endoscopy (EGD)</div><span class="tc-arr">→</span></div>
+        <div class="tc" onclick="showTool('cfs')" title="2"><span class="tc-key">2</span><div class="tc-title">大腸鏡</div><div class="tc-desc">Colonoscopy (CFS)</div><span class="tc-arr">→</span></div>
       </section>
       <section class="ci-group" style="--n:2">
         <div class="ci-head"><b>文書</b></div>
-        <div class="tc" onclick="showTool('opd')" title="Alt＋6"><span class="tc-key">6</span><div class="tc-title">門診病歷</div><div class="tc-desc">OPD Structured Note</div><span class="tc-arr">→</span></div>
-        <div class="tc" onclick="showTool('cert')" title="Alt＋7"><span class="tc-key">7</span><div class="tc-title">診斷書</div><div class="tc-desc">Diagnosis, Orders</div><span class="tc-arr">→</span></div>
+        <div class="tc" onclick="showTool('opd')" title="3"><span class="tc-key">3</span><div class="tc-title">門診病歷</div><div class="tc-desc">OPD Structured Note</div><span class="tc-arr">→</span></div>
+        <div class="tc" onclick="showTool('cert')" title="4"><span class="tc-key">4</span><div class="tc-title">診斷書</div><div class="tc-desc">Diagnosis, Orders</div><span class="tc-arr">→</span></div>
       </section>
     </nav>
   </div>
@@ -751,7 +713,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 <div class="nav-item" onclick="abdScroll('aoth')"><span>06</span> Others <div class="ndot ok" id="and-aoth"></div></div>
 <div class="nav-item" onclick="abdScroll('areco')"><span>07</span> Recommendation <div class="ndot ok" id="and-areco"></div></div>
 </div>
-<div class="sb-foot"><button class="btn-gen" id="abd-gbtn" onclick="abdGenerate()"><span id="abd-bi">↻</span><span id="abd-bt">重新產生報告</span></button><button class="btn-clr" onclick="abdClear()">✕ 下一位病人</button><div class="sb-keys"><kbd>Ctrl</kbd>＋<kbd>Enter</kbd> 複製報告<br><kbd>Alt</kbd>＋<kbd>1</kbd>～<kbd>7</kbd> 切換工具<br><kbd>Esc</kbd> 返回上一層</div></div>
+<div class="sb-foot"><button class="btn-gen" id="abd-gbtn" onclick="abdGenerate()"><span id="abd-bi">↻</span><span id="abd-bt">重新產生報告</span></button><button class="btn-clr" onclick="abdClear()">✕ 下一位病人</button></div>
 </aside>
 <main class="main-content">
 <div class="pt-bar unchecked" id="abd-ptbar">
@@ -840,7 +802,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
     <div class="sb-foot">
       <button class="btn-gen" id="thy-gbtn" onclick="thyGenerate()"><span id="thy-bi">↻</span><span id="thy-bt">重新產生報告</span></button>
       <button class="btn-clr" onclick="thyClear()">✕ 下一位病人</button>
-      <div class="sb-keys"><kbd>Ctrl</kbd>＋<kbd>Enter</kbd> 複製報告<br><kbd>Alt</kbd>＋<kbd>1</kbd>～<kbd>7</kbd> 切換工具<br><kbd>Esc</kbd> 返回上一層</div>
     </div>
   </aside>
   <main class="main-content">
@@ -912,7 +873,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
     <div class="sb-foot">
       <button class="btn-gen" id="car-gbtn" onclick="carGenerate()"><span id="car-bi">↻</span><span id="car-bt">重新產生報告</span></button>
       <button class="btn-clr" onclick="carClear()">✕ 下一位病人</button>
-      <div class="sb-keys"><kbd>Ctrl</kbd>＋<kbd>Enter</kbd> 複製報告<br><kbd>Alt</kbd>＋<kbd>1</kbd>～<kbd>7</kbd> 切換工具<br><kbd>Esc</kbd> 返回上一層</div>
     </div>
   </aside>
   <main class="main-content">
@@ -998,7 +958,7 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
 <div class="nav-item" onclick="egdScroll('eoth')"><span>05</span> Others <div class="ndot ok" id="end-eoth"></div></div>
 <div class="nav-item" onclick="egdScroll('ereco')"><span>06</span> Recommendation <div class="ndot ok" id="end-ereco"></div></div>
 </div>
-<div class="sb-foot"><button class="btn-gen" id="egd-gbtn" onclick="egdGenerate()"><span id="egd-bi">↻</span><span id="egd-bt">重新產生報告</span></button><button class="btn-clr" onclick="egdClear()">✕ 下一位病人</button><div class="sb-keys"><kbd>Ctrl</kbd>＋<kbd>Enter</kbd> 複製報告<br><kbd>Alt</kbd>＋<kbd>1</kbd>～<kbd>7</kbd> 切換工具<br><kbd>Esc</kbd> 返回上一層</div></div>
+<div class="sb-foot"><button class="btn-gen" id="egd-gbtn" onclick="egdGenerate()"><span id="egd-bi">↻</span><span id="egd-bt">重新產生報告</span></button><button class="btn-clr" onclick="egdClear()">✕ 下一位病人</button></div>
 </aside>
 <main class="main-content">
 <div class="pt-bar unchecked" id="egd-ptbar">
@@ -1104,7 +1064,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
     <div class="sb-foot">
       <button class="btn-gen" id="cfs-gbtn" onclick="cfsGenerate()"><span id="cfs-bi">↻</span><span id="cfs-bt">重新產生報告</span></button>
       <button class="btn-clr" onclick="cfsClear()">✕ 下一位病人</button>
-      <div class="sb-keys"><kbd>Ctrl</kbd>＋<kbd>Enter</kbd> 複製報告<br><kbd>Alt</kbd>＋<kbd>1</kbd>～<kbd>7</kbd> 切換工具<br><kbd>Esc</kbd> 返回上一層</div>
     </div>
   </aside>
   <main class="main-content">
@@ -1232,7 +1191,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
     </nav>
     <div class="sb-foot">
       <button class="btn-clr" onclick="certClear()">✕ 下一位病人</button>
-      <div class="sb-keys"><kbd>Ctrl</kbd>＋<kbd>Enter</kbd> 複製診斷<br><kbd>Ctrl</kbd>＋<kbd>Shift</kbd>＋<kbd>Enter</kbd> 複製醫囑<br><kbd>Alt</kbd>＋<kbd>1</kbd>～<kbd>7</kbd> 切換工具<br><kbd>Esc</kbd> 返回上一層</div>
     </div>
   </aside>
   <main class="main-content">
@@ -1355,7 +1313,6 @@ kbd{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;bac
     <div class="sb-foot">
       <button class="btn-gen" onclick="opdGenNote()"><span id="opd-gen-icon">↻</span> <span id="opd-gen-txt">重新產生病歷</span></button>
       <button class="btn-clr" onclick="opdClear()">✕ 下一位病人</button>
-      <div class="sb-keys"><kbd>Ctrl</kbd>＋<kbd>Enter</kbd> 複製報告<br><kbd>Alt</kbd>＋<kbd>1</kbd>～<kbd>7</kbd> 切換工具<br><kbd>Esc</kbd> 返回上一層</div>
     </div>
   </aside>
   <main class="main-content">

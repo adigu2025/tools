@@ -591,7 +591,7 @@ function probe() {
   // ── 併入工作台後才有的情境 ──
   const D = document.real;
   const view = () => main.dataset.view;
-  const press = (key, o, at) => { const e = new KeyboardEvent('keydown', Object.assign({ key, code: /^\d$/.test(key) ? 'Digit' + key : '', bubbles: true, composed: true, cancelable: true }, o)); (at || RB).dispatchEvent(e); return e; };
+  const press = (key, o, at) => { const e = new KeyboardEvent('keydown', Object.assign({ key, code: /^\d$/.test(key) ? 'Digit' + key : /^[a-z]$/i.test(key) ? 'Key' + key.toUpperCase() : '', bubbles: true, composed: true, cancelable: true }, o)); (at || RB).dispatchEvent(e); return e; };
   T('常用組合：舊網址存的組合搬過來後全部套得上，報告文字相同', () => {
     const day = s => s.replace(/\d+年\d+月\d+日/g, '某日');
     const o = rdToast; let msg = '';
@@ -607,21 +607,49 @@ function probe() {
     } finally { rdToast = o; }
     not(msg, '沒有套上'); TOOLS.forEach(t => window[t + 'Clear']());
   });
-  T('進出：Alt＋8 進來、再按回原分頁；封面上只有右上角按鈕', () => {
-    setView('calc'); press('8', { altKey: true }, D.body); eq(view(), 'drlin');
+  const US = { abd: 'a', thy: 't', car: 'c' }, LIN = ['egd', 'cfs', 'opd', 'cert'];
+  const pressed = () => D.getElementById('btn-drlin').getAttribute('aria-pressed');
+  T('進出：Alt＋8 進來、再按回原分頁；封面上 Dr. Lin 只有右上角按鈕', () => {
+    setView('calc'); press('8', { altKey: true }, D.body); eq(view(), 'drlin'); has(['cover', ...LIN].join(), currentTool);
     press('8', { altKey: true }); eq(view(), 'calc');
-    openCover(); eq(String(cover.querySelectorAll('[data-to="drlin"]').length), '0', '封面不放 Dr. Lin 入口 '); D.getElementById('btn-drlin').click(); eq(view(), 'drlin'); eq(String(cover.hidden), 'true');
-    eq(D.getElementById('btn-drlin').getAttribute('aria-pressed'), 'true');
+    openCover(); eq(String(cover.querySelectorAll('[data-to="drlin"]').length), '0', '封面目錄不放 Dr. Lin '); D.getElementById('btn-drlin').click(); eq(view(), 'drlin'); eq(String(cover.hidden), 'true');
+    eq(pressed(), 'true');
   });
-  T('Alt＋1 至 7：在 Dr. Lin 裡切換報告，焦點在外面也一樣；在封面上切換分頁', () => {
+  T('封面左下三個超音波按鈕：點了直接開報告，Esc 與首頁鈕都直接回封面', () => {
+    openCover(); const b = [...cover.querySelectorAll('.cv-mast .cv-us-btn')];
+    eq(b.map(x => x.dataset.act).join(), 'd:abd,d:thy,d:car'); b.forEach(x => { if (!x.checkVisibility()) throw new Error('按鈕看不到'); });
+    Object.keys(US).forEach((t, i) => {
+      openCover(); b[i].click(); eq(view(), 'drlin'); eq(currentTool, t); eq(String(cover.hidden), 'true'); eq(pressed(), 'false', '看超音波時 Dr. Lin 按鈕不該亮 ');
+      press('Escape', {}); eq(String(cover.hidden), 'false', t + ' 按 Esc 應該直接回封面 '); eq(D.activeElement.dataset.act, 'd:' + t, '焦點要在剛才的按鈕 ');
+      b[i].click(); RD.querySelector('.nav-home').click(); eq(String(cover.hidden), 'false', t + ' 首頁鈕應該直接回封面 ');
+    });
+  });
+  T('超音波的字母鍵：封面直接按 A、T、C，其他地方按 Alt＋字母；中文輸入法也能用', () => {
+    Object.entries(US).forEach(([t, k]) => {
+      openCover(); press(k, {}, D.body); eq(currentTool, t); eq(String(cover.hidden), 'true');
+      setView('calc'); press(k, { altKey: true }, D.body); eq(view(), 'drlin'); eq(currentTool, t);
+    });
+    openCover(); press('Process', { code: 'KeyC' }, D.body); eq(currentTool, 'car'); eq(String(cover.hidden), 'true');
+    openCover(); press('a', { ctrlKey: true }, D.body); eq(String(cover.hidden), 'false', 'Ctrl＋A 不該開報告 '); setView('drlin');
+  });
+  T('Alt＋1 至 7：在哪裡都是切換分頁，Dr. Lin 與超音波裡也一樣', () => {
+    const tabs = ['quote', 'calc', 'meds', 'edu', 'report', 'icd', 'trauma'];
+    ['egd', 'abd'].forEach(t => tabs.forEach((v, i) => {
+      openRd(t); press(String(i + 1), { altKey: true });
+      if (v === 'report') { if (!['weight', 'checkup', 'report'].includes(view())) throw new Error('Alt＋5 到了 ' + view()); } else eq(view(), v);
+    }));
     setView('drlin');
-    TOOLS.forEach((t, i) => { press(String(i + 1), { altKey: true }); eq(currentTool, t); eq(view(), 'drlin'); });
-    press('1', { altKey: true }, D.body); eq(currentTool, 'abd'); eq(view(), 'drlin');
-    openCover(); press('2', { altKey: true }, D.body); eq(view(), 'calc');
-    press('1', { altKey: true }, D.body); eq(view(), 'quote'); setView('drlin');
+  });
+  T('看過超音波後，Dr. Lin 按鈕仍回到上次的 Dr. Lin 報告；再按一次回超音波', () => {
+    openRd('cfs'); openRd('abd'); D.getElementById('btn-drlin').click(); eq(currentTool, 'cfs'); eq(pressed(), 'true');
+    press('8', { altKey: true }); eq(view(), 'drlin'); eq(currentTool, 'abd');
+  });
+  T('Dr. Lin 首頁按 1 至 4 開報告', () => {
+    LIN.forEach((t, i) => { openRd('cover'); press(String(i + 1), {}); eq(currentTool, t); });
+    openRd('cover'); press('5', {}); eq(currentTool, 'cover');
   });
   T('Esc：離開輸入欄、回報告首頁、再叫出封面', () => {
-    setView('drlin'); start('egd');
+    openRd('egd'); start('egd');
     const box = [...page('egd').querySelectorAll('textarea, input[type="text"]')].find(x => x.checkVisibility()); box.focus();
     if (RD.activeElement !== box) throw new Error('輸入欄沒有取得焦點');
     press('Escape', {}, box);
@@ -630,14 +658,30 @@ function probe() {
     press('Escape', {}); eq(String(cover.hidden), 'false', '應該叫出封面 ');
     press('Escape', {}, D.body); eq(String(cover.hidden), 'false', '目錄是最上層，再按 Esc 不該回到報告 '); setView('drlin');
   });
-  T('報告選單不重複：報告首頁只有目錄，進了報告才有上方分頁列；首頁鈕兩邊都在同一個位置', () => {
-    const nav = () => [...RD.querySelectorAll('.tt, .nav-brand')].filter(x => x.checkVisibility()).length;
+  T('Dr. Lin 只有四項、超音波只有三項；首頁鈕在每一頁都是同一個位置', () => {
+    const tabs = () => [...RD.querySelectorAll('.tt')].filter(x => x.checkVisibility()).map(x => x.dataset.tool).join();
     const home = () => { const r = RD.querySelector('.nav-home').getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.top); };
-    setView('drlin'); showCover(); eq(String(nav()), '0', '報告首頁不該有分頁列 '); const h = home();
-    start('egd'); eq(String(nav()), '8', '報告裡要有七個分頁與回首頁 '); eq(home(), h, '首頁鈕不可移位 ');
+    openRd('cover'); eq(tabs(), '', '報告首頁不該有分頁列 '); const h = home();
+    eq([...page('cover').querySelectorAll('.tc')].map(x => x.getAttribute('onclick').match(/'(\w+)'/)[1]).join(), LIN.join());
+    openRd('egd'); eq(tabs(), LIN.join()); eq(home(), h, '首頁鈕不可移位 ');
+    openRd('abd'); eq(tabs(), 'abd,thy,car'); eq(home(), h, '首頁鈕不可移位 ');
+  });
+  T('快捷鍵說明只有一份：底列按鈕或 ? 開啟，封面與報告側欄不再各放一份', () => {
+    const m = D.getElementById('keys-modal'), b = D.getElementById('btn-keys');
+    eq(String(D.querySelectorAll('.cv-keys').length + RD.querySelectorAll('.cover-keys, .sb-keys').length), '0');
+    openRd('abd'); b.click(); eq(String(m.hidden), 'false'); ['Alt', '分頁', '超音波', '複製'].forEach(x => has(m.textContent, x));
+    const c = m.querySelector('.modal-card'); if (c.scrollWidth > c.clientWidth || c.scrollHeight > c.clientHeight + 1 || c.offsetWidth < 700) throw new Error('說明視窗太窄或要捲動：寬 ' + c.offsetWidth + '、內容 ' + c.scrollWidth + 'x' + c.scrollHeight);
+    press('Escape', {}, D.body); eq(String(m.hidden), 'true'); eq(String(cover.hidden), 'true', '關說明時不該回封面 '); eq(currentTool, 'abd');
+    openRd('egd'); press('?', { shiftKey: true }); eq(String(m.hidden), 'false'); press('?', { shiftKey: true }, D.body); eq(String(m.hidden), 'true');
+    eq(String(press('?', { shiftKey: true }, $('eot-ej')).defaultPrevented), 'false'); eq(String(m.hidden), 'true', '輸入欄裡打 ? 不該開說明 ');
+    openCover(); press('?', { shiftKey: true }, D.body); eq(String(m.hidden), 'false'); press('2', { altKey: true }, D.body); eq(String(m.hidden), 'true'); eq(view(), 'calc'); setView('drlin');
+  });
+  T('配色與工作台同一套：底色、文字、分隔線都取自工作台', () => {
+    const hub = n => getComputedStyle(D.documentElement).getPropertyValue(n).trim(), rd = n => getComputedStyle(RB).getPropertyValue(n).trim();
+    [['--bg', '--bg'], ['--surface', '--surface'], ['--text', '--ink'], ['--border', '--line'], ['--text-muted', '--muted']].forEach(([a, b]) => eq(rd(a).toLowerCase(), hub(b).toLowerCase(), a + ' '));
   });
   T('右上角「首頁」用滑鼠點：第 1 下回報告首頁，第 2 下叫出封面（和 Esc 一致）', () => {
-    setView('drlin'); start('egd'); const b = RD.querySelector('.nav-home');
+    openRd('egd'); start('egd'); const b = RD.querySelector('.nav-home');
     b.click(); eq(currentTool, 'cover'); eq(String(cover.hidden), 'true', '第 1 下不該叫出封面 ');
     b.click(); eq(String(cover.hidden), 'false', '第 2 下應該叫出封面 '); setView('drlin');
   });
@@ -648,7 +692,8 @@ function probe() {
     setView('drlin'); start('egd'); eq(String(press('/', {}, $('eot-ej')).defaultPrevented), 'false');
     press('/', {}); eq(String(D.getElementById('jump-modal').hidden), 'false');
     const names = [...D.querySelectorAll('#jump-modal *')].map(x => x.textContent).join(' ');
-    ['胃鏡', '大腸鏡', '甲狀腺', '頸動脈', '診斷書'].forEach(x => has(names, x)); press('Escape', {}, D.body);
+    ['胃鏡', '大腸鏡', '甲狀腺', '頸動脈', '診斷書'].forEach(x => has(names, x));
+    ['abd', 'thy', 'car'].forEach(t => eq(String(jumpItems.filter(x => x.name === RD.querySelector('.tt[data-tool="' + t + '"]').dataset.name).length), '1', t + ' 在快速前往只列一次 ')); press('Escape', {}, D.body);
     eq(String(D.getElementById('jump-modal').hidden), 'true');
   });
   T('Ctrl＋Enter：只在 Dr. Lin 複製報告', () => {

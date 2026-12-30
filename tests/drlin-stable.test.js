@@ -14,7 +14,7 @@ var TOOLS=['abd','thy','car','egd','cfs','opd','cert'];
 function page(t){return document.getElementById('page-'+t);}
 function vis(e){if(!e.offsetParent&&getComputedStyle(e).position!=='fixed')return false;if(e.closest('.pop-panel'))return false;var r=e.getBoundingClientRect();return r.width>0&&r.height>0;}
 function watch(t){
-  return [].slice.call(document.querySelectorAll('.tt, .nav-brand, .nav-ctl, #page-'+t+' .ftag, #page-'+t+' .ind-tag, #page-'+t+' .cert-phrase, #page-'+t+' .sec-head, #page-'+t+' .report-out, #page-'+t+' .pt-bar')).filter(vis);
+  return [].slice.call(document.querySelectorAll('.tt, .nav-brand, #page-'+t+' .ftag, #page-'+t+' .ind-tag, #page-'+t+' .cert-phrase, #page-'+t+' .sec-head, #page-'+t+' .report-out, #page-'+t+' .pt-bar')).filter(vis);
 }
 function snap(list){return list.map(function(e){var r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height];});}
 function label(e){return (e.textContent||e.className).replace(/\\s+/g,' ').trim().slice(0,30);}
@@ -29,20 +29,24 @@ function moved(list,a,skip){
   return out;
 }
 function closePops(){document.querySelectorAll('.pop-panel:not(.pop-min)').forEach(function(p){if(window.popMin)popMin(p);});}
-var fontsAtStart={};['400 14px "IBM Plex Sans"','500 14px "IBM Plex Sans"','600 14px "IBM Plex Sans"','400 13px "IBM Plex Mono"','500 13px "IBM Plex Mono"'].forEach(function(x){fontsAtStart[x]=document.real.fonts.check(x,'A');});
+var fontsAtStart={};['400 13px "IBM Plex Mono"','500 13px "IBM Plex Mono"'].forEach(function(x){fontsAtStart[x]=document.real.fonts.check(x,'A');});
 function tick(){return new Promise(function(r){setTimeout(r,0);});}
 async function run(){
   var res=[];
   // 頂端分頁：切換工具時分頁本身不可以變寬
-  var tabs=[].slice.call(document.querySelectorAll('.tt'));
-  showTool('abd');await tick();var a=snap(tabs);showTool('egd');await tick();
-  var m=tabs.map(function(e,i){var r=e.getBoundingClientRect();return Math.abs(r.left-a[i][0])+Math.abs(r.width-a[i][2])>1?label(e):null;}).filter(Boolean);
-  if(m.length)res.push('切換工具：頂端分頁移位 '+m.join('、'));
+  for(var pair of [['abd','thy'],['thy','car'],['egd','cfs'],['cfs','cert']]){
+    showTool(pair[0]);await tick();
+    var tabs=[].slice.call(document.querySelectorAll('.tt,.nav-brand,.nav-home,.fs-switch')).filter(function(e){return e.checkVisibility();}),a=snap(tabs);
+    if(tabs.length<4)res.push('分頁列抓不到 '+pair[0]);
+    showTool(pair[1]);await tick();
+    var m=tabs.map(function(e,i){var r=e.getBoundingClientRect();return Math.abs(r.left-a[i][0])+Math.abs(r.width-a[i][2])>1?label(e):null;}).filter(Boolean);
+    if(m.length)res.push('切換工具 '+pair.join('→')+'：頂端分頁移位 '+m.join('、'));
+  }
   // 切換深色模式：版面不可以動
   var all=watch('egd'),b0=snap(all);toggleTheme();await tick();var mt=moved(all,b0,null);toggleTheme();await tick();
   if(mt.length)res.push('切換深色模式：'+mt.length+' 個移位');
   // 報告用的字型要一開就載好；用到才下載的話，點片語後字寬字高會再變一次
-  ['400 14px "IBM Plex Sans"','500 14px "IBM Plex Sans"','600 14px "IBM Plex Sans"','400 13px "IBM Plex Mono"','500 13px "IBM Plex Mono"'].forEach(function(x){if(!fontsAtStart[x])res.push('字型沒有先載好：'+x);});
+  ['400 13px "IBM Plex Mono"','500 13px "IBM Plex Mono"'].forEach(function(x){if(!fontsAtStart[x])res.push('字型沒有先載好：'+x);});
   // 詢問要不要接回草稿的提示列：出現與消失都不可以推動版面
   all=watch('egd');b0=snap(all);var pk=window.draftPeek;window.draftPeek=function(){return {ts:Date.now(),tool:'egd'};};draftOffer();await tick();
   if(!vis(document.getElementById('restore-bar')))res.push('草稿提示列沒有出現');

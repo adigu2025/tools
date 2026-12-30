@@ -1,4 +1,4 @@
-/* Dr. Lin 區：七個報告工具（腹超、甲狀腺、頸動脈、胃鏡、大腸鏡、門診病歷、診斷書）。
+/* Dr. Lin 區：診間報告，分兩組：超音波（腹超、甲狀腺、頸動脈，入口在工作台封面左下）與 Dr. Lin（胃鏡、大腸鏡、門診病歷、診斷書，入口在右上角）。
    由工作台的 mountDrlin() 載入：RD 是 shadow root，RB 是 #r-body（取代原本的 document 與 body）。
    程式刻意維持全域：畫面上的 onclick 與草稿、組合都用名稱找函式與變數。
    新增全域名稱前先確認沒有和其他工具撞名（tests/drlin-logic.test.js 會檢查）。 */
@@ -25,6 +25,9 @@ function clearPatientBar(prefix){
   if(chk && chk.checked){chk.checked=false; ptBarToggle(prefix);}
 }
 var currentTool='cover';
+/* 兩組報告：超音波的上一層是工作台封面，Dr. Lin 的上一層是報告首頁 */
+var US_TOOLS=['abd','thy','car'], LIN_TOOLS=['egd','cfs','opd','cert'], RD_TOOLS=US_TOOLS.concat(LIN_TOOLS,'cover');
+var lastLin='cover';   // Dr. Lin 按鈕與 Alt＋8 回到這一頁
 function showPage(id){
   var cp=RD.getElementById('combo-pop'); if(cp&&!cp.hidden){ cp.hidden=true; RD.querySelectorAll('.btn-combo').forEach(function(b){ b.setAttribute('aria-expanded','false'); }); }
   RD.querySelectorAll('.page').forEach(p=>p.classList.remove('visible','with-banner'));
@@ -32,14 +35,16 @@ function showPage(id){
   RD.querySelectorAll('.tt').forEach(function(t){var on=t.dataset.tool===id;t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});
   var changed=currentTool!==id;
   currentTool=id;
+  if(US_TOOLS.indexOf(id)<0) lastLin=id;
+  syncRd(id);
   RB.scrollTop=0;
   if(typeof fitColumns==='function') fitColumns();   // 同一個畫面就排好，不可以先出現單欄再重排
   if(changed && !navFromHistory){ try{ history.pushState({tool:id},''); }catch(e){} }
 }
 var navFromHistory=false;
 function showCover(){showPage('cover')}
-// 右上角「首頁」：和 Esc 一樣一層一層退，已在報告首頁就叫出工作台封面
-function rdHome(){ if(currentTool==='cover') openCover(); else showCover(); }
+// 左上角名稱與右上角「首頁」：和 Esc 一樣一層一層退，在超音波或報告首頁就叫出工作台封面
+function rdHome(){ if(currentTool==='cover' || US_TOOLS.indexOf(currentTool)>-1) openCover(); else showCover(); }
 function showTool(id){showPage(id)}
 function tSec(id){RD.getElementById(id).classList.toggle('open')}
 
@@ -339,7 +344,7 @@ function setCls(el,lv){if(el){clrCls(el);el.classList.add('sel-'+lv);}}
 /* ── 草稿的版本戳記 ────────────────────────────────────────────
    改了工具頁的元素或狀態變數就換成當天日期：版本一變，舊草稿一律不還原。
    改版日期與說明由工作台左下角負責（tools/revision.js）。 */
-var RD_DRAFT_REV='2026-12-30d';
+var RD_DRAFT_REV='2026-12-30e';
 
 /* ── 草稿自動存檔 ──────────────────────────────────────────────
    只寫進這台電腦的 localStorage，不會上傳。
@@ -1078,13 +1083,13 @@ _doCopy=function(text,onOk,onFail){
 };
 
 /* ── 快捷鍵（由工作台的 hub.js 在 Dr. Lin 分頁時呼叫，用到這次按鍵就回傳 true）──
-   Alt＋1～7：切換七個報告（用 e.code，Mac 的 Option 鍵會改變 e.key）
+   報告首頁按 1～4 開報告（用 e.code，中文輸入法會改變 e.key）
    Ctrl／⌘＋Enter：複製目前工具的報告；診斷書是複製診斷，加按 Shift 複製醫囑 */
 var TOOL_ORDER=['abd','thy','car','egd','cfs','opd','cert'];
 function DRLIN_KEY(e){
-  if(e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-7]$/.test(e.code)){
+  if(currentTool==='cover' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^Digit[1-4]$/.test(e.code) && !typingInField(e)){
     e.preventDefault();
-    showTool(TOOL_ORDER[+e.code.slice(5)-1]);
+    showTool(LIN_TOOLS[+e.code.slice(5)-1]);
     return true;
   }
   if((e.ctrlKey||e.metaKey) && e.key==='Enter' && !e.isComposing && e.keyCode!==229){
@@ -1105,19 +1110,19 @@ function rdActive(){ return main.dataset.view==='drlin' && cover.hidden; }
 
 /* ── Esc 返回上一層 ───────────────────────────────────────────
    第一層：游標在輸入框裡，Esc 先離開輸入框（打字時不會被誤觸跳頁）。
-   第二層：在工具頁，Esc 回首頁。
-   已在首頁就回傳 false，由工作台叫出封面。
+   第二層：在 Dr. Lin 的報告，Esc 回報告首頁。
+   已在首頁或在超音波就回傳 false，由工作台叫出封面。
    換頁也記進瀏覽器歷史，滑鼠側鍵、瀏覽器「上一頁」一樣能返回。 */
 function DRLIN_BACK(){
   var a=RD.activeElement;
   if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){ a.blur(); RB.focus({preventScroll:true}); return true; }
-  if(currentTool!=='cover'){ showCover(); return true; }
+  if(currentTool!=='cover' && US_TOOLS.indexOf(currentTool)<0){ showCover(); return true; }
   return false;
 }
 window.addEventListener('popstate',function(e){
   if(!rdActive()) return;
   var id=e.state && e.state.tool;
-  if(!id || !RD.getElementById('page-'+id)) id='cover';
+  if(!id || !RD.getElementById('page-'+id)){ if(US_TOOLS.indexOf(currentTool)>-1){ openCover(); return; } id='cover'; }
   navFromHistory=true;
   try{ showPage(id); }finally{ navFromHistory=false; }
 });

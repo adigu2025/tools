@@ -11,7 +11,7 @@
 | `calc/` | 臨床計算與自我評估（原 muzi-calc repo）：`view.html`（畫面與樣式）、`app.js`（BMI、TDEE、FIB-4、R Factor、Child-Pugh、MELD-Na、Glasgow-Blatchford、降血脂與 B 肝給付判定）、`assess.js`（自我評估題組的題目、計分與建議）、`ocr-parse.js`（檢驗截圖辨識後的文字解析）；`index.html` 只剩轉址頁（病人版 2026-12-09 拿掉，舊連結轉到工作台的臨床計算，`?tool=` 照樣帶過去），`hub.css` 是工作台外觀；`rules.js` 是降血脂與 B 肝判定頁「給付規定」按鈕的條文摘要、生效日與最後查核日（aria 每週查健保署新公告，有新修訂時改判讀邏輯並同步改這份；最後查核超過 35 天，畫面會提醒、`tests/calc.test.js` 會擋下） | 工作台「臨床計算」分頁（舊網址 tools/calc/ 轉址過去） |
 | `weight/` | 減重報告：`view.html`（畫面與樣式）、`app.js`、`report.js`；`index.html` 只轉址到工作台 | |
 | `checkup/` | 健檢報告：`view.html`（畫面與樣式）、`app.js`（優品 PDF 擷取、判讀規則、加選模組、PREVENT 與 TwCCCC 心血管風險、大腸鏡間隔、公費篩檢資格、貼上英文超音波報告；上傳 TANITA、超音波、胃腸鏡與病理報告會自動判讀並附在報告後面，圖片與掃描檔用 Tesseract.js 在瀏覽器裡辨識英文；追蹤時程可由醫師修改；Esc 回報告種類）、`report.js`（A4 報告、歷年趨勢圖、LINE 摘要圖）。報告樣式、排版函式與判讀標準在共用的 `kit/report-kit.js`，不依賴減重報告 | |
-| `drlin/` | Dr. Lin 區：七個診間報告（腹部超音波、甲狀腺、頸動脈、胃鏡、大腸鏡、門診病歷、診斷書），2026-12-30 由 report repo 併入。`view.html`（畫面、樣式與深色色票）、`app.js`；程式用 `RD`（shadow root）與 `RB`（`#r-body`）找元素，不可用 `document`。常用組合存在 localStorage，以元素在頁面裡的位置辨識，新增或移動頁內的固定元素會讓已存的組合對不上；改前改後都跑 `tests/drlin-*.test.js` | |
+| `drlin/` | 診間報告，2026-12-30 由 report repo 併入，同一個 shadow root 分兩組（host 的 `data-group`）：超音波 `us`（腹部、甲狀腺、頸動脈，入口在封面左下與 Alt＋A／T／C）、Dr. Lin `lin`（胃鏡、大腸鏡、門診病歷、診斷書，入口在右上角與 Alt＋8）。開報告一律呼叫 hub.js 的 `openRd()`。底色、文字、分隔線、主色與字型取自工作台 `index.html` 的變數，這裡只補狀態色。`view.html`（畫面與樣式）、`app.js`；程式用 `RD`（shadow root）與 `RB`（`#r-body`）找元素，不可用 `document`。常用組合存在 localStorage，以元素在頁面裡的位置辨識，新增或移動頁內的固定元素會讓已存的組合對不上；改前改後都跑 `tests/drlin-*.test.js` | |
 | `kit/` | `report-kit.js`：減重與健檢報告共用的 A4 排版、Logo、PDF 函式庫載入、TANITA 擷取、運動處方，以及 BMI、腰圍、血壓（130/80）判讀標準；`keep-words.js`：詞語不跨行；`render-images.js`：衛教單、同意書、院內指引圖片一鍵重新產生（見下方「檢查與圖片」） | |
 | `edu/` | `edu.js`：衛教圖卡與列印表單的資料、合併的側欄清單（ITEMS）、圖卡縮放、單份列印 | |
 | `revision.js` | 各工具的最後改版日期與這次改版的簡短說明（`REVISION_NOTE`），工作台左下角顯示最晚的日期、點一下看說明；報價單的價目版本另見 `quote/app.js` 的 `Q_PRICE_VERSION` | |
@@ -34,6 +34,8 @@
 4. 報價：原 clinic-planner repo 併入（2026-10-31），排在第一個分頁。分頁順序改為報價、臨床計算、衛教圖卡、製作報告、列印表單（Alt+1 至 Alt+5）。報價程式整段包在函式裡，事件掛在 shadow root，Ctrl+K 等快捷鍵只在報價分頁作用；列印由工作台 `QUOTE_PRINT` 只印報價區。說明文件圖片移到工作台 `img/`。
 5. 共用報告元件：減重與健檢報告共用的排版與判讀標準抽成 `kit/report-kit.js`，健檢報告不再依賴減重報告；衛教圖卡與列印表單的程式移出 `index.html`；改版日期集中在 `revision.js`（2026-11-04）。
 6. 拆檔（2026-11-18）：報價價目資料移到 `quote/data.js`、臨床計算自我評估題組移到 `calc/assess.js`、工作台主程式移到 `hub.js`；拆之前先補上報價與檢驗判讀的測試。 2026-11-19 再把臨床計算檢驗截圖的文字解析移到 `calc/ocr-parse.js`。
+
+7. 診間報告（2026-12-30）：超音波移到封面左下、Dr. Lin 留四項；Alt＋數字在每個畫面都是切分頁；快捷鍵說明只有 hub.js 的 `KEYS_ALL`、`KEYS_HERE` 一份，由底列「快捷鍵」按鈕或 ? 開啟，改快捷鍵時一起改。
 
 ## 檢查與圖片
 

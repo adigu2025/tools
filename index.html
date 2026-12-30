@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 標題字型不擋畫面：先用系統字型顯示，下載好再換上，Google 字型連線慢時不會整頁白畫面 -->
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
 /* 深色模式：頂端月亮按鈕切換，記在這台電腦（hub-theme）；沒選過就跟著系統設定。開頁前先套上，不會先閃一下淺色 */
 (function(){
@@ -25,7 +25,7 @@
    ['calc/view.html','fetch'],['weight/view.html','fetch'],['checkup/view.html','fetch'],['calc/hub.css','fetch'],['quote/dark.css','fetch'],['calc/dark.css','fetch'],['weight/dark.css','fetch'],['checkup/dark.css','fetch'],
    ['lab/lab.js','script'],['kit/report-kit.js','script'],['kit/keep-words.js','script'],['weight/app.js','script'],['weight/report.js','script'],
    ['checkup/app.js','script'],['checkup/report.js','script'],['calc/rules.js','script'],['calc/assess.js','script'],['calc/ocr-parse.js','script'],['calc/card-image.js','script'],['calc/app.js','script'],
-   ['drlin/view.html','fetch'],['drlin/app.js','script']].forEach(function(p){
+   ['drlin/view.html','fetch'],['drlin/cfs.js','script'],['drlin/egd.js','script'],['drlin/abd.js','script'],['drlin/us.js','script'],['drlin/thy.js','script'],['drlin/car.js','script'],['drlin/app.js','script']].forEach(function(p){
     var l = document.createElement('link');
     l.rel = 'preload'; l.href = base + p[0]; l.as = p[1];
     if(p[1] === 'fetch') l.crossOrigin = 'anonymous';
@@ -130,9 +130,16 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
 .cv-name{display:flex; align-items:center; gap:clamp(14px,1.2vw,22px); margin-top:6px;}
 .cv-name .logo{width:clamp(44px,3.8vw,64px);}
 .hub-cover h1{font-family:var(--serif); font-size:clamp(40px,3.6vw,60px); font-weight:700; letter-spacing:.12em; line-height:1.15; margin:0; color:var(--ink); white-space:nowrap;}
-.cv-keys{display:grid; grid-template-columns:auto 1fr; gap:10px 16px; align-items:center; font-size:15px; color:var(--muted); margin:auto 0 0;}
-.cv-keys dt{white-space:nowrap;} .cv-keys dd{margin:0;}
-.cv-keys kbd{font:inherit; font-size:12.5px; padding:1px 6px; border-radius:5px; background:var(--surface); border:1px solid var(--line); border-bottom-width:2px; color:var(--ink);}
+/* 封面左下的三個超音波報告：墨綠和 Dr. Lin 同一色，樣式取自右邊目錄（宋體標題＋序號） */
+.cv-us{--dl:#38625A; --dl-soft:#E6F0EC; --dl-text:#2C5049; margin-top:auto; display:flex; flex-direction:column; gap:10px; width:min(100%,320px);}
+:root[data-theme="dark"] .cv-us{--dl:#8DB8AC; --dl-soft:#25362F; --dl-text:#B9D9CF;}
+.cv-us-btn{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:54px; padding:8px 18px; text-align:left;
+  border:1px solid var(--dl); border-radius:12px; background:var(--surface); color:var(--dl-text);
+  font-family:var(--serif); font-size:clamp(18px,1.4vw,22px); font-weight:600; letter-spacing:.06em; white-space:nowrap; transition:background .15s;}
+.cv-us-btn:hover{background:var(--dl-soft);}
+.cv-us-btn:focus-visible{outline:none; background:var(--dl-soft); box-shadow:inset 0 0 0 1.5px var(--dl);}
+.cv-us-btn .k{font-family:var(--sans); font-size:14px; font-weight:500; letter-spacing:0;}
+@media (pointer:coarse){ .cv-us-btn .k{display:none;} }
 .cv-index{display:flex; flex-direction:column; min-width:0;}
 .cv-row{flex:1 1 auto; display:grid; align-items:center; cursor:pointer; text-align:left;
   grid-template-columns:3.2em minmax(9em,13em) minmax(0,1fr) 2em; grid-template-areas:"key title secs arr" "key desc secs arr";
@@ -163,7 +170,8 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
   .hub-brand{display:none;}
 }
 @media (max-width:1100px){
-  .cv-keys{margin-top:8px;}
+  .cv-us{flex-direction:row; flex-wrap:wrap; width:auto; margin-top:4px;}
+  .cv-us-btn{flex:1 1 200px;}
   .cv-row{grid-template-columns:2.6em minmax(0,1fr) 2em; grid-template-areas:"key title arr" "key desc arr" "key secs arr";}
 }
 .hub-chips{display:flex; gap:8px; flex:1; min-width:0; overflow:hidden; justify-content:flex-end;}
@@ -488,6 +496,17 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
 .hub-foot{height:var(--foot-h); display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 22px;
   font-size:13px; color:var(--faint); background:var(--surface-alt); border-top:1px solid var(--line); white-space:nowrap; overflow:hidden;}
 .app-revision{font:inherit; font-size:12.5px; color:var(--muted); opacity:.75; background:none; border:0; padding:4px 0; cursor:pointer;}
+.foot-left{display:flex; align-items:center; gap:12px; flex:none;}
+.keys-btn{font:inherit; font-size:12.5px; line-height:1; color:var(--ink-2); background:var(--surface); border:1px solid var(--line-strong); border-radius:7px; padding:4px 10px; cursor:pointer; white-space:nowrap;}
+.keys-btn:hover{background:var(--sunken);}
+@media (pointer:coarse){ .keys-btn{display:none;} }
+.modal-card.keys-card{width:min(860px,100%); max-height:calc(100dvh - 32px); overflow:auto;}
+.keys-cols{display:grid; grid-template-columns:1fr 1fr; gap:8px 40px;}
+.keys-cols h3{font-size:15px; font-weight:600; margin:6px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line-strong); color:var(--ink);}
+.keys-cols dl{display:grid; grid-template-columns:auto minmax(0,1fr); gap:9px 16px; align-items:baseline; margin:0; font-size:15px; color:var(--ink-2);}
+.keys-cols dt{white-space:nowrap;} .keys-cols dd{margin:0;}
+.keys-cols kbd{font:inherit; font-size:13px; padding:1px 7px; border-radius:5px; background:var(--surface-alt); border:1px solid var(--line-strong); border-bottom-width:2px; color:var(--ink);}
+@media (max-width:760px){ .keys-cols{grid-template-columns:1fr;} }
 .app-revision:hover{opacity:1; text-decoration:underline;}
 .modal-card ul.rev-list{margin:0; padding-left:1.3em; font-size:16px; color:var(--ink-2); line-height:1.7;}
 .toast{position:fixed; left:50%; bottom:50px; transform:translateX(-50%); background:var(--ink); color:var(--bg);
@@ -620,12 +639,11 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   <section class="hub-cover" id="hub-cover" hidden aria-label="工作台目錄">
     <div class="cv-mast">
       <div class="cv-name"><span class="logo" aria-hidden="true"></span><h1>木子澄安診所</h1></div>
-      <dl class="cv-keys">
-        <dt><kbd>1</kbd> 至 <kbd>7</kbd></dt><dd>在目錄上直接開啟</dd>
-        <dt><kbd>Alt</kbd>＋<kbd>1</kbd> 至 <kbd>7</kbd></dt><dd>隨時切換分頁</dd>
-        <dt><kbd>/</kbd></dt><dd>搜尋</dd>
-        <dt><kbd>Esc</kbd></dt><dd>回上一層，最後到這份目錄</dd>
-      </dl>
+      <div class="cv-us" role="group" aria-label="超音波報告">
+        <button type="button" class="cv-us-btn" data-act="d:abd" title="Alt＋A">腹部超音波<span class="k" aria-hidden="true">A</span></button>
+        <button type="button" class="cv-us-btn" data-act="d:thy" title="Alt＋T">甲狀腺超音波<span class="k" aria-hidden="true">T</span></button>
+        <button type="button" class="cv-us-btn" data-act="d:car" title="Alt＋C">頸動脈超音波<span class="k" aria-hidden="true">C</span></button>
+      </div>
     </div>
     <nav class="cv-index" aria-label="分頁目錄">
     <div class="cv-row" role="button" tabindex="0" data-to="quote" title="Alt＋1"><span class="cv-key">1</span><div class="cv-title">報價系統</div><div class="cv-secs"><button type="button" class="cv-sec" data-act="q:endo">內視鏡</button><button type="button" class="cv-sec" data-act="q:health-check">健檢方案</button><button type="button" class="cv-sec" data-act="q:lab">檢驗</button><button type="button" class="cv-sec" data-act="q:exam">檢查與點滴</button></div><span class="cv-arr" aria-hidden="true">→</span></div>
@@ -641,7 +659,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   <section class="pane" id="pane-calc"><div id="calc-host" class="loading"></div></section>
   <section class="pane" id="pane-meds"><div id="meds-host" class="loading"></div></section>
   <section class="pane" id="pane-icd"><div id="icd-host" class="loading"></div></section>
-  <section class="pane" id="pane-drlin"><div id="drlin-host" class="loading"></div></section>
+  <section class="pane" id="pane-drlin"><div id="drlin-host" class="loading" data-group="lin"></div></section>
   <!-- 外傷：另一位醫師維護的工具，只嵌入、不複製程式。第一次打開才載入（hub.js 的 openTrauma） -->
   <section class="pane" id="pane-trauma">
     <iframe id="trauma-frame" title="外傷診斷碼與健保處置工具" data-src="https://drleetalktalk.github.io/tw-trauma-icd10-nhi/" allow="clipboard-write"></iframe>
@@ -727,14 +745,17 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
 </main>
 
 <footer class="hub-foot">
-  <button type="button" class="app-revision" id="app-revision" title="看這次改了什麼"></button>
+  <div class="foot-left">
+    <button type="button" class="app-revision" id="app-revision" title="看這次改了什麼"></button>
+    <button type="button" class="keys-btn" id="btn-keys" aria-haspopup="dialog" title="?">快捷鍵</button>
+  </div>
   <div id="foot-hint"></div>
 </footer>
 
 <div class="modal" id="clear-modal" role="dialog" aria-modal="true" aria-labelledby="cm-title" hidden>
   <div class="modal-card">
     <h2 id="cm-title">清除這位病人的資料？</h2>
-    <p>「報價系統」「臨床計算」「減重報告」「健檢報告」「Dr. Lin」畫面上的輸入與結果會全部清空，報價清單與稱謂也會清掉。</p>
+    <p>「報價系統」「臨床計算」「減重報告」「健檢報告」「超音波」「Dr. Lin」畫面上的輸入與結果會全部清空，報價清單與稱謂也會清掉。</p>
     <p class="warn" id="cm-pages" hidden>健檢報告上傳的報告圖片還沒匯出備份，清除後要重新上傳。</p>
     <p class="sub">Dr. Lin 的常用組合、減重報告與健檢報告已按「儲存紀錄」的病人紀錄、已匯出的備份檔都不受影響。</p>
     <div class="modal-acts">
@@ -749,6 +770,17 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
     <h2 id="rv-title"></h2>
     <ul class="rev-list" id="rv-list"></ul>
     <div class="modal-acts"><button class="tbtn" id="rv-close">關閉</button></div>
+  </div>
+</div>
+
+<div class="modal" id="keys-modal" role="dialog" aria-modal="true" aria-labelledby="keys-title" hidden>
+  <div class="modal-card keys-card">
+    <h2 id="keys-title">快捷鍵</h2>
+    <div class="keys-cols">
+      <section><h3 id="keys-here-h"></h3><dl id="keys-here"></dl></section>
+      <section><h3>每一頁都能用</h3><dl id="keys-all"></dl></section>
+    </div>
+    <div class="modal-acts"><button class="tbtn" id="keys-close">關閉</button></div>
   </div>
 </div>
 
@@ -802,6 +834,7 @@ try{ localStorage.removeItem('hub-view'); localStorage.removeItem('hub-rep'); }c
 const lastRep = recallTab('hub-rep') || startRep();
 main.dataset.rep = ['home','weight','checkup'].includes(lastRep) ? lastRep : 'home';
 const lastView = recallTab('hub-view');
+if(lastView === 'drlin') rdWant = recallTab('hub-rd');   // 重新整理後留在同一份報告
 setView(['quote','calc','weight','edu','meds','icd','trauma','drlin'].includes(lastView) ? lastView : 'quote');
 if(!lastView) openCover();
 // 「全部清除」會重新載入整頁，載入後再顯示完成訊息
