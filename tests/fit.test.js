@@ -38,7 +38,7 @@ const {JOBS, findBrowser, startServer, openBrowser, parseFit} = require('../kit/
       else console.log(`✓ ${name}：${before.length} 頁逐頁故意超出都會報錯` + (tight.length ? '' : `；原樣都在 ${job.min} 以上`));
     }
   } finally {
-    B.close();
+    await B.close();
     srv.close();
   }
   console.log(bad ? `fitReport 測試：${bad} 項不合格` : 'fitReport 測試：全部通過');

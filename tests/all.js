@@ -25,6 +25,7 @@ const GATES = [
   ['Dr. Lin 報告文字（和併入前逐字相同）', 'tests/drlin-baseline.test.js'],
   ['fitReport 故意超出要報錯', 'tests/fit.test.js'],
   ['深色樣式（dark.css 是否過期）', 'kit/build-dark.js', '--check'],
+  ['Chrome 暫存清除乾淨', 'tests/chrome-tmp.test.js'],
   ['push 前檢查的 hook', 'tests/pre-push.test.js'],
 ];
 

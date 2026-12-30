@@ -16,8 +16,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
-const {spawn} = require('child_process');
+const {startChrome} = require('./chrome-tmp.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const JOBS = {
@@ -72,10 +71,8 @@ function startServer(state){
 
 /* 極簡的 DevTools 通訊協定用戶端 */
 async function openBrowser(exe){
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'render-'));
   const port = 9300 + Math.floor(Math.random() * 500);
-  const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--no-first-run',
-    '--no-default-browser-check', '--hide-scrollbars', '--window-size=1400,1000', 'about:blank'], {stdio: 'ignore'});
+  const {clean} = startChrome(exe, ['--remote-debugging-port=' + port, '--hide-scrollbars', '--window-size=1400,1000', 'about:blank'], {stdio: 'ignore'});
   let ws;
   for(let i = 0; i < 50 && !ws; i++){
     await new Promise(r=> setTimeout(r, 200));
@@ -85,7 +82,7 @@ async function openBrowser(exe){
       if(pg) ws = pg.webSocketDebuggerUrl;
     }catch(e){}
   }
-  if(!ws){ proc.kill(); fail('瀏覽器沒有回應（' + exe + '）'); }
+  if(!ws){ await clean(); fail('瀏覽器沒有回應（' + exe + '）'); }
   const sock = new WebSocket(ws);
   await new Promise((r, j)=>{ sock.onopen = r; sock.onerror = j; });
   let id = 0;
@@ -104,7 +101,7 @@ async function openBrowser(exe){
   };
   await send('Page.enable');
   await send('Runtime.enable');
-  return {send, once, evaluate, close(){ try{ sock.close(); }catch(e){} proc.kill(); try{ fs.rmSync(dir, {recursive: true, force: true}); }catch(e){} }};
+  return {send, once, evaluate, async close(){ try{ sock.close(); }catch(e){} await clean(); }};
 }
 
 /* fitReport() 的結果統一成 [[名稱, 最小剩餘空間], ...]：A5 是「名稱：左，右」字串，同意書是 [名稱, 數字] 陣列 */
@@ -187,7 +184,7 @@ async function main(){
   } catch(e){
     bad = '頁面執行失敗：' + e.message;
   } finally {
-    B.close();
+    await B.close();
     srv.close();
   }
   if(bad) fail(bad);

@@ -4,9 +4,8 @@
    所以執行時把 document 換成 DOC：找元素到 RD 找，其餘照舊。這樣情境與比對的寫法和搬移前完全相同。 */
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
 const http = require('http');
-const { spawn } = require('child_process');
+const { startChrome } = require('../kit/chrome-tmp.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const CHROME = [
@@ -54,17 +53,16 @@ function serve(html) {
 
 // 程式結束且收到網頁結尾就收工，不等 close（原因見 stable.test.js 的 runDump）
 function dump(url, w, h) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-drlin-'));
   return new Promise((ok, bad) => {
     let out = '', exited = false, over = false;
-    const ch = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--user-data-dir=' + path.join(tmp, 'prof'),
+    const { proc: ch, clean } = startChrome(CHROME, ['--disable-gpu',
       '--virtual-time-budget=120000', `--window-size=${w},${h}`, '--host-resolver-rules=MAP mcp.fda.gov.tw ~NOTFOUND', '--dump-dom', url]);
     const timer = setTimeout(() => ch.kill(), 170000);
-    const done = () => { if (over) return; over = true; clearTimeout(timer); ch.stdout.destroy(); ch.stderr.destroy(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} ok(out); };
+    const done = () => { if (over) return; over = true; clearTimeout(timer); ch.stdout.destroy(); ch.stderr.destroy(); clean().then(() => ok(out)); };
     const check = () => { if (exited && /<\/html>\s*$/.test(out)) done(); };
     ch.stdout.setEncoding('utf8').on('data', d => { out += d; check(); });
     ch.stderr.resume();
-    ch.on('error', bad);
+    ch.on('error', e => { over = true; clearTimeout(timer); clean().then(() => bad(e)); });
     ch.on('exit', () => { exited = true; check(); setTimeout(done, 3000); });
     ch.on('close', done);
   });

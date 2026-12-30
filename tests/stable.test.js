@@ -21,9 +21,9 @@
    也檢查瀏覽器結束後會不會空等它另外開的程式、有沒有連到食藥署、畫面大小對不對。 */
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
 const http = require('http');
 const { spawn } = require('child_process');
+const { startChrome } = require('../kit/chrome-tmp.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const CHROME = [
@@ -408,13 +408,12 @@ function serve() {
   return new Promise(ok => server.listen(0, '127.0.0.1', () => ok(server)));
 }
 
-// 執行 cmd，收下它印在標準輸出的網頁；超過 limit 毫秒就停掉。
+// 收下 ch（已經啟動的程式）印在標準輸出的網頁；超過 limit 毫秒就停掉。
 // 程式結束、網頁也收到結尾就收工，不等 close：Mac 的 Chrome 會另外啟動 Google 更新程式，
 // 它握著同一條輸出約 5 分鐘，close 要等它放開才會來（2026-12-23 量到 24 秒跑完卻等了 6 分鐘）。
-function runDump(cmd, args, limit) {
+function runDump(ch, limit) {
   return new Promise((ok, bad) => {
     let out = '', exited = false;
-    const ch = spawn(cmd, args);
     const timer = setTimeout(() => ch.kill(), limit);
     const done = () => { clearTimeout(timer); ch.stdout.destroy(); ch.stderr.destroy(); ok(out); };
     const check = () => { if (exited && /<\/html>\s*$/.test(out)) done(); };
@@ -432,11 +431,9 @@ let pad = { w: 0, h: 0 };
 // 用全新的無頭瀏覽器開 url，收下跑完之後的網頁。
 // 不連食藥署：它拒絕無頭瀏覽器，一次要很多張外觀照時還會卡住，整支測試超過 3 分鐘跑不完（2026-12-27）
 async function dump(url, w, h, limit) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tools-stable-'));
-  const out = await runDump(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--user-data-dir=' + path.join(tmp, 'prof'),
-    '--virtual-time-budget=120000', `--window-size=${w + pad.w},${h + pad.h}`, '--host-resolver-rules=MAP mcp.fda.gov.tw ~NOTFOUND', '--dump-dom', url], limit);
-  try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
-  return out;
+  const { proc, clean } = startChrome(CHROME, ['--disable-gpu',
+    '--virtual-time-budget=120000', `--window-size=${w + pad.w},${h + pad.h}`, '--host-resolver-rules=MAP mcp.fda.gov.tw ~NOTFOUND', '--dump-dom', url]);
+  try { return await runDump(proc, limit); } finally { await clean(); }
 }
 
 async function probe(port, w, h) {
@@ -452,7 +449,7 @@ async function pipeTest() {
   const code = `require('child_process').spawn(process.execPath, ['-e', 'setTimeout(()=>{},8000)'], { detached: true, windowsHide: true, stdio: ['ignore', 'inherit', 'inherit'] }).unref();
     process.stdout.write('x'.repeat(${LEN}) + '</html>');`;
   const t = Date.now();
-  const out = await runDump(process.execPath, ['-e', code], 60000);
+  const out = await runDump(spawn(process.execPath, ['-e', code]), 60000);
   const sec = (Date.now() - t) / 1000;
   if (out.length !== LEN + 7) return `輸出不完整：收到 ${out.length} 個字，應該是 ${LEN + 7}`;
   if (sec > 5) return `主程式結束後還空等，共 ${sec.toFixed(1)} 秒`;
