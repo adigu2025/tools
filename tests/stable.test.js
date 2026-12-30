@@ -103,7 +103,7 @@ async function run(){
     bres.style.display=bd;bval.textContent=bv;updateChips();
   }
   // 1. 頂端分頁。兩個摘要標籤都放最長的內容，頂端列最擠時分頁也不可以被壓縮或截字（2026-11-24 在 1440 寬截到「製作報告 Alt+4」）
-  var VIEWS=['quote','calc','edu','weight','icd','trauma','drlin'],cw=document.getElementById('chip-weight'),fill=window.updateChips;
+  var VIEWS=['quote','calc','edu','weight','icd','trauma','drlin','path'],cw=document.getElementById('chip-weight'),fill=window.updateChips;
   window.updateChips=function(){};
   [cc,cw].forEach(function(c){c.hidden=false;c.innerHTML='<span class="k">臨床計算</span>BMI <b>28.4</b>　輕度肥胖　王○○明　BMI <b>31.2</b><span class="save">未儲存</span>';});
   setView('quote');await tick(400);
@@ -162,7 +162,7 @@ async function run(){
   }
   if(z0===null)res.push('臨床計算沒有找到任何項目');
   // 4. 切換深色模式：每個分頁的頁首與工具畫面都不可以動（深色只換顏色）
-  var ROOTS={drlin:function(){return RD;},quote:function(){return QD;},calc:function(){return CD;},edu:function(){return document.getElementById('pane-edu');},weight:function(){return document.getElementById('pane-weight');},icd:function(){return ID;},trauma:function(){return document.getElementById('pane-trauma');}};
+  var ROOTS={drlin:function(){return RD;},path:function(){return PATH_ROOT;},quote:function(){return QD;},calc:function(){return CD;},edu:function(){return document.getElementById('pane-edu');},weight:function(){return document.getElementById('pane-weight');},icd:function(){return ID;},trauma:function(){return document.getElementById('pane-trauma');}};
   for(var vi=0;vi<VIEWS.length;vi++){
     setView(VIEWS[vi]);await tick(400);
     var rt=ROOTS[VIEWS[vi]]();

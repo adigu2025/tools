@@ -24,6 +24,7 @@ const GATES = [
   ['工作台畫面穩定（切換不跳動）', 'tests/stable.test.js'],
   ['Dr. Lin 報告邏輯（含快捷鍵、舊組合、撞名）', 'tests/drlin-logic.test.js'],
   ['Dr. Lin 報告文字（和併入前逐字相同）', 'tests/drlin-baseline.test.js'],
+  ['病理委託單（必填、快選、分級說明、套印）', 'tests/path.test.js'],
   ['fitReport 故意超出要報錯', 'tests/fit.test.js'],
   ['深色樣式（dark.css 是否過期）', 'kit/build-dark.js', '--check'],
   ['Chrome 暫存清除乾淨', 'tests/chrome-tmp.test.js'],

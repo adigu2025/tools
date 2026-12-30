@@ -25,7 +25,8 @@
    ['calc/view.html','fetch'],['weight/view.html','fetch'],['checkup/view.html','fetch'],['calc/hub.css','fetch'],['quote/dark.css','fetch'],['calc/dark.css','fetch'],['weight/dark.css','fetch'],['checkup/dark.css','fetch'],
    ['lab/lab.js','script'],['kit/report-kit.js','script'],['kit/keep-words.js','script'],['weight/app.js','script'],['weight/report.js','script'],
    ['checkup/app.js','script'],['checkup/report.js','script'],['calc/rules.js','script'],['calc/assess.js','script'],['calc/ocr-parse.js','script'],['calc/card-image.js','script'],['calc/app.js','script'],
-   ['drlin/view.html','fetch'],['drlin/cfs.js','script'],['drlin/egd.js','script'],['drlin/abd.js','script'],['drlin/us.js','script'],['drlin/thy.js','script'],['drlin/car.js','script'],['drlin/app.js','script']].forEach(function(p){
+   ['drlin/view.html','fetch'],['drlin/cfs.js','script'],['drlin/egd.js','script'],['drlin/abd.js','script'],['drlin/us.js','script'],['drlin/thy.js','script'],['drlin/car.js','script'],['drlin/app.js','script'],
+   ['path/view.html','fetch'],['path/picks.js','script'],['path/levels.js','script'],['path/app.js','script']].forEach(function(p){
     var l = document.createElement('link');
     l.rel = 'preload'; l.href = base + p[0]; l.as = p[1];
     if(p[1] === 'fetch') l.crossOrigin = 'anonymous';
@@ -59,6 +60,7 @@ body[data-view="meds"]{--acc:#6E5F80; --acc-fg:#fff; --acc-2:#A897BC; --acc-soft
 body[data-view="icd"]{--acc:#3E7A80; --acc-fg:#fff; --acc-2:#8DB9BD; --acc-soft:#E2EEEF; --acc-text:#28565B;}    /* ICD-10：藍綠 */
 body[data-view="trauma"]{--acc:#9C6240; --acc-fg:#fff; --acc-2:#D3A98C; --acc-soft:#F4E7DD; --acc-text:#74431F;}    /* 外傷：陶土 */
 body[data-view="drlin"]{--acc:#38625A; --acc-fg:#fff; --acc-2:#8DB8AC; --acc-soft:#E6F0EC; --acc-text:#2C5049;}    /* Dr. Lin：墨綠 */
+body[data-view="path"]{--acc:#38625A; --acc-fg:#fff; --acc-2:#8DB8AC; --acc-soft:#E6F0EC; --acc-text:#2C5049;}    /* 病理委託單：和 Dr. Lin 同一色 */
 /* ── 深色模式：只換色票，版面不動。學院色在深底上改用較亮的同色調；紙本衛教、表單、QR code 維持白底 ── */
 :root[data-theme="dark"]{
   color-scheme:dark;
@@ -75,6 +77,7 @@ body[data-view="drlin"]{--acc:#38625A; --acc-fg:#fff; --acc-2:#8DB8AC; --acc-sof
 :root[data-theme="dark"] body[data-view="meds"]{--acc:#A897BC; --acc-fg:#19161D; --acc-2:#A897BC; --acc-soft:#322B3A; --acc-text:#D2C6E0;}
 :root[data-theme="dark"] body[data-view="icd"]{--acc:#7FB6BB; --acc-fg:#12191A; --acc-2:#7FB6BB; --acc-soft:#22363A; --acc-text:#B5D9DC;}
 :root[data-theme="dark"] body[data-view="trauma"]{--acc:#D6A282; --acc-fg:#1C1410; --acc-2:#D6A282; --acc-soft:#3B2B21; --acc-text:#EBC8AF;}
+:root[data-theme="dark"] body[data-view="path"],
 :root[data-theme="dark"] body[data-view="drlin"]{--acc:#8DB8AC; --acc-fg:#14201C; --acc-2:#8DB8AC; --acc-soft:#25362F; --acc-text:#B9D9CF;}
 *{box-sizing:border-box;}
 html,body{margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:var(--sans);
@@ -130,7 +133,7 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
 .cv-name{display:flex; align-items:center; gap:clamp(14px,1.2vw,22px); margin-top:6px;}
 .cv-name .logo{width:clamp(44px,3.8vw,64px);}
 .hub-cover h1{font-family:var(--serif); font-size:clamp(40px,3.6vw,60px); font-weight:700; letter-spacing:.12em; line-height:1.15; margin:0; color:var(--ink); white-space:nowrap;}
-/* 封面左下的三個超音波報告：墨綠和 Dr. Lin 同一色，樣式取自右邊目錄（宋體標題＋序號） */
+/* 封面左下的三個超音波報告與病理委託單：墨綠和 Dr. Lin 同一色，樣式取自右邊目錄（宋體標題＋序號） */
 .cv-us{--dl:#38625A; --dl-soft:#E6F0EC; --dl-text:#2C5049; margin-top:auto; display:flex; flex-direction:column; gap:10px; width:min(100%,320px);}
 :root[data-theme="dark"] .cv-us{--dl:#8DB8AC; --dl-soft:#25362F; --dl-text:#B9D9CF;}
 .cv-us-btn{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:54px; padding:8px 18px; text-align:left;
@@ -171,7 +174,7 @@ body:has(#hub-cover:not([hidden])) .hub-tab[aria-selected="true"]:hover{color:va
 }
 @media (max-width:1100px){
   .cv-us{flex-direction:row; flex-wrap:wrap; width:auto; margin-top:4px;}
-  .cv-us-btn{flex:1 1 200px;}
+  .cv-us-btn{flex:1 1 max(200px, 40%);}
   .cv-row{grid-template-columns:2.6em minmax(0,1fr) 2em; grid-template-areas:"key title arr" "key desc arr" "key secs arr";}
 }
 .hub-chips{display:flex; gap:8px; flex:1; min-width:0; overflow:hidden; justify-content:flex-end;}
@@ -250,6 +253,9 @@ body.q-max .hub-main{height:100dvh;}
 /* ICD-10：icd/view.html 裝進 #icd-host 的 shadow root，捲動在裡面處理 */
 #icd-host{display:block; height:100%; background:var(--bg);}
 #icd-host.loading{opacity:0;}
+/* 病理委託單：path/view.html 裝進 #path-host 的 shadow root，捲動在裡面處理 */
+#path-host{display:block; height:100%; background:var(--bg);}
+#path-host.loading{opacity:0;}
 /* Dr. Lin：drlin/view.html 裝進 #drlin-host 的 shadow root，捲動在裡面處理。--view-h 是這一區的高度，裡面的版面用它取代 100vh */
 #drlin-host{display:block; height:100%; background:var(--bg); --view-h:calc(100dvh - var(--bar-h) - var(--foot-h));}
 #drlin-host.loading{opacity:0;}
@@ -317,6 +323,7 @@ body.q-max .hub-main{height:100dvh;}
 .hub-main[data-view="weight"] #pane-weight,
 .hub-main[data-view="meds"]   #pane-meds,
 .hub-main[data-view="icd"]    #pane-icd,
+.hub-main[data-view="path"]   #pane-path,
 .hub-main[data-view="trauma"] #pane-trauma,
 .hub-main[data-view="drlin"]  #pane-drlin,
 .hub-main[data-view="edu"]    #pane-edu{visibility:visible; opacity:1; pointer-events:auto;}
@@ -644,10 +651,11 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   <section class="hub-cover" id="hub-cover" hidden aria-label="工作台目錄">
     <div class="cv-mast">
       <div class="cv-name"><span class="logo" aria-hidden="true"></span><h1>木子澄安診所</h1></div>
-      <div class="cv-us" role="group" aria-label="超音波報告">
+      <div class="cv-us" role="group" aria-label="超音波報告與病理委託單">
         <button type="button" class="cv-us-btn" data-act="d:abd" title="Alt＋A">腹部超音波<span class="k" aria-hidden="true">A</span></button>
         <button type="button" class="cv-us-btn" data-act="d:thy" title="Alt＋T">甲狀腺超音波<span class="k" aria-hidden="true">T</span></button>
         <button type="button" class="cv-us-btn" data-act="d:car" title="Alt＋C">頸動脈超音波<span class="k" aria-hidden="true">C</span></button>
+        <button type="button" class="cv-us-btn" data-act="p:form" title="Alt＋P">病理委託單<span class="k" aria-hidden="true">P</span></button>
       </div>
     </div>
     <nav class="cv-index" aria-label="分頁目錄">
@@ -664,6 +672,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
   <section class="pane" id="pane-calc"><div id="calc-host" class="loading"></div></section>
   <section class="pane" id="pane-meds"><div id="meds-host" class="loading"></div></section>
   <section class="pane" id="pane-icd"><div id="icd-host" class="loading"></div></section>
+  <section class="pane" id="pane-path"><div id="path-host" class="loading"></div></section>
   <section class="pane" id="pane-drlin"><div id="drlin-host" class="loading" data-group="lin"></div></section>
   <!-- 外傷：另一位醫師維護的工具，只嵌入、不複製程式。第一次打開才載入（hub.js 的 openTrauma） -->
   <section class="pane" id="pane-trauma">
@@ -760,7 +769,7 @@ body.edu-max #pane-edu .form-view img{box-shadow:0 2px 6px rgba(31,30,29,.08), 0
 <div class="modal" id="clear-modal" role="dialog" aria-modal="true" aria-labelledby="cm-title" hidden>
   <div class="modal-card">
     <h2 id="cm-title">清除這位病人的資料？</h2>
-    <p>「報價系統」「臨床計算」「減重報告」「健檢報告」「超音波」「Dr. Lin」畫面上的輸入與結果會全部清空，報價清單與稱謂也會清掉。</p>
+    <p>「報價系統」「臨床計算」「減重報告」「健檢報告」「超音波」「Dr. Lin」「病理委託單」畫面上的輸入與結果會全部清空，報價清單與稱謂也會清掉。</p>
     <p class="warn" id="cm-pages" hidden>健檢報告上傳的報告圖片還沒匯出備份，清除後要重新上傳。</p>
     <p class="sub">Dr. Lin 的常用組合、減重報告與健檢報告已按「儲存紀錄」的病人紀錄、已匯出的備份檔都不受影響。</p>
     <div class="modal-acts">
@@ -833,6 +842,7 @@ mountCheckup();
 mountMeds();
 mountIcd();
 mountDrlin();
+mountPath();
 renderRail();
 // 舊版把分頁記在 localStorage（每次開都回到上次的分頁），現在改記在這個分頁，舊的刪掉
 try{ localStorage.removeItem('hub-view'); localStorage.removeItem('hub-rep'); }catch(err){}
@@ -840,7 +850,7 @@ const lastRep = recallTab('hub-rep') || startRep();
 main.dataset.rep = ['home','weight','checkup'].includes(lastRep) ? lastRep : 'home';
 const lastView = recallTab('hub-view');
 if(lastView === 'drlin') rdWant = recallTab('hub-rd');   // 重新整理後留在同一份報告
-setView(['quote','calc','weight','edu','meds','icd','trauma','drlin'].includes(lastView) ? lastView : 'quote');
+setView(['quote','calc','weight','edu','meds','icd','trauma','drlin','path'].includes(lastView) ? lastView : 'quote');
 if(!lastView) openCover();
 // 「全部清除」會重新載入整頁，載入後再顯示完成訊息
 try{ if(sessionStorage.getItem('hub-cleared')){ sessionStorage.removeItem('hub-cleared'); toast('已全部清除，可以開始下一位。'); } }catch(err){}

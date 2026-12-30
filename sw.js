@@ -9,7 +9,7 @@
    工作台開啟後會把所有衛教與表單圖片、完整 ICD-10 代碼（icd/full.bin）預先存下，斷網時也能顯示與列印。
    網路很慢（伺服器 3 秒內沒回應，圖片 6 秒）時先用快取開啟，背景照樣把新版存下，下次開啟就是新版；
    以前會一直等到連線逾時，網路卡住時整個工作台白畫面。 */
-const CACHE = 'tools-v191';
+const CACHE = 'tools-v192';
 const CORE = [
   './', 'index.html',
   'mount.js', 'revision.js',
@@ -20,6 +20,7 @@ const CORE = [
   'meds/view.html', 'meds/fields.js', 'meds/data.js', 'meds/fda.js', 'meds/clinical.js', 'meds/clin-sheet.js', 'meds/app.js', 'meds/dark.css',
   'icd/view.html', 'icd/fields.js', 'icd/data.js', 'icd/organs.js', 'icd/organs.png', 'icd/app.js', 'icd/dark.css',
   'drlin/view.html', 'drlin/cfs.js', 'drlin/egd.js', 'drlin/abd.js', 'drlin/us.js', 'drlin/thy.js', 'drlin/car.js', 'drlin/app.js',
+  'path/view.html', 'path/picks.js', 'path/levels.js', 'path/app.js', 'path/form.png',
   'lab/lab.js', 'kit/report-kit.js', 'kit/keep-words.js', 'kit/touch.js',
   'edu/edu.js', 'forms/forms.js', 'forms/view.js'
 ];

@@ -21,7 +21,7 @@ const CLEAR_KEYS = {
 const main = document.getElementById('hub-main');
 /* 深色模式：主題記在 <html data-theme>（index.html 開頭已依 hub-theme 或系統設定套上）。
    四個工具在 shadow root 裡，外面的選擇器進不去，所以同時把 data-theme 放在各工具的外框，工具樣式用 :host([data-theme="dark"]) 換色票 */
-const THEME_HOSTS = ['quote-host', 'calc-host', 'weight-host', 'checkup-host', 'meds-host', 'icd-host', 'drlin-host'];
+const THEME_HOSTS = ['quote-host', 'calc-host', 'weight-host', 'checkup-host', 'meds-host', 'icd-host', 'drlin-host', 'path-host'];
 function applyTheme(t){
   document.documentElement.dataset.theme = t;
   THEME_HOSTS.forEach(id=>{ const el = document.getElementById(id); if(el) el.dataset.theme = t; });
@@ -168,6 +168,18 @@ async function mountIcd(){
   host.classList.remove('loading');
   if(main.dataset.view === 'icd' && window.ICD_FOCUS && cover.hidden) ICD_FOCUS();
 }
+/* 病理委託單（path/）：填好後套印在檢驗所印好的 A4 單子上，入口在封面左下。深色色票寫在 view.html 裡 */
+async function mountPath(){
+  const host = document.getElementById('path-host');
+  try{
+    await mountView(host, BASE + 'path/view.html', {
+      onRoot: root=>{ window.PATH_ROOT = root; },
+      scripts: [BASE + 'path/picks.js', BASE + 'path/levels.js', BASE + 'path/app.js']
+    });
+  }catch(err){ mountFailed(host, '病理委託單', err); return; }
+  host.classList.remove('loading');
+  if(pathOpen()) PATH_FOCUS();
+}
 /* Dr. Lin 區（drlin/）：超音波三項（入口在封面左下）與 Dr. Lin 四項（入口在右上角）共用一個 shadow root、報告引擎、草稿與常用組合。RD、RB 是它的全域變數；深色色票寫在 view.html 裡 */
 let RD = null, RB = null;
 // 報告用的字型一開工作台就載好；等用到才下載，點片語後字寬字高會再變一次，畫面就跳了
@@ -240,6 +252,7 @@ function imgSrcAttr(view, src){ return (main.dataset.view === view ? 'src' : 'da
 let beforeDrlin = 'quote';   // 進 Dr. Lin 之前的分頁，再按一次 Alt＋8 回到這裡
 function setView(v){
   cover.hidden = true; keysModal.hidden = true;
+  if(v !== 'path' && window.PATH_LEAVE) PATH_LEAVE();
   if(v === 'drlin' && main.dataset.view !== 'drlin') beforeDrlin = main.dataset.view;
   // 最大化只用在衛教與表單，切到其他分頁時先結束，否則上方分頁列會一直隱藏
   if(document.body.classList.contains('edu-max') && v !== 'edu') toggleMax();
@@ -268,6 +281,8 @@ function setView(v){
   if(v === 'icd' && window.ICD_FOCUS) ICD_FOCUS();
   if(v === 'trauma') openTrauma();
   if(v === 'drlin' && RB) RB.focus({preventScroll:true});
+  // 病理委託單還沒填姓名時，一打開就能打姓名
+  if(v === 'path' && window.PATH_FOCUS) PATH_FOCUS();
 }
 /* 外傷：嵌入另一位醫師的網頁。第一次打開才載入，載入後切走再回來不重載，勾好的傷口才會留著。
    別人的網域讀不到載入結果（連不上時 iframe 只會留白），所以另外送一個請求確認連不連得上。 */
@@ -296,6 +311,7 @@ const FOOT_HINT = {
 const KEYS_ALL = [
   ['[Alt]＋[1] 至 [7]', '切換上方分頁'],
   ['[Alt]＋[A]　[T]　[C]', '腹部、甲狀腺、頸動脈超音波'],
+  ['[Alt]＋[P]', '病理委託單'],
   ['[Alt]＋[8]', '開啟 Dr. Lin，再按一次回原畫面'],
   ['[/]', '搜尋或快速前往'],
   ['[Esc]', '回上一層，最後到主畫面'],
@@ -303,7 +319,7 @@ const KEYS_ALL = [
 ];
 const KEYS_RD = [['[Ctrl]＋[Enter]', '複製報告'], ['[Ctrl]＋[P]', '列印報告'], ['[Tab]　[Enter]', '用鍵盤選片語']];
 const KEYS_HERE = {
-  cover:  ['主畫面', [['[1] 至 [7]', '開啟分頁'], ['[A]　[T]　[C]', '腹部、甲狀腺、頸動脈超音波'], ['[↑]　[↓]', '選擇'], ['[Enter]', '開啟']]],
+  cover:  ['主畫面', [['[1] 至 [7]', '開啟分頁'], ['[A]　[T]　[C]', '腹部、甲狀腺、頸動脈超音波'], ['[P]', '病理委託單'], ['[↑]　[↓]', '選擇'], ['[Enter]', '開啟']]],
   quote:  ['報價系統', [['[/] 或 [Ctrl]＋[K]', '搜尋'], ['[↑]　[↓]　[Enter]', '選擇搜尋結果'], ['右鍵', '切換自費／免自費']]],
   calc:   ['臨床計算', [['[/]', '快速前往'], ['[←]　[→]', '切換計算項目（游標在項目列時）']]],
   meds:   ['用藥查詢', [['[/]', '搜尋'], ['[↑]　[↓]', '選擇'], ['[Enter]', '複製院內藥碼'], ['點藥碼或健保碼', '複製']]],
@@ -312,6 +328,7 @@ const KEYS_HERE = {
   weight: ['減重報告', [['[↑]　[↓]', '捲動'], ['[Esc]', '回報告種類']]],
   checkup: ['健檢報告', [['[Esc]', '回報告種類']]],
   icd:    ['ICD-10', [['[/]', '搜尋'], ['[↑]　[↓]', '選擇'], ['點一下', '複製代碼']]],
+  path:   ['病理委託單', [['[Enter]', '跳到下一個未填的欄位'], ['[←]　[→]', '性別、付費方式、病理級別換選項'], ['[Ctrl]＋[P]', '預覽列印，再按一次列印'], ['[/]', '快速前往']]],
   trauma: ['外傷', [['點上方分頁', '離開（點過工具內容後鍵盤不作用）']]],
   lin:    ['Dr. Lin', [['[1] 至 [4]', '開啟報告'], ['[/]', '快速前往']]],
   us:     ['超音波', KEYS_RD],
@@ -369,11 +386,11 @@ document.getElementById('btn-drlin').addEventListener('click', ()=> openRd());
    新分頁或重開瀏覽器時先顯示封面；同一分頁重新整理則回到原分頁。 */
 function openCover(){
   cover.hidden = false;
-  const at = main.dataset.view === 'drlin' && rdIsUS() ? '.cv-us-btn[data-act="d:' + window.currentTool + '"]' : '.cv-row[data-to="' + main.dataset.view + '"]';
+  const at = main.dataset.view === 'drlin' && rdIsUS() ? '.cv-us-btn[data-act="d:' + window.currentTool + '"]' : main.dataset.view === 'path' ? '.cv-us-btn[data-act="p:form"]' : '.cv-row[data-to="' + main.dataset.view + '"]';
   (cover.querySelector(at) || cover.querySelector('.cv-row')).focus({preventScroll:true});
   document.getElementById('foot-hint').textContent = '';
 }
-// 常用項目捷徑：q＝報價分類、c＝臨床計算項目、e＝衛教分類、r＝報告種類、d＝超音波與 Dr. Lin 的報告、m＝用藥查詢類別或外觀反查、i＝ICD-10 的部位或分類
+// 常用項目捷徑：q＝報價分類、c＝臨床計算項目、e＝衛教分類、r＝報告種類、d＝超音波與 Dr. Lin 的報告、m＝用藥查詢類別或外觀反查、i＝ICD-10 的部位或分類、p＝病理委託單
 const COVER_ACT = {
   q(id){ setView('quote'); const c = QD && QD.querySelector('.cat-card[data-cat="' + id + '"]'); if(c) c.click(); },
   c(id){ setView('calc'); const t = CD && CD.getElementById('tab-' + id); if(t) t.click(); },
@@ -386,7 +403,8 @@ const COVER_ACT = {
   r(r){ setView('weight'); setRep(r); },
   m(k){ setView('meds'); if(window.MEDS_GO) MEDS_GO(k); },
   i(k){ setView('icd'); if(window.ICD_GO) ICD_GO(k); },
-  d(t){ openRd(t); }
+  d(t){ openRd(t); },
+  p(){ setView('path'); }
 };
 cover.addEventListener('click', e=>{
   const sec = e.target.closest('.cv-sec, .cv-us-btn');
@@ -394,11 +412,12 @@ cover.addEventListener('click', e=>{
   const row = e.target.closest('.cv-row');
   if(row) setView(row.dataset.to);
 });
-// 封面開著時的按鍵：1 至 7 開分頁、A T C 開超音波、上下鍵在目錄與超音波按鈕間移動、Enter／空白鍵開啟
+// 封面開著時的按鍵：1 至 7 開分頁、A T C 開超音波、P 開病理委託單、上下鍵在目錄與超音波按鈕間移動、Enter／空白鍵開啟
 function onCoverKey(e){
   if(e.ctrlKey || e.metaKey || e.altKey) return false;
   const rows = [...cover.querySelectorAll('.cv-row'), ...cover.querySelectorAll('.cv-us-btn')];
   if(US_KEYS[e.code] && !e.shiftKey){ e.preventDefault(); openRd(US_KEYS[e.code]); return true; }
+  if(e.code === 'KeyP' && !e.shiftKey){ e.preventDefault(); setView('path'); return true; }
   const k = e.key;
   if(/^[1-7]$/.test(k)){ e.preventDefault(); setView(rows[+k - 1].dataset.to); return true; }
   const i = rows.indexOf(document.activeElement);
@@ -433,6 +452,7 @@ function jumpBuild(){
     items.push({name: b.textContent.trim(), en: '', group: groupOf[k], act: ()=> COVER_ACT[k](id)});
   });
   if(RD) RD.querySelectorAll('.tt[data-tool]').forEach(t=> items.push({name: t.dataset.name, en: '', group: US_TOOLS.includes(t.dataset.tool) ? '超音波' : 'Dr. Lin', act: ()=> COVER_ACT.d(t.dataset.tool)}));
+  items.push({name: '病理委託單', en: '', group: 'Alt＋P', act: ()=> setView('path')});
   items.push({name: 'Dr. Lin', en: '報告', group: 'Alt＋8', act: ()=> openRd('cover')});
   Object.keys(tabName).forEach(v=> items.push({name: tabName[v], en: '分頁', group: 'Alt＋' + (Object.keys(tabName).indexOf(v) + 1), act: ()=> setView(v)}));
   return items;
@@ -527,19 +547,22 @@ function typingInField(e){
   const t = e.composedPath()[0];
   return !!(t && t.closest && (t.closest('input,textarea,select') || t.isContentEditable));
 }
-/* 全站快捷鍵：Alt＋1 至 7 切分頁、Alt＋8 Dr. Lin、Alt＋A／T／C 超音波，在哪一頁都一樣。
+/* 全站快捷鍵：Alt＋1 至 7 切分頁、Alt＋8 Dr. Lin、Alt＋A／T／C 超音波、Alt＋P 病理委託單，在哪一頁都一樣。
    報告畫面另有 Ctrl＋Enter 複製、Ctrl＋P 印報告（drlinOpen：封面或視窗開著時不作用）。
    用 e.code 判斷：中文輸入法與 Mac 的 Option 會改變 e.key */
 function drlinOpen(){ return main.dataset.view === 'drlin' && !!RB && cover.hidden && clearModal.hidden && revModal.hidden && jumpModal.hidden && keysModal.hidden; }
+function pathOpen(){ return main.dataset.view === 'path' && !!window.PATHFORM && cover.hidden && clearModal.hidden && revModal.hidden && jumpModal.hidden && keysModal.hidden; }
 function onHubKey(e){
   if(drlinOpen() && window.DRLIN_KEY){
     if(DRLIN_KEY(e)) return true;
     if((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p'){ e.preventDefault(); DRLIN_PRINT(); return true; }
   }
+  if(pathOpen() && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p'){ e.preventDefault(); PATH_PRINT(); return true; }
   if(e.altKey && !e.ctrlKey && !e.metaKey){
     const n = (/^Digit(\d)$/.exec(e.code) || [])[1] || e.key;
     if(n === '8'){ e.preventDefault(); toggleRd(); return true; }
     if(US_KEYS[e.code] && !e.shiftKey){ e.preventDefault(); openRd(US_KEYS[e.code]); return true; }
+    if(e.code === 'KeyP' && !e.shiftKey){ e.preventDefault(); setView('path'); return true; }
     const v = {'1':'quote','2':'calc','3':'meds','4':'edu','5':'weight','6':'icd','7':'trauma'}[n];
     if(v){ e.preventDefault(); setView(v); return true; }
   }
@@ -564,12 +587,14 @@ document.addEventListener('keydown', e=>{
   if(e.key === 'Escape' && !qrOverlay.hidden){ qrOverlay.hidden = true; return; }
   if(isHelp && !typingInField(e)){ e.preventDefault(); openKeys(); return; }
   // 快速前往：臨床計算、製作報告與目錄上的 /（報價與衛教的 / 留給各自的搜尋）
-  if(e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e) && (!cover.hidden || main.dataset.view === 'calc' || main.dataset.view === 'weight' || main.dataset.view === 'drlin')){ e.preventDefault(); openJump(); return; }
+  if(e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e) && (!cover.hidden || main.dataset.view === 'calc' || main.dataset.view === 'weight' || main.dataset.view === 'drlin' || main.dataset.view === 'path')){ e.preventDefault(); openJump(); return; }
   if(!cover.hidden){ onCoverKey(e); return; }
   // ICD-10：點過的按鈕會隨畫面重畫消失，焦點掉到頁面上，Esc 到不了 ICD-10，這裡轉送過去；已在首頁才往下叫出封面
   if(main.dataset.view === 'icd' && e.key === 'Escape' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && window.ICD_BACK && ICD_BACK()){ e.preventDefault(); return; }
   // 報告：Esc 先離開輸入欄；Dr. Lin 再回報告首頁，超音波直接往下叫出封面
   if(drlinOpen() && e.key === 'Escape' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && window.DRLIN_BACK && DRLIN_BACK()){ e.preventDefault(); return; }
+  // 病理委託單：Esc 先離開輸入欄，再叫出封面
+  if(pathOpen() && e.key === 'Escape' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && PATH_BACK()){ e.preventDefault(); return; }
   // Esc 叫出封面：工具自己用掉的 Esc（關預覽、回上一層、清搜尋，都會 preventDefault）、輸入欄位裡的 Esc、最大化中的 Esc 不算
   if(e.key === 'Escape' && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !typingInField(e)
      && !document.body.classList.contains('edu-max') && !document.body.classList.contains('q-max')){

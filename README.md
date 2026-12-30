@@ -12,6 +12,7 @@
 | `weight/` | 減重報告：`view.html`（畫面與樣式）、`app.js`、`report.js`；`index.html` 只轉址到工作台 | |
 | `checkup/` | 健檢報告：`view.html`（畫面與樣式）、`app.js`（優品 PDF 擷取、判讀規則、加選模組、PREVENT 與 TwCCCC 心血管風險、大腸鏡間隔、公費篩檢資格、貼上英文超音波報告；上傳 TANITA、超音波、胃腸鏡與病理報告會自動判讀並附在報告後面，圖片與掃描檔用 Tesseract.js 在瀏覽器裡辨識英文；追蹤時程可由醫師修改；Esc 回報告種類）、`report.js`（A4 報告、歷年趨勢圖、LINE 摘要圖）。報告樣式、排版函式與判讀標準在共用的 `kit/report-kit.js`，不依賴減重報告 | |
 | `drlin/` | 診間報告，2026-12-30 由 report repo 併入，同一個 shadow root 分兩組（host 的 `data-group`）：超音波 `us`（腹部、甲狀腺、頸動脈，入口在封面左下與 Alt＋A／T／C）、Dr. Lin `lin`（胃鏡、大腸鏡、門診病歷、診斷書，入口在右上角與 Alt＋8）。開報告一律呼叫 hub.js 的 `openRd()`。底色、文字、分隔線、主色與字型取自工作台 `index.html` 的變數，這裡只補狀態色。`view.html`（畫面與樣式）、`app.js`；程式用 `RD`（shadow root）與 `RB`（`#r-body`）找元素，不可用 `document`。常用組合存在 localStorage，以元素在頁面裡的位置辨識，新增或移動頁內的固定元素會讓已存的組合對不上；改前改後都跑 `tests/drlin-*.test.js` | |
+| `path/` | 病理委託單：填好後套印在高柏病理中心印好的 A4 委託單上，入口在封面左下與 Alt＋P。`view.html`（畫面與樣式）、`app.js`（表單、必填檢查、套印；欄位的毫米座標在 `FIELDS`、`CHECKS`，2026-12-31 實際試印確認過，不要動）、`picks.js`（胃鏡與大腸鏡的部位、病灶快選與讀報告，用詞跟著 `drlin/egd.js`、`drlin/cfs.js`）、`levels.js`（病理分級說明）、`form.png`（預覽用的底稿，不列印）。病人資料不存檔 | |
 | `kit/` | `report-kit.js`：減重與健檢報告共用的 A4 排版、Logo、PDF 函式庫載入、TANITA 擷取、運動處方，以及 BMI、腰圍、血壓（130/80）判讀標準；`keep-words.js`：詞語不跨行；`render-images.js`：衛教單、同意書、院內指引圖片一鍵重新產生（見下方「檢查與圖片」） | |
 | `edu/` | `edu.js`：衛教圖卡與列印表單的資料、合併的側欄清單（ITEMS）、圖卡縮放、單份列印 | |
 | `revision.js` | 各工具的最後改版日期與這次改版的簡短說明（`REVISION_NOTE`），工作台左下角顯示最晚的日期、點一下看說明；報價單的價目版本另見 `quote/app.js` 的 `Q_PRICE_VERSION` | |

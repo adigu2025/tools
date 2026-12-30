@@ -1,0 +1,180 @@
+<style>
+/* 病理委託單。底色、文字、主色一律繼承工作台的色票（index.html 的 :root 與 body[data-view="path"]），深淺色一起換；
+   這裡只補必填格與錯誤的顏色。--must 是必填格左側的色條，--todo 是還沒填時的底色 */
+:host{--field:var(--surface);--box:#8A9694;--must:#C98A1B;--todo:#FFF4CC;--red:#A3302A;--bad:#FBE9E9;--dis:#66706E;
+  font-family:var(--sans);font-size:16px;line-height:normal;letter-spacing:normal;color:var(--ink);color-scheme:light;}
+:host([data-theme="dark"]){--field:var(--bg);--box:#77736A;--must:#D9A441;--todo:#453A1C;--red:#F09A9D;--bad:#371D1F;--dis:#A29D93;color-scheme:dark;}
+*,*::before,*::after{box-sizing:border-box;}
+[hidden]{display:none !important;}
+#p-wrap{height:100%;display:flex;flex-direction:column;background:var(--bg);}
+#p-body{flex:1;min-height:0;overflow-y:auto;outline:none;scroll-padding:20px;position:relative;}
+button,input,textarea{font:inherit;color:inherit;}
+button{cursor:pointer;white-space:nowrap;}
+button:disabled{cursor:default;}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;}
+.bar{flex:none;background:var(--surface);border-bottom:1px solid var(--line-strong);}
+.in{width:100%;max-width:1320px;margin:0 auto;padding:0 20px;}
+.row{display:flex;align-items:center;gap:10px;}
+h1{font-size:19px;margin:0 auto 0 0;white-space:nowrap;}
+.btn{padding:7px 16px;border:1px solid var(--acc);border-radius:6px;background:var(--surface);color:var(--acc-text);}
+.btn:hover:not(:disabled){background:var(--acc-soft);}
+.btn.main{background:var(--acc);color:var(--acc-fg);font-weight:700;padding:7px 28px;}
+.btn.main:hover{filter:brightness(.92);background:var(--acc);}
+.btn:disabled{color:var(--dis);border-color:var(--line-strong);}
+/* 固定高度：訊息變長變短時，下面的欄位不會跳動 */
+.status{height:48px;margin-top:4px;font-size:14px;line-height:22px;overflow:hidden;}
+.status button{border:0;background:none;padding:0 5px;height:22px;line-height:22px;text-decoration:underline;text-underline-offset:3px;color:var(--ink);border-radius:4px;}
+.status button:hover{background:var(--acc-soft);}
+#bad button{color:var(--red);font-weight:700;}
+#form{padding-top:14px;padding-bottom:44px;}
+section{background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:12px 18px 16px;margin-bottom:12px;}
+h2{font-size:16px;margin:0;color:var(--acc-text);}
+.h{display:flex;align-items:center;gap:14px;min-height:30px;margin-bottom:8px;}
+.h .chip{height:30px;font-size:14px;color:var(--acc-text);border-color:var(--acc);}
+.pt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 20px;}
+.fd{min-width:0;}
+.fd label,.fd .lb{display:block;font-size:14px;line-height:20px;margin-bottom:3px;font-weight:700;}
+.fd label i{font-style:normal;font-weight:400;}
+.fd .row{gap:6px;}
+input[type=text],textarea{width:100%;min-width:0;padding:6px 10px;border:1px solid var(--box);border-radius:5px;background:var(--field);}
+input[type=text]{height:38px;}
+textarea{display:block;resize:vertical;line-height:1.5;}
+.chip{padding:0 12px;height:38px;border:1px solid var(--box);border-radius:5px;background:var(--field);}
+.chip:hover:not(:disabled){background:var(--acc-soft);}
+.chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-fg);}
+.chip:disabled{color:var(--dis);border-color:var(--line-strong);background:var(--surface-alt);}
+.wide .chip{flex:1;}
+/* 必填：左側色條一直在，還沒填時整格加底色，填好就回到一般底色；尺寸都不變 */
+.need input[type=text],.need textarea{box-shadow:inset 4px 0 0 var(--must);padding-left:14px;}
+.need .wide,.need.lv{position:relative;padding-left:10px;}
+.need .wide::before,.need.lv::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:2px;background:var(--must);}
+.need.todo input[type=text],.need.todo textarea,.need.todo .wide .chip,.need.lv.todo .chip{background:var(--todo);}
+.bad input[type=text],.bad textarea{background:var(--bad);border-color:var(--red);box-shadow:inset 4px 0 0 var(--red);}
+#form input[type=text]:focus,#form textarea:focus,#ps textarea:focus{border-color:var(--acc);outline:2px solid var(--acc);outline-offset:0;}
+.age{flex:none;width:52px;font-size:14px;text-align:right;}
+.lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;}
+.lv .chip{padding:7px 10px;height:auto;text-align:left;white-space:normal;line-height:1.35;}
+.lv b{display:block;}
+.lv span{font-size:13px;}
+/* 快選清單：預設收合，標題整列都可以點 */
+.fold{padding:0;}
+#sp-open{display:flex;align-items:center;gap:10px;width:100%;padding:11px 18px;border:0;border-radius:8px;background:none;text-align:left;}
+#sp-open:hover{background:var(--acc-soft);}
+#sp-open::before{content:"";width:8px;height:8px;border:solid var(--acc-text);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px 0 2px;}
+#sp-open[aria-expanded="true"]::before{transform:rotate(45deg);}
+#sp-open b{font-size:16px;color:var(--acc-text);}
+#sp-n{font-size:14px;}
+.sp{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding:6px 18px 16px;}
+.tabs{display:flex;gap:8px;margin-bottom:10px;}
+.tabs .chip{min-width:96px;font-weight:700;}
+/* 兩個分頁疊在同一格，切換時高度不變 */
+.stack{display:grid;}
+.stack>div{grid-area:1/1;}
+.stack>.off{visibility:hidden;}
+.q{display:grid;grid-template-columns:64px 1fr;margin-bottom:7px;}
+.q>span{font-size:14px;font-weight:700;line-height:32px;}
+.q>div{display:flex;flex-wrap:wrap;gap:5px;align-items:center;}
+.q .chip{height:32px;padding:0 10px;font-size:15px;}
+.q input[type=text]{width:72px;height:32px;padding:2px 8px;}
+.side{display:flex;flex-direction:column;}
+#list{flex:1 1 0;min-height:200px;overflow:auto;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface-alt);}
+.li{display:flex;border-bottom:1px solid var(--line-strong);}
+.li button{border:0;background:none;padding:8px 10px;}
+.li .go{flex:1;min-width:0;text-align:left;white-space:normal;line-height:1.4;font-size:15px;}
+.li .go b{display:inline-block;min-width:22px;color:var(--acc-text);}
+.li.on{background:var(--acc-soft);}
+.li .del:hover{color:var(--red);}
+.tx{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;}
+.hd{display:flex;align-items:center;gap:4px;margin-bottom:4px;}
+.hd label,.hd .lb{font-size:14px;font-weight:700;margin-right:auto;}
+.hd .chip{height:28px;padding:0 10px;font-size:14px;}
+.hd .re{margin-right:10px;color:var(--acc-text);border-color:var(--acc);}
+.hd .re.off{visibility:hidden;}
+dialog{border:0;padding:0;color:var(--ink);background:var(--surface);}
+dialog::backdrop{background:rgba(21,40,49,.55);}
+#pv{width:100vw;height:100vh;max-width:none;max-height:none;background:#6F7C80;}
+#pv[open]{display:flex;flex-direction:column;}
+.pv-bar{background:var(--surface);padding:10px 20px;border-bottom:1px solid var(--line-strong);}
+.pv-bar .t{font-size:17px;font-weight:700;margin-right:auto;}
+.pv-msg{min-height:22px;font-size:14px;line-height:22px;color:var(--red);margin-top:4px;}
+#pv-body{flex:1;overflow:auto;padding:16px 0;}
+#pv-wrap{margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.35);background:#fff;}
+#pv-frame{display:block;border:0;width:210mm;height:297mm;transform-origin:0 0;background:#fff;color-scheme:light;}
+#cal{border-top:1px solid var(--line-strong);margin-top:6px;padding:10px 0 4px;font-size:15px;line-height:1.7;}
+#cal ol{margin:0 0 6px;padding-left:22px;}
+#cal .row{flex-wrap:wrap;}
+#cal input{width:76px;padding:5px 8px;border:1px solid var(--box);border-radius:5px;text-align:right;background:var(--field);}
+#ps{width:760px;max-width:94vw;border-radius:8px;padding:18px 20px;}
+#ps label{display:block;font-weight:700;margin-bottom:8px;}
+#ps-msg{min-height:24px;margin:8px 0;font-size:14px;line-height:24px;color:var(--red);}
+#gd{width:1080px;max-width:95vw;height:92vh;border-radius:8px;}
+#gd[open]{display:flex;flex-direction:column;}
+.gd-top{flex:none;display:flex;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line-strong);}
+.gd-top b{font-size:18px;margin-right:auto;}
+#gd-body{flex:1;overflow-y:auto;padding:0 20px 12px;outline:none;}
+.gl{display:grid;grid-template-columns:150px minmax(0,1fr) 112px;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start;}
+.gl.on{box-shadow:inset 0 0 0 999px var(--acc-soft);margin:0 -10px;padding:14px 10px;}
+.gl h3{margin:0;font-size:17px;color:var(--acc-text);}
+.gl h3 span{display:block;font-size:14px;font-weight:400;color:var(--ink);line-height:1.5;}
+.gl p{margin:0;font-size:15px;line-height:1.65;}
+.gl p.gi{font-weight:700;font-size:16px;margin-bottom:4px;}
+.gl .w{display:inline-block;}
+.gl .btn{padding:7px 0;text-align:center;}
+@media(max-width:1080px){.pt{grid-template-columns:repeat(2,minmax(0,1fr));}.lv{grid-template-columns:repeat(3,minmax(0,1fr));}.sp,.tx{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:640px){.bar .row{flex-wrap:wrap;}.pt{grid-template-columns:minmax(0,1fr);}.lv{grid-template-columns:repeat(2,minmax(0,1fr));}.gl{grid-template-columns:minmax(0,1fr);gap:8px;}.gl .btn{padding:7px 16px;justify-self:start;}}
+/* 觸控裝置不接印表機，只看預覽（全工作台一致） */
+@media (pointer:coarse){#print,#cal-open{display:none;}}
+</style>
+<div id="p-wrap">
+<div class="bar"><div class="in" style="padding-top:10px">
+  <div class="row">
+    <h1>病理委託單</h1>
+    <button type="button" class="btn" id="undo" disabled>復原</button>
+    <button type="button" class="btn" id="new">新的一張</button>
+    <button type="button" class="btn" id="paste">貼上報告帶入</button>
+    <button type="button" class="btn main" id="preview">預覽列印</button>
+  </div>
+  <div class="status"><span id="bad"></span><span id="miss"></span></div>
+</div></div>
+<div id="p-body" tabindex="-1"><div class="in" id="form"></div></div>
+</div>
+
+<dialog id="pv" aria-label="預覽列印">
+  <div class="pv-bar">
+    <div class="row">
+      <span class="t">預覽列印</span>
+      <button type="button" class="btn" id="cal-open" aria-expanded="false" aria-controls="cal">對位</button>
+      <button type="button" class="btn" id="back">返回修改</button>
+      <button type="button" class="btn main" id="print">列印</button>
+    </div>
+    <div class="pv-msg" id="pv-msg"></div>
+    <div id="cal" hidden>
+      <ol>
+        <li>印表機放一張空白委託單，按「印對位頁」。</li>
+        <li>看印出來的十字和表格外框的角差多少，填要移動的毫米數。往右、往下填正數，往左、往上填負數。</li>
+        <li>再印一次對位頁確認，還有偏差就在原本的數字上加減。數值會記在這台電腦。</li>
+      </ol>
+      <div class="row">
+        <span>左上角</span><label for="tlx">左右</label><input id="tlx" type="number" step="0.5" inputmode="decimal"><label for="tly">上下</label><input id="tly" type="number" step="0.5" inputmode="decimal">
+        <span style="margin-left:20px">右下角</span><label for="brx">左右</label><input id="brx" type="number" step="0.5" inputmode="decimal"><label for="bry">上下</label><input id="bry" type="number" step="0.5" inputmode="decimal">
+        <button type="button" class="btn" id="cal-print" style="margin-left:20px">印對位頁</button>
+      </div>
+    </div>
+  </div>
+  <div id="pv-body"><div id="pv-wrap"><iframe id="pv-frame" title="套版預覽"></iframe></div></div>
+</dialog>
+
+<dialog id="ps" aria-label="貼上報告帶入">
+  <label for="ps-text">貼上胃鏡或大腸鏡報告全文</label>
+  <textarea id="ps-text" rows="13" spellcheck="false"></textarea>
+  <div id="ps-msg" aria-live="polite"></div>
+  <div class="row" style="justify-content:flex-end">
+    <button type="button" class="btn" id="ps-no">取消</button>
+    <button type="button" class="btn main" id="ps-ok">帶入</button>
+  </div>
+</dialog>
+
+<dialog id="gd" aria-label="病理分級說明">
+  <div class="gd-top"><b>病理分級說明</b><button type="button" class="btn" id="gd-no">關閉</button></div>
+  <div id="gd-body" tabindex="-1"></div>
+</dialog>

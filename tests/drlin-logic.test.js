@@ -617,7 +617,7 @@ function probe() {
   });
   T('封面左下三個超音波按鈕：點了直接開報告，Esc 與首頁鈕都直接回封面', () => {
     openCover(); const b = [...cover.querySelectorAll('.cv-mast .cv-us-btn')];
-    eq(b.map(x => x.dataset.act).join(), 'd:abd,d:thy,d:car'); b.forEach(x => { if (!x.checkVisibility()) throw new Error('按鈕看不到'); });
+    eq(b.map(x => x.dataset.act).join(), 'd:abd,d:thy,d:car,p:form'); b.forEach(x => { if (!x.checkVisibility()) throw new Error('按鈕看不到'); });
     Object.keys(US).forEach((t, i) => {
       openCover(); b[i].click(); eq(view(), 'drlin'); eq(currentTool, t); eq(String(cover.hidden), 'true'); eq(pressed(), 'false', '看超音波時 Dr. Lin 按鈕不該亮 ');
       press('Escape', {}); eq(String(cover.hidden), 'false', t + ' 按 Esc 應該直接回封面 '); eq(D.activeElement.dataset.act, 'd:' + t, '焦點要在剛才的按鈕 ');
