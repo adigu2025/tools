@@ -1,6 +1,6 @@
 /* 工作台的檢查清單，只有這一份。用法（在 tools 資料夾）：node tests/all.js
    .githooks/pre-push 在 push 前跑這一份，主 repo 的 檢查全部.js 也跑這一份。新增檢查只改這裡。
-   各關互不相依，同時跑；總時間大約等於最慢的一關（畫面穩定，約 45 秒）。
+   GATES 互不相依，同時跑；CHAIN 依序跑，總時間大約等於 CHAIN 三關相加（約 1 分半，電腦忙時會更久）。
    每一關只看結束碼：0 是通過。全部通過時最後一行是「全部通過」。 */
 const { spawn } = require('child_process');
 const path = require('path');
@@ -23,11 +23,23 @@ const GATES = [
   ['工作台畫面穩定（切換不跳動）', 'tests/stable.test.js'],
   ['Dr. Lin 報告邏輯（含快捷鍵、舊組合、撞名）', 'tests/drlin-logic.test.js'],
   ['Dr. Lin 報告文字（和併入前逐字相同）', 'tests/drlin-baseline.test.js'],
-  ['Dr. Lin 畫面穩定', 'tests/drlin-stable.test.js'],
   ['fitReport 故意超出要報錯', 'tests/fit.test.js'],
   ['深色樣式（dark.css 是否過期）', 'kit/build-dark.js', '--check'],
   ['push 前檢查的 hook', 'tests/pre-push.test.js'],
 ];
+
+// 這幾關接著跑，不同時開：一次開 15 個頁面電腦跑不動。每一種畫面各算一關，合成一關時電腦一忙就超過上限。
+const CHAIN = [
+  ['Dr. Lin 畫面穩定（淺色）', 'tests/drlin-stable.test.js', '--light'],
+  ['Dr. Lin 畫面穩定（深色）', 'tests/drlin-stable.test.js', '--dark'],
+  ['Dr. Lin 畫面穩定（特大字級）', 'tests/drlin-stable.test.js', '--big'],
+];
+
+async function runChain() {
+  const out = [];
+  for (const g of CHAIN) out.push(await runGate(g));
+  return out;
+}
 
 function runGate([name, ...args]) {
   return new Promise(ok => {
@@ -45,7 +57,7 @@ function runGate([name, ...args]) {
 }
 
 async function main() {
-  const results = await Promise.all(GATES.map(runGate));
+  const results = (await Promise.all([...GATES.map(runGate), runChain()])).flat();
   for (const { name, pass, lines } of results) {
     console.log((pass ? '✓ ' : '✗ ') + name + '　' + lines[lines.length - 1]);
     if (!pass) lines.slice(-12).forEach(l => console.log('    ' + l));
