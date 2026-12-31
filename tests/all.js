@@ -1,6 +1,6 @@
 /* 工作台的檢查清單，只有這一份。用法（在 tools 資料夾）：node tests/all.js
    .githooks/pre-push 在 push 前跑這一份，主 repo 的 檢查全部.js 也跑這一份。新增檢查只改這裡。
-   GATES 互不相依，同時跑；CHAIN 依序跑，總時間大約等於 CHAIN 三關相加（約 1 分半，電腦忙時會更久）。
+   GATES 互不相依，同時跑；CHAIN 依序跑，總時間大約等於 CHAIN 各關相加（約 3 至 5 分鐘，電腦忙時會更久）。
    每一關只看結束碼：0 是通過。全部通過時最後一行是「全部通過」。 */
 const { spawn } = require('child_process');
 const path = require('path');
@@ -21,13 +21,11 @@ const GATES = [
   ['檢驗判讀（lab.js）', 'tests/lab.test.js'],
   ['列印（頁首頁尾、斷詞）', 'tests/print.test.js'],
   ['工作台畫面體驗', 'tests/ux.test.js'],
-  ['工作台畫面穩定（切換不跳動）', 'tests/stable.test.js'],
   ['Dr. Lin 報告邏輯（含快捷鍵、舊組合、撞名）', 'tests/drlin-logic.test.js'],
   ['Dr. Lin 報告文字（和併入前逐字相同）', 'tests/drlin-baseline.test.js'],
   ['病理委託單（必填、快選、分級說明、套印）', 'tests/path.test.js'],
   ['fitReport 故意超出要報錯', 'tests/fit.test.js'],
   ['深色樣式（dark.css 是否過期）', 'kit/build-dark.js', '--check'],
-  ['Chrome 暫存清除乾淨', 'tests/chrome-tmp.test.js'],
   ['push 前檢查的 hook', 'tests/pre-push.test.js'],
 ];
 
@@ -36,6 +34,9 @@ const CHAIN = [
   ['Dr. Lin 畫面穩定（淺色）', 'tests/drlin-stable.test.js', '--light'],
   ['Dr. Lin 畫面穩定（深色）', 'tests/drlin-stable.test.js', '--dark'],
   ['Dr. Lin 畫面穩定（特大字級）', 'tests/drlin-stable.test.js', '--big'],
+  // 這兩關和其他檢查同時跑會沒過（頁面來不及回傳結果、暫存檔被鎖住刪不掉），單獨跑都通過，所以排在最後（2026-12-31）
+  ['工作台畫面穩定（切換不跳動）', 'tests/stable.test.js'],
+  ['Chrome 暫存清除乾淨', 'tests/chrome-tmp.test.js'],
 ];
 
 async function runChain() {
