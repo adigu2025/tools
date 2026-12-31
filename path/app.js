@@ -66,8 +66,7 @@
   const fd = (id, name, body, note) => `<div class="fd${need(id)}" data-f="${id}"><label for="${id}">${name}${note ? ` <i>${note}</i>` : ''}</label>${body || inp(id)}</div>`;
   const grp = (id, name, body) => `<div class="fd need" data-f="${id}" role="group" aria-label="${name}"><span class="lb">${name}</span><div class="row wide">${body}</div></div>`;
   const day = (id, name) => fd(id, name, `<div class="row">${inp(id, ' inputmode="numeric"')}<button type="button" class="chip" data-today="${id}" aria-label="${name}填今天">今天</button></div>`, '民國年月日');
-  const LEVELS = [['25001C', '第一級', '眼觀檢查、異物'], ['25002C', '第二級', '組織鏡檢確認'], ['25003C', '第三級', '痔瘡、肛門瘜肉'],
-    ['25004C', '第四級', '胃腸切片、瘜肉切除'], ['25024C', '第五級', '肝切片、非腫瘤切除'], ['25025C', '第六級', '腫瘤胃腸切除']];
+  const LEVELS = window.PATHLEVELS.map(l => [l[0], l[1]]);
   const LONG = ['origin', 'dx', 'history', 'findings']; // 可選對齊方式、可由快選帶入
   const ALIGN = [['left', '靠左'], ['center', '置中'], ['right', '靠右']];
 
@@ -98,15 +97,18 @@
     q('處置', P.TX.map(t => chip('tx', t[1], t[0])).join('')) +
     '</div><div class="side"><div class="hd"><span class="lb">檢體清單</span><button type="button" class="chip" id="more">再加一件</button></div><div id="list"></div></div></div></section>' +
     '<section><div class="h"><h2>病理級別</h2><button type="button" class="chip" id="guide">病理分級說明</button></div><div class="lv need" data-f="level" role="group" aria-label="病理級別">' +
-    LEVELS.map(l => chip('level', l[0], `<b>${l[1]}</b><span>${l[0]}<br>${l[2]}</span>`)).join('') + '</div></section>' +
+    LEVELS.map(l => chip('level', l[0], `<b>${l[1]}</b> <span>${l[0]}</span>`)).join('') + '</div></section>' +
     '<section><div class="h"><h2>委託單文字</h2></div><div class="tx">' +
     LONG.map(id => { const f = FIELDS.find(x => x.id === id); return `<div class="need" data-f="${id}"><div class="hd"><label for="${id}">${f.name}</label><button type="button" class="chip re off" data-re="${id}">換回快選文字</button>${ALIGN.map(a => chip('align-' + id, a[0], a[1])).join('')}</div>` +
       (f.area ? `<textarea id="${id}" rows="6" spellcheck="false" aria-required="true"></textarea>` : inp(id)) + '</div>'; }).join('') +
     '</div></section>';
 
+  $('form').querySelectorAll('button').forEach(b => { b.tabIndex = -1; });
+
   const INPUTS = ['name', 'pid', 'birth', 'card', 'chart', 'doctor', 'visit', 'send', 'hosp', 'dept', 'bed'].concat(LONG);
   const DAYS = [['birth', '出生日期'], ['visit', '就醫日期'], ['send', '送檢日期']];
-  const align = store.get('align', {});
+  const align = store.get('align', {}); // 只記改過的，沒改過的置中
+  const alignOf = id => align[id] || 'center';
   // sel：勾選；les：檢體；cur：正在編輯第幾件（-1 為下一次點部位時新增）；edit：是從清單點回來改的
   // auto：快選產生的文字；own：手動改過，快選不再覆蓋；lvOwn：級別是自己選的；note：讀報告的提醒
   let S;
@@ -218,7 +220,7 @@
     return a >= 0 ? a + ' 歲' : '';
   }
   function refresh() {
-    LONG.forEach(id => { root.querySelector(`[data-re="${id}"]`).classList.toggle('off', !(S.own[id] && S.auto[id])); $(id).style.textAlign = align[id] || 'left'; });
+    LONG.forEach(id => { root.querySelector(`[data-re="${id}"]`).classList.toggle('off', !(S.own[id] && S.auto[id])); $(id).style.textAlign = alignOf(id); });
     $('age').textContent = age();
     const { miss, bad } = check();
     root.querySelectorAll('[data-f]').forEach(x => {
@@ -232,6 +234,17 @@
     $('sp-n').textContent = S.les.length ? '已選 ' + S.les.length + ' 件檢體' : '';
     root.querySelectorAll('[data-g="doc"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === val('doctor')));
   }
+  // Tab 只停在可以填的格子；性別、付費方式、病理級別整組算一格（停在已選的那顆，沒選就第一顆），其他按鈕用滑鼠點
+  const GROUPS = ['sex', 'pay', 'level'];
+  const groupStop = g => root.querySelector(`[data-g="${g}"][aria-pressed="true"]`) || root.querySelector(`[data-g="${g}"]`);
+  function tabTo(from, step) {
+    const stops = [...$('form').querySelectorAll('input, textarea, [data-f="sex"], [data-f="pay"], [data-f="level"]')].filter(x => !x.disabled && x.getClientRects().length);
+    let i = stops.findIndex(x => x.contains(from));
+    // 從略過的按鈕按 Tab：到畫面順序上的下一格或上一格
+    if (i < 0) { const after = stops.findIndex(x => from.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); i = after < 0 ? (step > 0 ? stops.length - 1 : stops.length) : (step > 0 ? after - 1 : after); }
+    const x = stops[(i + step + stops.length) % stops.length], el = x.dataset.f ? groupStop(x.dataset.f) : x;
+    el.focus(); if (el.matches('input')) el.select(); // 長文字不全選，免得一打字就整段不見
+  }
   function draw() {
     const l = cur(), org = l && P.site(l).org;
     root.querySelectorAll('#form .chip[data-g]').forEach(b => {
@@ -240,7 +253,7 @@
       if (g in S.sel) on = S.sel[g] === v;
       else if (g === 'tab') on = S.tab === v;
       else if (g === 'ind') on = S.ind.includes(v);
-      else if (g.startsWith('align-')) on = (align[g.slice(6)] || 'left') === v;
+      else if (g.startsWith('align-')) on = alignOf(g.slice(6)) === v;
       else if (g === 'doc') return;
       else {
         on = !!l && l[g] === v;
@@ -249,11 +262,12 @@
       }
       b.setAttribute('aria-pressed', !!on); b.disabled = dis;
     });
+    GROUPS.forEach(g => { const l = [...root.querySelectorAll(`[data-g="${g}"]`)], to = groupStop(g); l.forEach(b => { b.tabIndex = b === to ? 0 : -1; }); });
     root.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('off', p.dataset.pane !== S.tab));
     $('cm').disabled = !l || !P.hasSize(l);
     if (root.activeElement !== $('cm')) $('cm').value = l ? l.cm : '';
-    $('list').innerHTML = S.les.map((x, i) => `<div class="li${i === S.cur ? ' on' : ''}"><button type="button" class="go" data-go="${i}"><b>${P.letter(i)}</b>${P.label(x).split('・').map(w => `<span style="white-space:${w.length > 20 ? 'normal' : 'nowrap'}">${esc(w)}</span>`).join('・<wbr>')}</button>` +
-      `<button type="button" class="del" data-del="${i}" aria-label="刪除檢體 ${P.letter(i)}">刪除</button></div>`).join('');
+    $('list').innerHTML = S.les.map((x, i) => `<div class="li${i === S.cur ? ' on' : ''}"><button type="button" tabindex="-1" class="go" data-go="${i}"><b>${P.letter(i)}</b>${P.label(x).split('・').map(w => `<span style="white-space:${w.length > 20 ? 'normal' : 'nowrap'}">${esc(w)}</span>`).join('・<wbr>')}</button>` +
+      `<button type="button" tabindex="-1" class="del" data-del="${i}" aria-label="刪除檢體 ${P.letter(i)}">刪除</button></div>`).join('');
     refresh();
   }
 
@@ -273,6 +287,7 @@
     if (d.g === 'ind') { S.ind = S.ind.includes(d.v) ? S.ind.filter(x => x !== d.v) : S.ind.concat(d.v); fill(); draw(); return; }
     if (d.g.startsWith('align-')) { align[d.g.slice(6)] = d.v; store.set('align', align); draw(); return; }
     if (d.g in S.sel) {
+      if (e.detail === 0 && S.sel[d.g] === d.v) { if (d.g === 'level') S.lvOwn = true; next(d.g); return; } // 鍵盤在已選的那顆按 Enter 是確認，不是取消
       S.sel[d.g] = S.sel[d.g] === d.v ? '' : d.v;
       if (d.g === 'level') S.lvOwn = !!S.sel.level;
       draw();
@@ -307,6 +322,10 @@
     e.preventDefault();
     if (INPUTS.includes(e.target.id)) next(e.target.id);
   });
+  $('form').addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.altKey || e.metaKey) return;
+    e.preventDefault(); tabTo(e.target, e.shiftKey ? -1 : 1);
+  });
   // 性別、付費方式、病理級別：左右鍵在同一組裡移動
   $('form').addEventListener('keydown', e => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], b = e.target.closest('.wide .chip, .lv .chip');
@@ -340,7 +359,7 @@
   const keep = () => { last = snap(); $('undo').disabled = false; };
   function blank() {
     const d = { hosp: store.get('hosp', '木子澄安診所'), doctor: store.get('doctor', '林彥廷'), visit: now(), send: now() };
-    put({ S: { sel: { pay: '', sex: '', level: '' }, les: [], cur: -1, edit: false, tab: S ? S.tab : 'egd', ind: [], auto: {}, own: {}, lvOwn: false, note: '' }, v: INPUTS.map(id => d[id] || '') });
+    put({ S: { sel: { pay: '', sex: '', level: '' }, les: [], cur: -1, edit: false, tab: S ? S.tab : 'egd', ind: [], auto: {}, own: {}, lvOwn: false, note: '', day: now() }, v: INPUTS.map(id => d[id] || '') });
   }
   $('new').addEventListener('click', () => { keep(); blank(); $('p-body').scrollTop = 0; $('name').focus(); });
   $('undo').addEventListener('click', () => { if (last) put(JSON.parse(last)); last = null; $('undo').disabled = true; });
@@ -395,7 +414,7 @@ svg{position:absolute;left:0;top:0;width:210mm;height:297mm;}
   function content(at) {
     const v = values(), sel = Object.values(S.sel);
     const t = FIELDS.filter(f => v[f.id].trim()).map(f => {
-      const [x, y] = at(f.x, f.y), a = f.align || (LONG.includes(f.id) && align[f.id]) || 'left', text = f.area ? v[f.id] : v[f.id].trim();
+      const [x, y] = at(f.x, f.y), a = f.align || (LONG.includes(f.id) ? alignOf(f.id) : 'left'), text = f.area ? v[f.id] : v[f.id].trim();
       return `<div class="t${f.num ? ' num' : ''}${f.area ? ' area' : ''}" data-id="${f.id}" style="left:${x.toFixed(2)}mm;top:${y.toFixed(2)}mm;width:${f.w}mm;height:${f.h}mm;` +
         `${f.area ? 'text-align:' + a : 'justify-content:' + JUST[a]};font-size:${fit(f, text).s}mm">${esc(text)}</div>`;
     }).join('');
@@ -450,6 +469,8 @@ svg{position:absolute;left:0;top:0;width:210mm;height:297mm;}
   // 切到這個分頁：還沒填姓名就把游標放進姓名；平板會跳出鍵盤，不搶
   window.PATH_FOCUS = () => {
     if (DLG.some(d => $(d).open)) return;
+    // 工作台隔夜沒關：空白的單子換成當天日期，已經開始填的不動
+    if (S.day !== now() && !['name', 'pid', 'birth', 'card', 'chart'].concat(LONG).some(val) && !S.les.length) blank();
     (matchMedia('(pointer:coarse)').matches || val('name') ? $('p-body') : $('name')).focus({ preventScroll: true });
   };
   // Esc：在輸入欄裡先離開欄位，傳回 true；其他情況交給工作台

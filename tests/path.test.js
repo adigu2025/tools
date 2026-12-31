@@ -39,6 +39,33 @@ async function probe(D) {
   T('點一下展開，標題不移動', !$('sp').hidden && $('sp-open').getBoundingClientRect().top === h0);
   $('sp-open').click(); T('再點一下收合', $('sp').hidden);
 
+  // 病理級別按鈕：級別與醫令代碼同一列，沒有其他說明
+  T('級別按鈕只有級別與代碼', all('[data-g=level]').map(b => b.textContent.replace(/\s/g, '')).join() === '第一級25001C,第二級25002C,第三級25003C,第四級25004C,第五級25024C,第六級25025C', all('[data-g=level]').map(b => b.textContent).join());
+  T('級別與代碼在同一列，沒有超出按鈕', all('[data-g=level]').every(b => { const [x, y] = [b.querySelector('b'), b.querySelector('span')].map(e => e.getBoundingClientRect()), o = b.getBoundingClientRect(); return x.right <= y.left && y.top < x.bottom && y.bottom > x.top && y.right <= o.right && o.height <= 44; }));
+
+  // 對齊：四格都預設置中
+  T('四個長欄位預設置中', ['origin', 'dx', 'history', 'findings'].every(i => on('align-' + i, 'center') && $(i).style.textAlign === 'center'));
+
+  // Tab 只在可以填的格子之間移動；性別、付費、級別整組算一格
+  const ORDER = ['name', 'pid', 'birth', 'sex', 'pay', 'card', 'chart', 'doctor', 'visit', 'send', 'hosp', 'dept', 'bed', 'level', 'origin', 'dx', 'history', 'findings'];
+  const walk = o => ORDER.map(() => { press('Tab', o); return at(); }).join();
+  $('name').focus(); const w1 = walk(); T('Tab 依序走過每一格再回到姓名', w1 === ORDER.slice(1).concat('name').join(), w1);
+  const w2 = walk({ shiftKey: true }); T('Shift＋Tab 反方向', w2 === ORDER.slice().reverse().join(), w2);
+  T('不是空格的按鈕都不接 Tab', all('#form button').filter(b => b.tabIndex >= 0).every(b => ['sex', 'pay', 'level'].includes(b.dataset.g)), all('#form button').filter(b => b.tabIndex >= 0).map(b => b.id || b.dataset.g).join());
+  T('一組只有一顆接 Tab', ['sex', 'pay', 'level'].every(g => all(`[data-g=${g}]`).filter(b => b.tabIndex === 0).length === 1));
+  B('align-dx', 'center').focus(); press('Tab'); T('點過對齊再按 Tab 到該欄文字', at() === 'dx' && R.activeElement.id === 'dx', at());
+  $('guide').focus(); press('Tab'); T('分級說明按 Tab 到級別', at() === 'level', at());
+  $('name').focus(); press('Tab', { isComposing: true }); T('注音選字的 Tab 不跳欄', at() === 'name', at());
+  B('level', '25003C').click(); B('level', '25003C').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+  T('已選的級別按 Enter 不會取消', on('level', '25003C')); $('new').click();
+
+  // 工作台隔夜沒關：空白的單子換成當天日期，填到一半的不動
+  const RD = Date, later = n => { window.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + n * 864e5); } }; };
+  const roc = t => [t.getFullYear() - 1911, t.getMonth() + 1, t.getDate()].join('/');
+  later(1); setView('calc'); setView('path'); T('隔天打開，日期換成當天', $('visit').value === roc(new RD(RD.now() + 864e5)) && $('send').value === $('visit').value, $('visit').value);
+  set('name', '王測試'); later(2); setView('calc'); setView('path'); T('填到一半的單子不會被清掉', $('name').value === '王測試' && $('visit').value === roc(new RD(RD.now() + 864e5)), $('visit').value);
+  window.Date = RD; $('new').click();
+
   // 基本資料
   const n = new Date(), td = [n.getFullYear() - 1911, n.getMonth() + 1, n.getDate()].join('/');
   T('日期預設今天', $('visit').value === td && $('send').value === td);
@@ -80,7 +107,8 @@ async function probe(D) {
   set('dx', '手改'); c('loc', 'rectum'); c('kind', 'polyp'); c('tx', 'biopsy'); T('手改不被蓋掉', $('dx').value === '手改' && /rectum/i.test($('origin').value));
   q('[data-re=dx]').click(); T('換回快選文字', /Gastric ulcer/.test($('dx').value) && /Rectal polyp/.test($('dx').value));
   q('[data-go="1"]').click(); c('loc', 'T-colon'); T('點清單可改部位', /transverse/.test($('origin').value) && !/sigmoid/.test($('origin').value) && all('.li').length === 3);
-  c('align-origin', 'center'); c('align-history', 'right');
+  c('align-origin', 'left'); c('align-history', 'right');
+  T('對齊方式存在這台電腦', localStorage.getItem('pathform-align') === '{"origin":"left","history":"right"}', localStorage.getItem('pathform-align'));
   T('都填好了，沒有未填標示', $('miss').textContent === '都填好了' && !all('.todo').length, $('miss').textContent);
   $('card').focus(); press('Enter'); T('都填好後 Enter 到預覽列印', at() === 'preview', at());
 
@@ -94,11 +122,11 @@ async function probe(D) {
   const y = h => +/<path d="M[\d.]+ ([\d.]+)/.exec(h)[1]; T('勾也下移 2mm', Math.abs(y(PATHFORM.printHtml()) - y(PATHFORM.previewHtml()) - 2) < 0.011);
   T('診所與醫師 4.7mm 置中', ['hosp', 'doctor'].every(i => g(pd, i).style.fontSize === '4.7mm' && g(pd, i).style.justifyContent === 'center'));
   T('姓名、身分證、卡序、病歷號碼置中', ['name', 'pid', 'card', 'chart'].every(i => g(pd, i).style.justifyContent === 'center'));
-  T('長文字對齊方式有套用', g(pd, 'origin').style.justifyContent === 'center' && g(pd, 'history').style.textAlign === 'right' && g(pd, 'dx').style.justifyContent === 'flex-start');
+  T('長文字對齊方式有套用', g(pd, 'origin').style.justifyContent === 'flex-start' && g(pd, 'history').style.textAlign === 'right' && g(pd, 'dx').style.justifyContent === 'center' && g(pd, 'findings').style.textAlign === 'center');
   setView('calc'); T('切到別頁會關掉預覽', !$('pv').open); setView('path');
 
   // 新的一張、復原、貼上報告
-  $('new').click(); T('新的一張', !$('name').value && !$('origin').value && !q('.li') && $('hosp').value === '木子澄安診所');
+  $('new').click(); T('新的一張保留對齊方式', on('align-origin', 'left') && on('align-history', 'right') && on('align-dx', 'center')); T('新的一張', !$('name').value && !$('origin').value && !q('.li') && $('hosp').value === '木子澄安診所');
   $('undo').click(); T('復原', $('name').value === '王測試' && all('.li').length === 3);
   set('history', '長'.repeat(4000)); T('過長有提示', /病歷摘要字數超出/.test($('bad').textContent) && box('history').classList.contains('bad'));
   $('new').click(); $('paste').click();

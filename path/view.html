@@ -53,8 +53,7 @@ textarea{display:block;resize:vertical;line-height:1.5;}
 #form input[type=text]:focus,#form textarea:focus,#ps textarea:focus{border-color:var(--acc);outline:2px solid var(--acc);outline-offset:0;}
 .age{flex:none;width:52px;font-size:14px;text-align:right;}
 .lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;}
-.lv .chip{padding:7px 10px;height:auto;text-align:left;white-space:normal;line-height:1.35;}
-.lv b{display:block;}
+.lv .chip{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:0 8px;line-height:36px;}
 .lv span{font-size:13px;}
 /* 快選清單：預設收合，標題整列都可以點 */
 .fold{padding:0;}
@@ -121,7 +120,7 @@ dialog::backdrop{background:rgba(21,40,49,.55);}
 .gl .w{display:inline-block;}
 .gl .btn{padding:7px 0;text-align:center;}
 @media(max-width:1080px){.pt{grid-template-columns:repeat(2,minmax(0,1fr));}.lv{grid-template-columns:repeat(3,minmax(0,1fr));}.sp,.tx{grid-template-columns:minmax(0,1fr);}}
-@media(max-width:640px){.bar .row{flex-wrap:wrap;}.pt{grid-template-columns:minmax(0,1fr);}.lv{grid-template-columns:repeat(2,minmax(0,1fr));}.gl{grid-template-columns:minmax(0,1fr);gap:8px;}.gl .btn{padding:7px 16px;justify-self:start;}}
+@media(max-width:640px){.bar .row{flex-wrap:wrap;}.tx .hd{flex-wrap:wrap;}.tx .hd label{flex:1 0 100%;}.tx .hd .re{margin-right:auto;}.pt{grid-template-columns:minmax(0,1fr);}.lv{grid-template-columns:repeat(2,minmax(0,1fr));}.gl{grid-template-columns:minmax(0,1fr);gap:8px;}.gl .btn{padding:7px 16px;justify-self:start;}}
 /* 觸控裝置不接印表機，只看預覽（全工作台一致） */
 @media (pointer:coarse){#print,#cal-open{display:none;}}
 </style>
