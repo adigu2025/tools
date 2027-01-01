@@ -326,10 +326,23 @@ t.eq('代謝症候群截圖讀到 TG、HDL、HbA1c、性別', [msOcr.tg, msOcr.h
   s = ms({'ms-waist': 85, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-glu': 95, 'ms-tg': 120, 'ms-hdl': 50, 'ms-bptx': true, 'ms-dmtx': true, 'ms-lipidtx': true});
   t.eq('代謝症候群：服藥算該項異常', [s.mets, s.bad.join('、')].join('|'), 'yes|空腹血糖、血壓、三酸甘油酯');
   s = ms({'ms-waist': 85, 'ms-height': 160, 'ms-weight': 70, 'ms-glu': 108, 'ms-tg': 180});
-  t.eq('代謝症候群：腰圍未達、BMI ≧ 27 不算腹部肥胖', [s.mets, s.bad.join('、')].join('|'), 'miss|空腹血糖、三酸甘油酯');
-  s = ms({'ms-height': 160, 'ms-weight': 70, 'ms-glu': 108, 'ms-tg': 180, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-hdl': 50});
-  t.eq('代謝症候群：只有 BMI 沒有腰圍，請補腰圍', [s.mets, s.miss.join('、')].join('|'), 'miss|腰圍');
+  t.eq('代謝症候群：腰圍未達、BMI ≧ 27 也算第一項', [s.mets, s.bad.join('、')].join('|'), 'yes|BMI 27.3、空腹血糖、三酸甘油酯');
   t.eq('BMI 顯示', M.doc.text('ms-bmi'), '27.3');
+  const ms2 = {'ms-glu': 108, 'ms-tg': 180, 'ms-sbp': 120, 'ms-dbp': 80, 'ms-hdl': 50};   // 其他四項剛好兩項異常
+  s = ms(Object.assign({'ms-height': 160, 'ms-weight': 70}, ms2));
+  t.eq('代謝症候群：沒量腰圍、BMI ≧ 27 就算第一項', [s.mets, s.miss.join('、')].join('|'), 'yes|');
+  s = ms(Object.assign({'ms-sex': '', 'ms-height': 160, 'ms-weight': 70}, ms2));
+  t.eq('代謝症候群：BMI ≧ 27 不需要性別', s.bad.indexOf('BMI 27.3') >= 0, true);
+  s = ms(Object.assign({'ms-waist': 95, 'ms-height': 160, 'ms-weight': 70}, ms2));
+  t.eq('代謝症候群：腰圍與 BMI 都超標只算一項', [s.bad.length, s.bad[0]].join('|'), '3|腰圍');
+  s = ms(Object.assign({'ms-height': 160, 'ms-weight': 60}, ms2));
+  t.eq('代謝症候群：BMI 未達 27、沒有腰圍，請補腰圍', [s.mets, s.miss.join('、')].join('|'), 'miss|腰圍');
+  s = ms(Object.assign({'ms-waist': 85, 'ms-height': 160, 'ms-weight': 60}, ms2));
+  t.eq('代謝症候群：腰圍與 BMI 都未達，兩項不符合', s.mets, 'no');
+  t.eq('BMI 有填就不提醒補身高體重', M.doc.text('ms-interp').includes('身高體重'), false);
+  s = ms(Object.assign({'ms-waist': 85}, ms2));
+  t.has('腰圍未達、沒填 BMI、差一項時提醒補身高體重', M.doc.text('ms-interp'), '身高體重');
+  t.has('複製文字也註明 BMI 未填', M.T.copy('mets'), 'BMI 未填');
   s = ms({'ms-glu': 108, 'ms-tg': 180});
   t.eq('代謝症候群：兩項異常其他未填，尚無法判定', [s.mets, s.miss.join('、')].join('|'), 'miss|腰圍、血壓、HDL');
   s = ms({'ms-sex': 'F', 'ms-waist': 82, 'ms-hdl': 48, 'ms-glu': 101});

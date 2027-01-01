@@ -1044,8 +1044,9 @@
 
   /* ======================================================
      代謝症候群（檢驗版）與 MASLD（2026-12-20）
-     代謝症候群：國健署代謝症候群防治計畫（115-11-02 修正）五項，三項以上符合。腹部肥胖只看腰圍；
-       BMI ≧ 27 是該計畫的收案條件，不算進五項（2026-12-29 定案，與減重報告、衛教圖卡一致）。
+     代謝症候群：國健署代謝症候群防治計畫（115-11-02 修正）五項，三項以上符合。
+       第一項是「腰圍或 BMI ≧ 27」合計一項，照計畫書原文（2027-01-02 定案，取代 2026-12-29 的只看腰圍）。
+       減重報告（weight/app.js）的第一項仍只看腰圍。
        服藥算該項異常是本院判讀方式（YT 2026-12-20 定案），國健署原文沒有寫用藥條件。
      MASLD：Rinella 2023 多學會共識，脂肪肝加任一項心血管代謝條件；BMI 亞洲切點 23、腰圍亞洲切點 90／80。
        HDL 依共識用「≤」（男 ≦ 40、女 ≦ 50，或服降血脂藥），代謝症候群依國健署用「<」，兩者不同。
@@ -1057,11 +1058,13 @@
   function msJudge(I){
     var male = I.sex === 'M', sexOk = !!I.sex;
     var waistBad = I.waist != null && sexOk ? I.waist >= (male ? 90 : 80) : null;
+    var bmiBad = I.bmi != null && I.bmi >= 27;
     var M = [
-      { k: 'waist', name: '腰圍', rule: '男 ≧ 90、女 ≧ 80 cm',
-        bad: waistBad,
+      { k: 'waist', name: '腰圍或 BMI', rule: '腰圍男 ≧ 90、女 ≧ 80 cm，或 BMI ≧ 27',
+        tag: waistBad ? '腰圍' : (bmiBad ? 'BMI ' + I.bmi.toFixed(1) : '腰圍'),   // 結果文字寫是哪一個超標
+        bad: bmiBad ? true : waistBad,
         need: I.waist == null ? '腰圍' : (!sexOk ? '性別' : ''),
-        val: I.waist != null ? I.waist + ' cm' : '' },
+        val: [I.waist != null ? I.waist + ' cm' : '', I.bmi != null ? 'BMI ' + I.bmi.toFixed(1) : ''].filter(Boolean).join('；') },
       { k: 'glu', name: '空腹血糖', rule: '≧ 100 mg/dL，或糖尿病、服降血糖藥',
         bad: I.dmtx ? true : (I.glu != null ? I.glu >= 100 : null), need: '空腹血糖',
         val: (I.glu != null ? I.glu + ' mg/dL' : '') + (I.dmtx ? (I.glu != null ? '；' : '') + '糖尿病或服降血糖藥' : '') },
@@ -1080,6 +1083,8 @@
     var miss = [];
     unk.forEach(function(m){ if (miss.indexOf(m.need) < 0) miss.push(m.need); });
     var mets = bad.length >= 3 ? 'yes' : (bad.length + unk.length < 3 ? 'no' : 'miss');
+    // 腰圍未達、沒填 BMI、只差一項：BMI ≧ 27 就會符合，要提醒補填
+    var bmiGap = mets === 'no' && bad.length === 2 && waistBad === false && I.bmi == null;
 
     // MASLD 五項心血管代謝條件
     var waistA = I.waist != null && sexOk ? I.waist >= (male ? 90 : 80) : null;
@@ -1097,7 +1102,7 @@
     var mmiss = [];
     C.forEach(function(c){ if (c.on === null && mmiss.indexOf(c.need) < 0) mmiss.push(c.need); });
     var masld = !I.fatty ? 'off' : (conds.length ? 'yes' : (mmiss.length ? 'miss' : 'no'));
-    return { items: M, bad: bad.map(function(m){ return m.name; }), miss: miss, mets: mets, masld: masld, conds: conds, mmiss: mmiss };
+    return { items: M, bad: bad.map(function(m){ return m.tag || m.name; }), miss: miss, mets: mets, bmiGap: bmiGap, masld: masld, conds: conds, mmiss: mmiss };
   }
   function msBadge(id, text, color, bg){
     var b = $(id);
@@ -1121,7 +1126,7 @@
     $('ms-score').style.color = G[0];
     msBadge('ms-badge', G[2], G[0], G[1]);
     $('ms-interp').textContent = J.mets === 'yes' ? '異常：' + J.bad.join('、') + '。五項有三項以上異常即符合。' :
-      J.mets === 'no' ? (J.bad.length ? '異常：' + J.bad.join('、') + '。' : '五項都在標準內。') + '未達三項。' :
+      J.mets === 'no' ? (J.bad.length ? '異常：' + J.bad.join('、') + '。' : '五項都在標準內。') + '未達三項。' + (J.bmiGap ? '還沒填身高體重，BMI ≧ 27 時第一項也算異常，請補填確認。' : '') :
       (J.bad.length ? '目前異常：' + J.bad.join('、') + '。' : '') + '還缺' + J.miss.join('、') + '，補齊才能判定。';
     $('ms-rows').innerHTML = J.items.map(function(m){
       var cls = m.bad === true ? 'ms-bad' : m.bad === false ? 'ms-ok' : 'ms-miss';
@@ -1148,7 +1153,7 @@
     $('ms-gofib').hidden = J.masld !== 'yes';
 
     var metsTxt = '代謝症候群' + (J.mets === 'yes' ? '符合' : J.mets === 'no' ? '未達' : '尚無法判定') + '（' + J.bad.length + '／5' +
-      (J.bad.length ? '：' + J.bad.join('、') : '') + (J.mets === 'miss' ? '；缺' + J.miss.join('、') : '') + '）';
+      (J.bad.length ? '：' + J.bad.join('、') : '') + (J.mets === 'miss' ? '；缺' + J.miss.join('、') : '') + (J.bmiGap ? '；BMI 未填' : '') + '）';
     var masldTxt = J.masld === 'yes' ? 'MASLD（' + J.conds.join('、') + '）' + (fib ? '，FIB-4 ' + fib.value : '') :
       J.masld === 'no' ? '脂肪肝，非 MASLD' : J.masld === 'miss' ? '脂肪肝，MASLD 缺' + J.mmiss.join('、') : '';
     COPY.mets = metsTxt + (masldTxt ? '；' + masldTxt : '');
