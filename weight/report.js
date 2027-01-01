@@ -81,7 +81,9 @@ function rCollect(){
   d.msHba1c = hb != null && hb >= 5.7 && hb <= 6.4;
   // 代謝症候群只看五項（符合 3 項以上）；HbA1c 5.7 至 6.4 屬糖尿病前期，另外列出，不算進代謝症候群
   d.msPositive = d.msCount >= 3;
-  d.msAny = d.msCount > 0 || hb != null || ['b-waist', 'b-sbp', 'lab-ac', 'lab-tg', 'lab-hdl'].some(id=> rS(id));
+  // 只有 BMI 達標、其他都沒測時不列判定表
+  const msBmiOnly = d.msCount === 1 && chk('ms-waist') && d.bmi != null && d.bmi >= 27;
+  d.msAny = (d.msCount > 0 && !msBmiOnly) || hb != null || ['b-waist', 'b-sbp', 'lab-ac', 'lab-tg', 'lab-hdl'].some(id=> rS(id));
   // 睡眠：問卷沒有勾任何一題、也沒手動輸入分數時，視為未評估（系統自動加的年齡、性別、BMI 分數不單獨成立）
   const sbAnswered = STOPBANG_ITEMS.some(it=> chk(it.id)) || chk('sb-neck') || rS('stopbang-manual') !== '';
   d.sb = sbAnswered ? calcStopBang() : null;
@@ -388,12 +390,12 @@ function rChLab(d){
 
   if(d.msAny){
     const sug = (typeof msSuggestions === 'function') ? msSuggestions() : {};
-    const items = [['ms-waist', '腹部肥胖', `腰圍 男 ≥ 90／女 ≥ 80 cm`], ['ms-bp', '血壓偏高', '≥ 130/85 mmHg，或已服藥（國健署標準）'],
+    const items = [['ms-waist', '腰圍或 BMI 偏高', '腰圍男 ≥ 90／女 ≥ 80 cm，或 BMI ≥ 27'], ['ms-bp', '血壓偏高', '≥ 130/85 mmHg，或已服藥（國健署標準）'],
       ['ms-glucose', '空腹血糖偏高', '≥ 100 mg/dL，或已服藥'], ['ms-tg', '三酸甘油酯偏高', '≥ 150 mg/dL，或已服藥'], ['ms-hdl', 'HDL-C 偏低', '男 < 40／女 < 50 mg/dL，或已服藥']];
     // 本次數值：標準已寫在左欄，這裡只列數值
     const lab = k=> rN('lab-' + k);
     const vals = {
-      'ms-waist': d.waist != null ? `腰圍 ${d.waist} cm` : '',
+      'ms-waist': [d.waist != null ? `腰圍 ${d.waist} cm` : '', d.bmi != null ? `BMI ${d.bmi.toFixed(1)}` : ''].filter(Boolean).join('<br>'),
       'ms-bp': (d.sbp != null && d.dbp != null) ? `${d.sbp}/${d.dbp} mmHg` : '',
       'ms-glucose': lab('ac') != null ? `${lab('ac')} mg/dL` : '',
       'ms-tg': lab('tg') != null ? `${lab('tg')} mg/dL` : '',
@@ -584,7 +586,7 @@ function rChAppendix(){
     ['內臟脂肪等級', 'TANITA 指標。1 至 9 為標準，10 至 14 偏高，15 以上過高。'],
     ['SMI 四肢骨骼肌指數', '四肢骨骼肌量 ÷ 身高²。<br>依亞洲肌少症工作小組（AWGS 2019）生物電阻抗切點，<br>男性低於 7.0、女性低於 5.7 kg/m² 為偏低。'],
     ['相位角', '生物電阻抗量測的細胞完整性指標，偏低時常與肌肉品質或營養狀態不佳有關。<br>各族群參考值不同，本報告以 4.5° 作為分型參考。'],
-    ['代謝症候群', '腰圍、血壓、空腹血糖、三酸甘油酯、HDL-C<br>五項中符合三項以上（國民健康署標準）。'],
+    ['代謝症候群', '腰圍或 BMI、血壓、空腹血糖、三酸甘油酯、HDL-C<br>五項中符合三項以上（國民健康署標準）。'],
     ['STOP-BANG', '阻塞性睡眠呼吸中止症篩檢問卷。<br>0 至 2 分低風險，3 至 4 分中風險，5 分以上高風險。'],
     ['PHQ-9', '憂鬱症狀篩檢量表。5、10、15、20 分分別是輕度、中度、中重度、重度的切點。<br>篩檢結果需由醫師進一步評估。'],
   ];

@@ -483,7 +483,7 @@ function updateHba1cReadout(){
 // 並在該項下方標示實測值，避免勾選與數值不一致卻無人察覺。
 const MS_MANUAL = {};
 const MS_BASIS = {
-  'ms-waist':   {label:'腰圍'},
+  'ms-waist':   {label:'腰圍或 BMI'},
   'ms-bp':      {label:'血壓'},
   'ms-glucose': {label:'空腹血糖'},
   'ms-tg':      {label:'三酸甘油酯'},
@@ -495,12 +495,18 @@ function msSuggestions(){
   const waist = num('b-waist'), sbp = num('b-sbp'), dbp = num('b-dbp');
   const ac = num('lab-ac'), tg = num('lab-tg'), hdl = num('lab-hdl');
 
-  // 腹部肥胖依國健署標準只看腰圍（男 ≥ 90、女 ≥ 80 cm），BMI 不算進代謝症候群
+  // 第一項是腰圍（男 ≥ 90、女 ≥ 80 cm）或 BMI ≥ 27，合計一項，照國健署防治計畫書（2027-01-02 定案，與臨床計算相同）
+  const hM = getHeightM(), w = num('b-weight');
+  const bmi = hM && w ? w / (hM * hM) : null;
   let waistHit = null, waistText = '未輸入腰圍';
   if(waist !== null){
     const cutoff = gender === 'M' ? 90 : 80;
     waistHit = gender ? waist >= cutoff : null;
     waistText = gender ? `腰圍 ${waist} cm（標準 ≥${cutoff}）` : `腰圍 ${waist} cm（選擇性別後判定）`;
+  }
+  if(bmi !== null){
+    if(bmi >= 27) waistHit = true;
+    waistText += `，BMI ${bmi.toFixed(1)}（標準 ≥27）`;
   }
   const mk = (val, hit, text) => ({hit: val === null ? null : hit, text: val === null ? text : null, val});
   return {
@@ -549,9 +555,9 @@ function applyMsAuto(){
   const sug = msSuggestions();
   Object.keys(MS_BASIS).forEach(id=>{
     if(MS_MANUAL[id]) return;
-    const s = sug[id];
-    if(s.hit === null) return;
-    const el = WD.getElementById(id);
+    const s = sug[id], el = WD.getElementById(id);
+    // 第一項沒有「用藥中」的例外，無法判定時取消勾選：輸入身高途中會短暫算出極大的 BMI，不能留著那次的勾
+    if(s.hit === null){ if(id === 'ms-waist' && el) el.checked = false; return; }
     if(el) el.checked = s.hit;
   });
 }
@@ -2438,7 +2444,8 @@ function wRestoreMsManual(state){
   if(Array.isArray(state._msManual)){ state._msManual.forEach(k=> MS_MANUAL[k] = true); return; }
   const sug = msSuggestions();
   Object.keys(MS_BASIS).forEach(id=>{
-    // 腰圍沒有「已服藥」的例外，舊紀錄勾了卻和實測不同，多半是舊版把 BMI ≥ 27 也算進去，改依實測判定
+    // 第一項沒有「已服藥」的例外，和實測不同時依實測判定；沒有實測值可判定時保留原本的勾選
+    if(id === 'ms-waist' && state[id] === true && sug[id].hit === null) MS_MANUAL[id] = true;
     if(id !== 'ms-waist' && typeof state[id] === 'boolean' && sug[id].hit !== null && state[id] !== sug[id].hit) MS_MANUAL[id] = true;
   });
 }

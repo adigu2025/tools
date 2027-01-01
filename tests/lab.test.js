@@ -160,7 +160,7 @@ const tell = wApp.split('const MED_TELL')[1].split(/\r?\n/)[0];
 t.eq('睡前 3 小時不進食', wApp.includes('睡前 3 小時不進食'), true);
 t.eq('比較表沒有舊的 4 天註記', wView.includes('統一寫 4 天'), false);
 t.eq('比較表順序同圖卡', wView.includes('<th>Mounjaro 猛健樂</th><th>Wegovy 週纖達</th><th>Rybelsus 瑞倍適</th>'), true);
-// 2026-12-29 定案：維持劑量約 3 個月才評估藥效、先減 5% 再往 10%、所有人 3 個月抽血、代謝症候群只看腰圍、營養素與飲水同一套
+// 2026-12-29 定案：維持劑量約 3 個月才評估藥效、先減 5% 再往 10%、所有人 3 個月抽血、營養素與飲水同一套
 const plain = f=> read(f).replace(/<br>/g, '');
 ['weight/report.js', 'weight/view.html'].forEach(f=>{ t.eq(f + ' 的第三階：維持劑量約 3 個月', plain(f).includes('維持劑量約 3 個月，減重未達'), true);
   t.eq(f + ' 沒有舊的藥效評估時間', /藥物治療 3 個月，|最大劑量使用 3 個月/.test(plain(f)), false); });
@@ -169,6 +169,25 @@ const eduFu = read('edu-src/weight.html').split('data-out="edu-follow-up-schedul
 t.eq('圖卡：3 個月抽血是所有人', eduFu.includes('原本血糖、血脂或肝功能異常的人') || !eduFu.includes('每個人都要抽血'), false);
 t.eq('代謝症候群第一項是腰圍或 BMI 27（2027-01-02 定案，照防治計畫書）', read('calc/app.js').includes('cm，或 BMI ≧ 27'), true);
 t.eq('代謝症候群說明寫腰圍或 BMI 合計一項', read('calc/view.html').includes('腰圍或 BMI ≧ 27 合計一項'), true);
+// 減重報告同一算法：腰圍或 BMI 27 合計一項；沒有 BMI 也沒有腰圍時，自動勾選要取消（打身高打到一半會短暫算出極大的 BMI）
+const MSK = ['ms-waist', 'ms-bp', 'ms-glucose', 'ms-tg', 'ms-hdl'], MSB = Object.fromEntries(MSK.map(k=> [k, {}]));
+const wMs = (v, o)=> { const wd = makeDoc(); MSK.forEach(k=> { wd.getElementById(k).checked = !!(o && o.on && o.on[k]); });
+  wd.set(Object.assign({'p-gender': 'M', 'b-waist': '', 'b-height': '', 'b-weight': '', 'b-sbp': '', 'b-dbp': '', 'lab-ac': '', 'lab-tg': '', 'lab-hdl': ''}, v));
+  const getHeightM = ()=> { const h = parseFloat(wd.getElementById('b-height').value); return h ? h / 100 : null; };
+  const sug = pickFunction('weight/app.js', 'msSuggestions', {WD: wd, getHeightM}), man = {};
+  if(o && o.old) pickFunction('weight/app.js', 'wRestoreMsManual', {MS_MANUAL: man, MS_BASIS: MSB, msSuggestions: sug})(o.old);
+  pickFunction('weight/app.js', 'applyMsAuto', {WD: wd, MS_MANUAL: man, MS_BASIS: MSB, msSuggestions: sug})();
+  return {hit: sug()['ms-waist'].hit, text: sug()['ms-waist'].text, on: wd.getElementById('ms-waist').checked}; };
+const B27 = {'b-height': '160', 'b-weight': '70'}, B23 = {'b-height': '160', 'b-weight': '60'};
+t.eq('減重報告：腰圍 85、BMI 27.3 算第一項', wMs(Object.assign({'b-waist': '85'}, B27)).on, true);
+t.eq('減重報告：沒量腰圍、BMI 27.3 算第一項', wMs(B27).on, true);
+t.eq('減重報告：實測依據寫出 BMI', wMs(B27).text.includes('BMI 27.3'), true);
+t.eq('減重報告：沒選性別，BMI 27.3 也算', wMs(Object.assign({'p-gender': ''}, B27)).on, true);
+t.eq('減重報告：腰圍 92、BMI 23.4 算第一項', wMs(Object.assign({'b-waist': '92'}, B23)).on, true);
+t.eq('減重報告：腰圍 85、BMI 23.4 不算', wMs(Object.assign({'b-waist': '85'}, B23)).hit, false);
+t.eq('減重報告：BMI 降到 27 以下又沒量腰圍，取消自動勾選', wMs(B23, {on: {'ms-waist': true}}).on, false);
+t.eq('減重報告：舊紀錄沒量腰圍但有勾，保留勾選', wMs(B23, {on: {'ms-waist': true}, old: {'ms-waist': true}}).on, true);
+['weight/report.js', 'weight/view.html'].forEach(f=> t.eq(f + ' 第一項寫腰圍或 BMI', read(f).replace(/<[^>]+>/g, '').includes('cm，或 BMI ≥ 27'), true));
 t.eq('臨床計算營養素比例同減重報告', read('calc/view.html').includes('脂肪占總熱量 25%') && !read('calc/view.html').includes('碳水化合物 40%'), true);
 t.eq('臨床計算飲水同圖卡', read('calc/view.html').includes('每日飲水 1,500 至 2,000 mL'), true);
 t.eq('臨床計算的手術門檻', read('calc/view.html').includes('BMI ≥ 32.5 合併嚴重共病'), true);
