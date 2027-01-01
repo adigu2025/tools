@@ -540,15 +540,15 @@ function renderMsBasis(){
       item.querySelector('div:last-child').appendChild(note);
     }
     const s = sug[id];
+    note.classList.toggle('off', s.hit !== null && el.checked !== s.hit);   // 字色在 view.html 的 .ms-basis
     if(s.hit === null){
-      note.style.color = 'var(--muted)';
       note.textContent = '實測依據：' + s.text;
       return;
     }
     const agree = (el.checked === s.hit);
-    note.style.color = agree ? 'var(--muted)' : 'var(--red)';
     note.textContent = '實測依據：' + s.text + '　' +
       (agree ? (s.hit ? '符合' : '未達標準') : '※ 與勾選不一致，實測為' + (s.hit ? '符合' : '未達標準'));
+    if(typeof keepWords === 'function') keepWords(note);   // 卡片很窄，避免「符合」「標準」斷在詞中間
   });
 }
 function applyMsAuto(){

@@ -54,6 +54,9 @@
 :host([data-theme="dark"]) .choice-grid .ms-item:has(input:checked) .ms-desc,
 :host([data-theme="dark"]) .ms-item:has(input:checked) .ms-desc{color:rgba(41,39,36,0.78) !important;}
 :host([data-theme="dark"]) .ms-item:has(input:checked) input[type=checkbox]{accent-color:#292724;}
+:host([data-theme="dark"]) .ms-item .ms-basis.off{color:var(--red);}
+:host([data-theme="dark"]) .ms-item:has(input:checked) .ms-basis{color:rgba(41,39,36,0.86) !important;}
+:host([data-theme="dark"]) .ms-item:has(input:checked) .ms-basis.off{color:#292724 !important;}
 :host([data-theme="dark"]) .tag.selected{background:var(--sel) !important; border-color:var(--sel) !important; color:#292724 !important;}
 :host([data-theme="dark"]) .btn:not(.outline):not(.teal){background:var(--sel);}
 :host([data-theme="dark"]) .btn:not(.outline):not(.teal):hover{background:var(--sel-hover);}

@@ -188,6 +188,10 @@ t.eq('減重報告：腰圍 85、BMI 23.4 不算', wMs(Object.assign({'b-waist':
 t.eq('減重報告：BMI 降到 27 以下又沒量腰圍，取消自動勾選', wMs(B23, {on: {'ms-waist': true}}).on, false);
 t.eq('減重報告：舊紀錄沒量腰圍但有勾，保留勾選', wMs(B23, {on: {'ms-waist': true}, old: {'ms-waist': true}}).on, true);
 ['weight/report.js', 'weight/view.html'].forEach(f=> t.eq(f + ' 第一項寫腰圍或 BMI', read(f).replace(/<[^>]+>/g, '').includes('cm，或 BMI ≥ 27'), true));
+t.eq('減重衛教圖卡第一項寫腰圍或 BMI', /<td>腰圍或 BMI<\/td><td>[^]{0,80}或 BMI 27 以上/.test(read('edu-src/weight.html')), true);
+// 已勾選的卡片是深底，實測依據要跟著換淺色字；顏色寫在行內會蓋過樣式表，深色模式也讀不到
+t.eq('實測依據的顏色不寫在行內', /note\.style\.color/.test(read('weight/app.js')), false);
+t.eq('已勾選卡片的實測依據有自己的字色', /\.ms-item:has\(input:checked\) \.ms-basis\{color:rgba\(255,255,255,/.test(read('weight/view.html')), true);
 t.eq('臨床計算營養素比例同減重報告', read('calc/view.html').includes('脂肪占總熱量 25%') && !read('calc/view.html').includes('碳水化合物 40%'), true);
 t.eq('臨床計算飲水同圖卡', read('calc/view.html').includes('每日飲水 1,500 至 2,000 mL'), true);
 t.eq('臨床計算的手術門檻', read('calc/view.html').includes('BMI ≥ 32.5 合併嚴重共病'), true);

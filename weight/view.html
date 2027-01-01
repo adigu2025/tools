@@ -126,6 +126,10 @@ main{max-width:1080px; margin:0 auto; padding:30px 24px 90px;}
 .choice-btn.on .t, .choice-grid .ms-item:has(input:checked) .ms-title, .ms-item:has(input:checked) .ms-title{color:#fff !important;}
 .choice-btn.on .s, .choice-grid .ms-item:has(input:checked) .ms-desc, .ms-item:has(input:checked) .ms-desc{color:rgba(255,255,255,.78) !important;}
 .ms-item:has(input:checked) input[type=checkbox]{accent-color:#fff;}
+/* 實測依據：已勾選是深底，改淺色字；和勾選不一致時，未勾選用紅字，已勾選用白色粗體 */
+.ms-item .ms-basis.off{color:var(--red);}
+.ms-item:has(input:checked) .ms-basis{color:rgba(255,255,255,.86) !important;}
+.ms-item:has(input:checked) .ms-basis.off{color:#fff !important; font-weight:700;}
 .tag.selected{background:var(--sel) !important; border-color:var(--sel) !important; color:#fff !important;}
 .btn:not(.outline):not(.teal){background:var(--sel);}
 .btn:not(.outline):not(.teal):hover{background:var(--sel-hover);}
