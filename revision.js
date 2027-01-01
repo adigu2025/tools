@@ -2,7 +2,7 @@
    工作台（index.html）先載入這份，各工具再從 REVISION 讀自己的日期。
    報價單上的「價目版本」不在這裡：價格有變才改，見 quote/app.js 的 Q_PRICE_VERSION。 */
 const REVISION = {
-  hub:     '2026-12-31',
+  hub:     '2027-01-01',
   quote:   '2026-12-28',
   calc:    '2026-12-31',
   weight:  '2026-12-31',
